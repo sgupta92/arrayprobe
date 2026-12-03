@@ -615,7 +615,7 @@ def _add_dummy_new_habit_variable(src: Path, dst: Path) -> None:
 
 
 class TestEndToEndAgainstOctave(unittest.TestCase):
-    """The whole driver, run on the SAME small real 2D-S proc fixture as the
+    """The whole driver, run on the SAME small synthetic 2D-S proc fixture as the
     real, unmodified v3.5 ``sizeDist.m`` (``run_v35_sizedist_bank.py``),
     compared variable-for-variable against that Octave run.
 

@@ -56,7 +56,8 @@ class TheEngineIsNamedRatherThanImplied(unittest.TestCase):
         with self.assertRaises(SystemExit):
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 cli.main(["--version"])
-        self.assertIn(f"UIOOPS {self.STAGE_ENGINE} engine", out.getvalue())
+        want = "engines: UIOOPS v3.5 default" + (", v3.1.4" if cli._v314_engine_present() else "")
+        self.assertIn(f"{want}; SODA-2 v2.26.0)", out.getvalue())
 
 
 class AnUnwiredEngineIsRefusedNotIgnored(unittest.TestCase):

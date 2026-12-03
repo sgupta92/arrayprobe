@@ -30,7 +30,6 @@ repos:
     hooks:
       - id: ruff-check
         # The documented scope exactly: src, tests, tools, gdl_oracle and
-        # octave_oracle at the root, plus paper/ (joined 2026-09-10).
         # The two oracle directories joined on
         # 2026-09-12, having never been linted at all -- the first run found
         # two unused imports and ten long lines, four of which were MATLAB
@@ -38,13 +37,12 @@ repos:
         # their reasons written down. Ruff
         # resolves its settings by walking up from each file, so it finds
         # pyproject.toml and applies the same line-length, rule
-        # selection and per-file exemptions that CI applies -- paper/ has no
         # pyproject.toml of its own for this to find.
         #
         # The flat root *.py re-export shims are outside this scope on
         # purpose, matching the documented command; they are covered by the
         # Phase-1 tests instead.
-        files: ^((src|tests|scripts)/.*\.py$|(paper|docs/_build|enhancements_uiops|enhancements_soda2)/.*\.py$|examples/_style\.py$)
+        files: ^((src|tests|scripts)/.*\.py$|(docs/_build|enhancements_uiops|enhancements_soda2)/.*\.py$|examples/_style\.py$)
 
   # Two repository-hygiene checks, platform-independent and sub-second like the
   # lint above. v6.0.0 is the latest pre-commit-hooks release (published

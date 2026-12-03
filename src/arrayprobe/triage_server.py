@@ -628,8 +628,8 @@ def _kv_html(info: dict) -> str:
 
 
 #: The first property row that goes below the image rather than beside it: the reject
-#: outcome, which carries the size-distribution note, and every row after it (author,
-#: 2026-10-02), so the column beside the image is short and the space under the
+#: outcome, which carries the size-distribution note, and every row after it,
+#: so the column beside the image is short and the space under the
 #: image is used.
 _BELOW_IMAGE_FROM = "reject_outcome"
 
@@ -1164,9 +1164,9 @@ def _resolve_queue_flight(name, flights: dict[str, dict]) -> str | None:
 #: the "I could not tell" bucket and quietly poisoning both.
 VALID_VERDICTS = frozenset({"artifact", "real", "unsure", "mixed"})
 
-#: The single key that records each verdict, for keyboard labelling (author
-#: request, 2026-09-16: a pass is hundreds of particles and the mouse is the
-#: cost). Chosen as the verdict's own initial where that is free -- ``mixed``
+#: The single key that records each verdict, for keyboard labelling (a pass
+#: is hundreds of particles and the mouse is the cost). Chosen as the
+#: verdict's own initial where that is free -- ``mixed``
 #: takes ``t`` for "two particles", the wording already on its button, because
 #: ``m`` reads as nothing and the button does not say "mixed".
 #:
@@ -1558,7 +1558,7 @@ def _clean_comment(value) -> str | None:
     """A reviewer's free-text comment, or ``None`` when there is nothing to store.
 
     Whitespace-only is nothing. Over-long is truncated rather than refused: a
-    labelling pass is the author sitting down for an hour, and losing the label
+    labelling pass is a reviewer sitting down for an hour, and losing the label
     because the comment ran long would be the wrong trade.
     """
     if value is None:
@@ -2500,7 +2500,7 @@ STYLE = """<style>
   /* Image left, controls right, so the image and every button fit one screen.
      The image column is as wide as its content, up to 640px; the right column
      takes the rest. The properties from the size-distribution note down sit under the image
-     in the left column (.detail-more, author 2026-10-02), so the page is shorter. Below
+     in the left column (.detail-more, 2026-10-02), so the page is shorter. Below
      900px everything stacks: image, controls, the rest. */
   .detail { display:grid; grid-template-columns:fit-content(640px) minmax(18rem, 1fr);
     grid-template-areas:"fig side" "more side"; grid-template-rows:auto 1fr;
@@ -2677,7 +2677,7 @@ def particle_figure(c, diode_um: float, figure_cls, parts=None):
     One diode and one slice are the same length on screen (``aspect="equal"``) in every panel,
     the axes carry micrometres, and each panel is sized from the pixels it shows, never from a
     fixed box: an ``aspect="auto"`` image inside a minimum figure size stretched small particles,
-    and that changed the shape a reviewer labels (author, 2026-10-01). When ``c`` is wider or
+    and that changed the shape a reviewer labels (2026-10-01). When ``c`` is wider or
     taller than the particle, a close-up comes first and the whole frame second, with the
     close-up boxed. ``figure_cls`` is matplotlib's ``Figure``, passed in so this module keeps
     matplotlib a lazy import.
@@ -4609,7 +4609,7 @@ document.addEventListener('keydown', function(e) {{
         label totals -- which count every label in the flight, queued or not --
         with a single unadorned link to the queue list. Someone twenty particles
         into a queue could not see that from here. Each queue's row also shows how
-        its labels divide (author, 2026-10-01: *"once labeled, the main review queue
+        its labels divide (the requirement: *"once labeled, the main review queue
         page should provide a summary of the labeling (number of real, artifact,
         etc)"*).
         """

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Build one aircraft TAS sidecar from another probe's housekeeping on the same aircraft.
 
-**Why (author, 2026-09-22).** The UND CIP's own NASA-Ames airspeed file declares
+**Why (2026-09-22).** The UND CIP's own NASA-Ames airspeed file declares
 m/s and is almost certainly knots, and converting it leaves a **5.8 %** residual
 against the 2D-S's own series (ratio 1.833 measured over 23,914 shared in-flight
-seconds, against the exact 1.9438). The author's instruction was not to lean on
+seconds, against the exact 1.9438). The design does not lean on
 that conversion but to *derive the airspeed from the 2D-S*: both instruments fly
 on the same aircraft, so its true airspeed is one physical quantity, and the
 2D-S housekeeping already records it **in m/s, in the pipeline's own sidecar

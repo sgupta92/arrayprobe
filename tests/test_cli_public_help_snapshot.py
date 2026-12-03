@@ -28,8 +28,10 @@ OPTIONS = ["-h", "--version", "--quiet", "--verbose"]
 OPENING = ("Start with `arrayprobe make-demo-flight`, which writes a small synthetic raw file, "
            "then process a flight with `arrayprobe run <config.toml>`: it runs every stage on "
            "the engine the file names ([run].engine, required; use \"3.5\", UIOOPS v3.5, for "
-           "new data; examples/configs/ has configs). To run one stage at a time, use "
-           "`arrayprobe run` with [run].stages. `arrayprobe engines` says which engine does what.")
+           "new data, UIOOPS being the University of Illinois/Oklahoma Optical Array Probe "
+           "Processing Software, its repository spelled UIOPS; examples/configs/ has configs). "
+           "To run one stage at a time, use `arrayprobe run` with [run].stages. "
+           "`arrayprobe engines` says which engine does what.")
 
 
 def public_help() -> str:

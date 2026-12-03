@@ -181,7 +181,6 @@ prune .ruff_cache
 # is internally honest, that docs/ is not stale against docs/, that
 # the paper's registry keys resolve, that the pre-commit ruff pin equals CI's.
 # Those are checks on a working tree. They cannot mean anything inside a
-# tarball, where README.md, the development notes, paper/ and docs/_build/ do not exist and
 # are not going to.
 #
 # Shipping them would hand every recipient a suite that reports two dozen failing

@@ -164,7 +164,7 @@ format = "NETCDF4"                 # validated and recorded only: no writer read
 
 [enhancements]                      # opt-in, both drivers: absent = off, except stray_pixel_fix and ncar_2dc_timing_fix (below)
 tas_grid_fix = true                 # name the ones you want; everything unnamed stays off
-zero_image_recovery = true
+# zero_image_recovery is held back from this release (needs the v3.1.4 validation engine): naming it refuses the run
 
 [outputs]                           # which artefacts the run owes; absent section = today's run
 faithful_attributed = true          # also write the self-describing sibling (same as --attributed)
@@ -327,6 +327,10 @@ the output files and [Validation](04-validation.md) for what has been checked ag
   refused at load: rej_hollow, max_edge_img_ar, max_comp_img_ar, spec_buffer_guard, area_ratio,
   z_threshold, defaultIntArrThresh, iat_threshold, zero_image_particle_recovery, hvps_reader
 ```
+
+`authordefaults` (author-editable defaults) is an optional TOML file holding your own cited
+values for the six reject thresholds on top of a base profile; it is read only when
+`[fidelity].authordefaults` names it, in place of `[fidelity].profile`.
 
 | Situation | Result |
 |---|---|

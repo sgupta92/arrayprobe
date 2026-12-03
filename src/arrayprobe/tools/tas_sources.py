@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Where a run's true airspeed comes from: an ordered, recorded chain.
 
-The author's ruling, verbatim:
+The airspeed-source rule:
 
 * *"yes for oracles, for other probes/campaigns - use probe airspeed"* -- use the ORACLES merge
   file's airspeed instead of the 2D-S probe's;

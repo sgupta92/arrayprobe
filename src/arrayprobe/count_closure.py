@@ -45,7 +45,7 @@ The shattering threshold is read from the sd ``.call`` sidecar
 ``Shattering Algorithm`` attribute says it was applied; a ``.call`` naming a real
 threshold file is refused rather than guessed.  The v3.5 corrupt-time pass
 (``while k < n - 1``) is not re-derived: it runs only on a
-non-monotonic particle-time series (``arrayprobe_uiops/sizedist.py:498``), and
+non-monotonic particle-time series (``arrayprobe_uiops/sizedist.py:491``), and
 this module raises ``NotImplementedError`` on one instead of attributing silently.
 """
 from __future__ import annotations
@@ -105,9 +105,34 @@ def _shattering_threshold(sd_path, sd_attrs):
             f"{call} names a real threshold file {iat_file[0]}; "
             "per-particle thresholds from a file are not re-derived here")
     m = re.match(r"[0-9.eE+-]+", fields.get("default_int_arr_thresh") or "")
-    if m is None:
-        raise ValueError(f"{call}: shattering was applied but no default_int_arr_thresh= stamp")
-    return float(m.group(0))
+    if m is not None:
+        return float(m.group(0))
+    # A v3.1.4 stamp written before 2026-09-17 has no threshold key: the key and the run
+    # override of the threshold arrived in the same change, so such a run used the default
+    # the driver hard-coded, sizedist_config(<project>, <probe>, "production"). A stamp with
+    # no engine= key is a v3.1.4 stamp (run_flight._stamps_equivalent).
+    engine = (fields.get("engine") or "3.1.4").split()[0]
+    project, probe = sd_attrs.get("Project"), sd_attrs.get("Probe Type")
+    if engine == "3.1.4" and project and probe:
+        from .regimes import _legacy_default_int_arr_thresh
+        return _legacy_default_int_arr_thresh(str(project), str(probe), "production")
+    raise ValueError(f"{call}: shattering was applied but no default_int_arr_thresh= stamp")
+
+
+def _shattering_threshold_note(sd_path):
+    """``None`` when the stamp names the threshold; otherwise how the value was assumed."""
+    call = str(sd_path) + ".call"
+    if not os.path.isfile(call):
+        call = os.path.splitext(str(sd_path))[0] + ".call"
+    if not os.path.isfile(call):
+        return None
+    with open(call, encoding="utf-8") as fh:
+        fields = provenance.parse(fh.read()).fields
+    # Same test as _shattering_threshold, so a value and its note never disagree.
+    if re.match(r"[0-9.eE+-]+", fields.get("default_int_arr_thresh") or ""):
+        return None
+    return ("assumed: the driver's default for this project and probe; "
+            "the stamp predates 2026-09-17 and does not name the threshold")
 
 
 def count_closure(sd_path, proc_path):
@@ -199,6 +224,8 @@ def count_closure(sd_path, proc_path):
         "residual_per_second": binned_per_second - accepted_per_second,
         "excluded": excluded,
         "shattering_threshold": thresh,
+        "shattering_threshold_note": (None if thresh is None
+                                      else _shattering_threshold_note(sd_path)),
         "probe_reported": None,
         "probe_reported_note": NOT_AVAILABLE,
     }

@@ -32,7 +32,7 @@ python3.12 -m venv .venv                                   # Windows: py -3.12 -
 and netCDF4.
 
 ```
-arrayprobe 0.1.0 (UIOOPS v3.5 engine)
+arrayprobe 0.1.1 (engines: UIOOPS v3.5 default; SODA-2 v2.26.0)
 ```
 
 `arrayprobe run` uses the engine its configuration file names, v3.5 in the run below.

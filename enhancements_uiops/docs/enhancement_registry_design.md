@@ -88,7 +88,8 @@ every one of the forty-two modules is nameable from a config file, which is what
 subsumed: under opt-in, `false` and silence agree, so a user can always express either.
 The later per-module ON defaults (`published_dof`, `reaccept_every_event_fix`) are superseded
 with it — its operative half, *"users should be able to specify individual ones … to isolate
-impact of each of them"*, is the only way any module runs.
+impact of each of them"*, is the only way any module runs. `reaccept_every_event_fix` is held
+back from this release (it needs the v3.1.4 engine).
 
 Two mechanisms carry the decision beyond the default itself, because a default alone is a
 rule and not a control:
@@ -134,7 +135,7 @@ arrow is unchanged — `arrayprobe_enhancements` → `arrayprobe`, never the rev
 
 ```toml
 [enhancements]          # every registered enhancement is ON unless named here
-wide_hollow_fix = false # opt out of this one
+wide_hollow_fix = false # opt out of this one (held back from this release: needs the v3.1.4 engine)
 ```
 
 ```python
@@ -143,6 +144,7 @@ from arrayprobe_enhancements.registry import resolve_from_config, entry_point
 
 cfg = load_config("run.toml")
 on = resolve_from_config(cfg)        # {"wide_hollow_fix": False, "spot_edge_fix": True, ...}
+# (wide_hollow_fix is held back from this release; registry.OMITTED holds its spec)
 if on["spot_edge_fix"]:
     correct = entry_point("spot_edge_fix")
 ```
@@ -158,13 +160,16 @@ if on["spot_edge_fix"]:
   silently does not happen while whoever ran it believes they asked for it, and under the old
   default-on it silently kept happening. Either way this is the main reason the resolution
   step exists rather than a bare `dict.get`.
+- The six `requires_v314` modules, `wide_hollow_fix` among them, are held back from this
+  release; `registry.OMITTED` holds their specs.
 
 ## 5. What is wired, and what remains
 
 **Registered (40, complete):** every shipped module carries an `EnhancementSpec`, each with
 `stage` (`"proc"` / `"sd"` / `"product"` / `"reader"` / `"none"`) and `consumes` (the real
 netCDF variables or files the entry point needs) fields beyond the original four (`wide_hollow_fix`
-(the diode-32 hollow test), `spot_edge_fix` (the missing decimal in spot_edge), `dmax_sensitivity`, `md_relations`) this document first shipped with.
+(the diode-32 hollow test), `spot_edge_fix` (the missing decimal in spot_edge), `dmax_sensitivity`, `md_relations`) this document first shipped with; `wide_hollow_fix` is held back from this
+release (it needs the v3.1.4 engine).
 `_NOT_YET_REGISTERED` in `test_enhancement_registry.py` is **empty** — the ratchet did its job
 and stayed shrinking to zero rather than growing back. `TheRegistryMatchesTheModulesOnDisk`
 still asserts both directions: every module on disk is registered, and no registry entry names a
@@ -211,11 +216,13 @@ naming *why* rather than a generic placeholder wherever one has been written.
 
 | Has an adapter (`_APPLIERS`) | Named "no adapter" reason (`_NO_ADAPTER_REASON_BY_NAME`) | Reader-stage (decode already ran) | No file stage (`stage="none"`) | Registered, no adapter, generic reason |
 |---|---|---|---|---|
-| `hole_edge_swap`, `particle_number_all_fix`, `particle_time_glitch_fix`, `int_arr_rollback_fix`, `particle_time_int8_fix`, `outoffocus`, `overload_accounting_fix`, `published_dof`, `pressure_units_fix`, `arco_export` | `arm_export` (needs `[arm]` ids), `cf_export` (needs the flight date, not in the config), `dmax_sensitivity` (reports, writes no corrected file), `spot_edge_fix` (needs `area_ratio`, not a stored column), `wide_hollow_fix` (needs a reconstructed image), `rollover_fix` (in-memory time-array correction), `tas_grid_fix` (needs a run pressure not recoverable from the `.call` stamp, same gap as `pressure_units_fix`), `effective_density` (needs `area_ratio`), `distance_rejection` (needs `tas`/`threshold_distance`), `poisson_restore` (needs `false_rejection_fraction`), `analysis`, `poisson_uncertainty`, `ml_accept_reject`, `spec_artefact_filter` (analyses, write no corrected file), `probe_crossover` (compares two probes' files; a run processes one), `particle_clustering` (writes a labels sidecar, not a corrected proc/sd file; whether enhanced run runs analyses asks whether the driver should run analyses at all) | `pms_c6_routing_fix`, `last_record_fix` (`_READER_REASON` — correct the decode step, which already ran by the time a proc/sd pair exists; reader-stage enhancements in the driver records that `arrayprobe run` can accept a pre-existing image file for stages 3+, so a `--reader` option is mechanically reachable but not built) | `md_relations`, `probe_uncertainty` (`_NO_STAGE_REASON` — a lookup table / reference envelope, not a file-stage correction) | `int16_double_fix`, `conc_arear_fix`, `reshape_fix`, `diode_range_fix`, `intarr_threshold_fix`, `zero_image_recovery`, `mask_presence_fix` (registered `sd`/`proc`-stage corrections that could plausibly get a copy-then-correct adapter the same shape as the eight that have one, but were out of this stage's ~45-minute scope) |
+| `hole_edge_swap`, `particle_number_all_fix`, `particle_time_glitch_fix`, `int_arr_rollback_fix`, `particle_time_int8_fix`, `outoffocus`, `overload_accounting_fix`, `published_dof`, `pressure_units_fix`, `arco_export` | `arm_export` (needs `[arm]` ids), `cf_export` (needs the flight date, not in the config), `dmax_sensitivity` (reports, writes no corrected file), `spot_edge_fix` (needs `area_ratio`, not a stored column), `wide_hollow_fix` (needs a reconstructed image), `rollover_fix` (in-memory time-array correction), `tas_grid_fix` (needs a run pressure not recoverable from the `.call` stamp, same gap as `pressure_units_fix`), `effective_density` (needs `area_ratio`), `distance_rejection` (needs `tas`/`threshold_distance`), `poisson_restore` (needs `false_rejection_fraction`), `analysis`, `poisson_uncertainty`, `ml_accept_reject`, `spec_artefact_filter` (analyses, write no corrected file), `probe_crossover` (compares two probes' files; a run processes one), `particle_clustering` (writes a labels sidecar, not a corrected proc/sd file; whether enhanced run runs analyses asks whether the driver should run analyses at all) | `pms_c6_routing_fix`, `last_record_fix` (`_READER_REASON` — correct the decode step, which already ran by the time a proc/sd pair exists; reader-stage enhancements in the driver records that `arrayprobe run` can accept a pre-existing image file for stages 3+, so a `--reader` option is mechanically reachable but not built) | `md_relations`, `probe_uncertainty` (`_NO_STAGE_REASON` — a lookup table / reference envelope, not a file-stage correction) | `int16_double_fix`, `conc_arear_fix`, `reshape_fix`, `diode_range_fix`, `intarr_threshold_fix`, `zero_image_recovery`, `mask_presence_fix` (registered `sd`/`proc`-stage corrections that could plausibly get a copy-then-correct adapter the same shape as the eight that have one, but were out of this stage's ~45-minute scope; `conc_arear_fix` and `zero_image_recovery` are held back from this release (need the v3.1.4 engine)) |
 
 The three superseded-on-v3.5 corrections in the last column (`int16_double_fix`, `conc_arear_fix`,
 `reshape_fix`) already have a v3.1.4-side adapter shape to copy from (`pressure_units_fix`'s
 `sd`-stage rerun pattern); building them was not attempted here and is not blocked on anything.
+`conc_arear_fix` and `pressure_units_fix` are held back from this release (they need the
+v3.1.4 engine).
 
 ## 8. `all = true` names a computed set, not every module (2026-09-23)
 

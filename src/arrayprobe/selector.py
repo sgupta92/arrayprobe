@@ -4,16 +4,14 @@
 **Why this exists, and what it supersedes.** Until 2026-09-21 the only selector
 was ``uiops.engine()``, which dispatches between the two *UIOOPS* engines and
 **raises** if asked for SODA-2 (that module's own docstring, "SODA-2 is not a
-version here", author's decision 2026-09-12). Every schematic of the package
-nonetheless drew one selector box with three engines under it, and the author
-named the contradiction directly:
-
-    *"It's not uiops.engine, it's arrayprobe.engine because the uiops.engine is
-    then having arrayprobe soda too, which does not make sense."*
+version here", decided 2026-09-12). Every schematic of the package
+nonetheless drew one selector box with three engines under it, which
+contradicted the code: a selector named ``uiops.engine`` cannot sensibly reach
+SODA-2, so the project-level selector is ``arrayprobe.engine``.
 
 Two ways to make the picture and the code agree: draw SODA-2 as unreachable
 from the selector, or make the selector actually reach it and stop naming it
-after one upstream. **The author chose the second**, which supersedes the
+after one upstream. **This module does the second**, which supersedes the
 2026-09-12 decision above. So this module is the selector the diagrams have
 been drawing all along:
 

@@ -4,9 +4,7 @@
 
 **See also** [Validation](04-validation.md), which uses every term defined here.
 
-This page is the single definition. The paper's number registry carries the same definitions
-under `validation.vocabulary`, and the manuscript restates them; if the three disagree, this page
-and the registry are right.
+This page is the single definition; any document that restates these terms defers to it.
 
 Two terms are easy to confuse in a way that changes a headline: the share of *cells* where both
 files record zero and the share of *particles* in the excluded bins are different quantities over

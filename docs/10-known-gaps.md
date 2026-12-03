@@ -2,7 +2,8 @@
 
 **In short:** every case either engine does not port raises an exception naming the source line
 it would need; none guesses. The one result that does not fail loudly is the HVPS particle count,
-which disagrees with an archived product and carries a runtime warning. Everything else here is a
+which disagrees with an archived product; its runtime warning is held back from this release with the
+module that prints it, so this page is the warning. Everything else here is a
 refusal with a workaround, or a limit of the method rather than the port.
 
 **See also** [Reference](08-reference.md#validation-status) for what is complete.
@@ -17,7 +18,7 @@ release ships.
 | 2DP without `tas_max` | `sizedist.run` (no release assigns `tasMax` for 2DP) | Pass the airspeed ceiling from your instrument's specification as `tas_max=` (`--tas-max`); the code path is in place and there is no default |
 | Probe type 0 with shattering re-acceptance or `iaThreshType = 2` | `arrayprobe_uiops/sizedist.py:740`, `arrayprobe_uiops/sizedist.py:1467` (`int_arr3`/`int_arr2` never assigned) | MATLAB dies here too; choose another shattering option |
 | `applyIntArrThresh = 1` with no `intar_threshold` assigned | `arrayprobe_uiops/sizedist.py:788` | MATLAB dies here too; supply a threshold file |
-| The whole-workspace `.mat` dump (`save_workspace_mat`) | not offered: no option exists, see `arrayprobe_uiops/sizedist.py:86` | Nothing reads it; the netCDF output is complete without it |
+| The whole-workspace `.mat` dump (`save_workspace_mat`) | not offered: no option exists, see `arrayprobe_uiops/sizedist.py:87` | Nothing reads it; the netCDF output is complete without it |
 | `--chunks` with `iQC = 1` (v3.5) | `run_flight.py` | Run that file unchunked; output is identical, only slower |
 
 **PECAN projects take a parameter file you supply.** `getPECANparams.m` ships in no release, so
@@ -57,9 +58,31 @@ not counted as oracle evidence; the border rule is being settled from IDL's docu
 ## HVPS particle counts disagree with an archived product
 
 **Do not publish HVPS counts or concentrations as validated output.** The UIOOPS HVPS chain lands on
-the archived product's exact time grid and bin ladder. Under one fixed inter-arrival call, the 1 µs
-default for every flight, it accepts a different number of particles, by a different factor per
-flight; the per-flight call that matches the archive is described below the table:
+the archived product's exact time grid and bin ladder. On the six 2016 flights, with the port's own
+5-block inter-arrival threshold file passed to `sizeDist` (the job logs record a threshold file for
+each 2016 raw file, but neither its thresholds nor its block count survive), `Counts` match the
+archive to within 0.5 % on the four single-file flights; two flights are open. Each total sums every
+`Counts` cell over the seconds both products share:
+
+| Flight | Ours | Archived | Net |
+|---|---|---|---|
+| 2016-09-06 | 33,711 | 33,543 | +0.50 % |
+| 2016-09-12 | 6,538 | 6,545 | −0.09 % |
+| 2016-09-14 | 5,024 | 5,020 | +0.06 % |
+| 2016-09-20 | 5,741 | 5,760 | −0.31 % |
+| 2016-09-10 (two raw files, blocks fitted across both) | 25,856 | 23,514 | +9.96 % |
+| 2016-09-25 | 17,080 | 56,299 | −69.7 % |
+
+**2016-09-25 (open):** the archive's departures from the 5-block run fall on 10-block boundaries.
+A 10-block call, run end to end, reproduces the archive's block edges and five of nine blocks to the
+particle but moves the total only from 17,080 to 17,664 against 56,299, so it explains the block
+edges, not the total; the cause of the rest is not identified.
+**2016-09-10 (open):** two raw files, with blocks fitted across both. **2017:** on 2017-08-26 the
+1 µs default, the call its job log records, gives 9,150 against 9,162 (0.9987); 2017-08-13 is
+untested under the call its job log records.
+
+One fixed call, the 1 µs default for every flight, gives the three ratios below; the job logs record
+a threshold file for 2016-09-06 and 2017-08-13, so these figures are inferred comparisons:
 
 | Flight | Ours | Archived | Ratio |
 |---|---|---|---|
@@ -70,17 +93,11 @@ flight; the per-flight call that matches the archive is described below the tabl
 The difference is in the accepted particle set, in a minority of seconds where the archive's reject
 ratio is higher; the 2D-S, through the same chain, reproduces exactly.
 
-**What is inferred: the HVPS inter-arrival thresholds.** The archived HVPS products were written in July 2020 by a campaign variant of UIOOPS
-(its `sizeDist.m:64` reads a per-flight inter-arrival threshold file), and no threshold
-file from that run survives. The archive's counts are matched under one of two calls per flight:
-the 1 µs default on 2017-08-26 (0.9987) or the port's own threshold file on 2016-09-06 (1.0043).
-Nothing in the data decides which call a flight got, so this is a per-flight run configuration,
-inferred by comparison with the archive and recorded with the output, not an independent
-reproduction. The 0.43 % residual on 2016-09-06 sits in the blocks where the fits agree and its
-cause is open; 2017-08-13 is untested under the call its job log records. Across all six 2016
-flights, with the port's threshold file fitted in five blocks, four flights (2016-09-06, -12, -14
-and -20) match the archive to within 0.5 %; 2016-09-10 (+9.96 %, its blocks fitted across two raw
-files) and 2016-09-25 (−69.7 %) stay open.
+**What is inferred: the HVPS inter-arrival thresholds.** The archived HVPS products were written in July 2020 (2016 and eight 2017 flights) and February 2021 (2017-08-18, 08-26, 08-30 and 08-31) by a campaign variant of UIOOPS
+(which reads a per-flight inter-arrival threshold file), and no threshold
+file from that run survives. The job logs name which call each flight got, but not the thresholds
+inside the file, so every match above is inferred by comparison with the archive and recorded with
+the output, not an independent reproduction.
 
 **The Octave oracle's limit.** The unmodified `IntArrAnalysis_time.m` under Octave writes the
 port's thresholds in all five blocks on 2017-08-26 and in blocks 2-5 on 2016-09-06. Block 1 of
@@ -90,7 +107,8 @@ robust option off, the port gives Octave's threshold exactly. Octave therefore c
 robust fit MATLAB ran. The archive favours the port's value: under it, block 1's hours differ from
 the archive by one particle. **What would settle it:** the threshold file from the archive's own
 run, which does not survive; for the robust fit alone, re-running 2016-09-06 with Octave's block-1
-threshold — if block 1's residual grows, MATLAB's threshold is the robust one (not yet run).
+threshold: run, it leaves every hour identical except hour 08, which moves from 492 to 495 particles
+against the archive's 493, away from it, so MATLAB's threshold is the robust one (derived, on three particles).
 
 ## Open limits and what would close them
 

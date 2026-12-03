@@ -3,7 +3,7 @@
 """SODA-2's SEA M300 buffer walk for the CIP : ``readdatadir.pro``,
 ``seaimagepointers.pro`` and ``readseabuffer_caps.pro``, ported whole.
 
-Author-directed 2026-09-15 (the open SODA-2 decision answered for the
+Decided 2026-09-15 (the open SODA-2 decision answered for the
 CIP): *"Prioritize also the soda2 port and soda processing of the cip data
 using this package alone"*. This is the SODA-2 route through a UND ``.sea``
 file, ported from the IDL, **not** borrowed from ``arrayprobe.readers.sea``

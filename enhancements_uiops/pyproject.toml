@@ -9,7 +9,7 @@ name = "arrayprobe-uiops-enhancements"
 # Held equal to the core version and to the sibling enhancement suite: they are
 # released together. These modules are not part of the reproduction claim and
 # their API can still move; 0.x says so.
-version = "0.1.0"
+version = "0.1.1"
 description = "Opt-in, real-new-science extensions that consume arrayprobe's output -- never part of the faithful port itself"
 readme = "README.md"
 # 3.12, not 3.11. This package depends on `arrayprobe`, whose pinned numpy

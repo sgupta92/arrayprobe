@@ -166,8 +166,8 @@ _PRESET_WHERE = ("preset (CLI --preset, required)",)
 _PROBE_WHERE = ("probe case (register_probe_case, Python only; selected by CLI --probe-case)",)
 _REJECT_WHERE = ("profile reject_thresholds (register_profile, Python only)",
                  "authordefaults ([fidelity].authordefaults file)")
-_PROFILE_KEYS = Cite(_CONFIG, 223, '"fidelity": {"profile", "profile_module", "authordefaults"}')
-_AD_KEYS = Cite(_AUTHORDEFAULTS, 70, "THRESHOLD_KEYS")
+_PROFILE_KEYS = Cite(_CONFIG, 225, '"fidelity": {"profile", "profile_module", "authordefaults"}')
+_AD_KEYS = Cite(_AUTHORDEFAULTS, 73, "THRESHOLD_KEYS")
 
 
 def _reject(name: str, does: str, default: str, m_line: int, m_text: str, py_line: int,
@@ -189,8 +189,8 @@ SETTINGS: tuple[Setting, ...] = (
         where=("TOML [thresholds].area_ratio_z", "CLI --area-ratio-z"),
         engine_35=ACCEPTED,
         cites=(Cite(_SIZEDIST_M, 1162, "area_ratio < .2"),
-               Cite(_RUN_FLIGHT, 7156, '"--area-ratio-z"'),
-               Cite(_CONFIG, 85, "area_ratio_z"),
+               Cite(_RUN_FLIGHT, 7114, '"--area-ratio-z"'),
+               Cite(_CONFIG, 87, "area_ratio_z"),
                Cite(_V35_SIZEDIST, 1015, "area_ratio_z=None")),
     ),
     Setting(
@@ -199,11 +199,11 @@ SETTINGS: tuple[Setting, ...] = (
         default="none",
         where=("TOML [thresholds].regime", "CLI --regime"),
         engine_35=ACCEPTED,
-        cites=(Cite(_RUN_FLIGHT, 7143, '"--regime"'),
-               Cite(_CONFIG, 84, 'regime = "ice"'),
+        cites=(Cite(_RUN_FLIGHT, 7101, '"--regime"'),
+               Cite(_CONFIG, 86, 'regime = "ice"'),
                Cite(_REGIMES, 123, "area_ratio_z: float"),
                Cite(_REGIMES, 125, "default_int_arr_thresh: float"),
-               Cite(_RUN_FLIGHT, 1421, "def _v35_s4_thresholds"),
+               Cite(_RUN_FLIGHT, 1430, "def _v35_s4_thresholds"),
                Cite(_PARITY_TEST, 280, "test_regime_is_accepted_under_engine_35")),
     ),
     Setting(
@@ -212,10 +212,10 @@ SETTINGS: tuple[Setting, ...] = (
         default="none (the probe case's defaultIntArrThresh)",
         where=("TOML [thresholds].default_int_arr_thresh", "CLI --default-int-arr-thresh"),
         engine_35=ACCEPTED,
-        cites=(Cite(_RUN_FLIGHT, 7168, '"--default-int-arr-thresh"'),
-               Cite(_CONFIG, 86, "default_int_arr_thresh"),
+        cites=(Cite(_RUN_FLIGHT, 7129, '"--default-int-arr-thresh"'),
+               Cite(_CONFIG, 88, "default_int_arr_thresh"),
                Cite(_V35_SIZEDIST, 1016, "default_int_arr_thresh=None"),
-               Cite(_RUN_FLIGHT, 1421, "def _v35_s4_thresholds"),
+               Cite(_RUN_FLIGHT, 1430, "def _v35_s4_thresholds"),
                Cite(_PARITY_TEST, 330, "test_default_int_arr_thresh_is_accepted_under_engine_35")),
         # sizedist.run's docstring: read only by the iaThreshType == 2 && applyIntArrThresh block.
         shattering_gated=True,
@@ -230,11 +230,11 @@ SETTINGS: tuple[Setting, ...] = (
         default="none under engine 3.5 (iaThreshType 0)",
         where=("TOML [shattering].threshold_file", "CLI --iat-file"),
         engine_35=ACCEPTED,
-        cites=(Cite(_RUN_FLIGHT, 6926, '"--iat-file"'),
+        cites=(Cite(_RUN_FLIGHT, 6874, '"--iat-file"'),
                Cite(_CONFIG, 58, "threshold_file"),
-               Cite(_RUN_FLIGHT, 5686,
+               Cite(_RUN_FLIGHT, 5638,
                     'engine == "3.5" and cfg.shattering_threshold_file is None'),
-               Cite(_RUN_FLIGHT, 1801, "derived per run from ``--iat-file``"),
+               Cite(_RUN_FLIGHT, 1807, "derived per run from ``--iat-file``"),
                Cite(_SIZEDIST_M, 99, "if iaThreshType==1"),
                Cite(_V35_SIZEDIST, 745, "cfg.applyIntArrThresh")),
         shattering_gated=True,
@@ -250,7 +250,7 @@ SETTINGS: tuple[Setting, ...] = (
         cites=(Cite(_SIZEDIST_M, 514, "applyIntArrThresh = 0"),
                Cite(_V35_SIZEDIST, 1528, "apply_int_arr_thresh = cfg.applyIntArrThresh"),
                Cite(_PROBE_CASES, 139, "def register_probe_case"),
-               Cite(_RUN_FLIGHT, 7101, '"--probe-case"')),
+               Cite(_RUN_FLIGHT, 7057, '"--probe-case"')),
     ),
     Setting(
         name="defaultIntArrThresh",
@@ -318,8 +318,8 @@ SETTINGS: tuple[Setting, ...] = (
         default="set by the preset (ORACLES_2016_2DS_H: 6, the minimum enclosing circle)",
         where=_PRESET_WHERE,
         engine_35=ACCEPTED,
-        cites=(Cite(_SIZEDIST_M, 90, "d_choice"), Cite(_RUN_FLIGHT, 191, "d_choice: int"),
-               Cite(_RUN_FLIGHT, 203, "d_choice=6")),
+        cites=(Cite(_SIZEDIST_M, 90, "d_choice"), Cite(_RUN_FLIGHT, 205, "d_choice: int"),
+               Cite(_RUN_FLIGHT, 217, "d_choice=6")),
     ),
     Setting(
         name="SAmethod",
@@ -327,8 +327,8 @@ SETTINGS: tuple[Setting, ...] = (
         default="set by the preset (ORACLES_2016_2DS_H: 0, centre-in)",
         where=_PRESET_WHERE,
         engine_35=ACCEPTED,
-        cites=(Cite(_SIZEDIST_M, 90, "SAmethod"), Cite(_RUN_FLIGHT, 192, "sa_method: int"),
-               Cite(_RUN_FLIGHT, 204, "sa_method=0")),
+        cites=(Cite(_SIZEDIST_M, 90, "SAmethod"), Cite(_RUN_FLIGHT, 206, "sa_method: int"),
+               Cite(_RUN_FLIGHT, 218, "sa_method=0")),
     ),
     Setting(
         name="Pres",
@@ -336,7 +336,7 @@ SETTINGS: tuple[Setting, ...] = (
         default="set by the preset",
         where=_PRESET_WHERE,
         engine_35=ACCEPTED,
-        cites=(Cite(_SIZEDIST_M, 90, "Pres"), Cite(_RUN_FLIGHT, 193, "pres_pa: float")),
+        cites=(Cite(_SIZEDIST_M, 90, "Pres"), Cite(_RUN_FLIGHT, 207, "pres_pa: float")),
     ),
     Setting(
         name="Temp",
@@ -344,7 +344,7 @@ SETTINGS: tuple[Setting, ...] = (
         default="set by the preset",
         where=_PRESET_WHERE,
         engine_35=ACCEPTED,
-        cites=(Cite(_SIZEDIST_M, 90, "Temp"), Cite(_RUN_FLIGHT, 194, "temp_c: float")),
+        cites=(Cite(_SIZEDIST_M, 90, "Temp"), Cite(_RUN_FLIGHT, 208, "temp_c: float")),
     ),
 )
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """A run configuration file (TOML) -- selection only, never a silent default.
 
-Decision #10 (2026-08-28): the loader lives in the core, but it can only *select* -- a named
+The loader lives in the core, but it can only *select* -- a named
 ``FidelityProfile``, per-file diode masks, the explicit shattering-threshold argument, export
 options, and opt-in enhancement switches that the core does not interpret.  It cannot set a
 threshold on the port; a fidelity-changing key outside ``[fidelity]`` is rejected at load time.
@@ -64,7 +64,9 @@ Example::
     format = "NETCDF3_CLASSIC"
 
     [enhancements]
-    last_record_fix = true
+    tas_grid_fix = true                # last_record_fix is held back from this release
+                                       # (needs the v3.1.4 engine, which the public distribution
+                                       # does not include); naming it refuses the run
 
     [run]
     engine = "3.1.4"                   # "3.5" for new data, "3.1.4" to reproduce an archived
@@ -364,10 +366,11 @@ class RunConfig:
 
     profile: FidelityProfile | None
     """The named UIOOPS profile. ``None`` only when ``[run].engine = "soda2"``, which reads no
-    profile and whose file may not name one (:data:`_SODA2_SECTIONS`, a project decision
-    of 2026-09-15); every UIOOPS-engine config still requires it."""
+    profile and whose file may not name one (:data:`_SODA2_SECTIONS`); every UIOOPS-engine
+    config still requires it."""
     shattering_threshold_file: str | None
-    """The twelfth ``sizeDist`` argument, verbatim; ``None`` means the section was absent."""
+    """The inter-arrival threshold file (``sizeDist.m``'s optional last input), verbatim;
+    ``None`` means the section was absent."""
     profile_module: str | None = None
     """``[fidelity].profile_module``, if the file named one -- carried for provenance/logging;
     the import already happened during :func:`load_config`, so this field does not need to be
@@ -393,7 +396,7 @@ class RunConfig:
     """Whether the file carried an ``[enhancements]`` section *at all* -- distinct from
     carrying an empty one. The port does not use it: absent and empty mean the same thing
     here (nothing on). It exists because ``arrayprobe-enhanced run`` refuses a config with
-    no enhancement policy rather than guessing one (2026-09-16 usability audit), and the
+    no enhancement policy rather than guessing one, and the
     loader is the only place that still knows the difference."""
     soda2: dict[str, Any] = field(default_factory=dict)
     """``[soda2]`` verbatim -- the SODA-2 driver's ``op`` fields (~40, unlike any UIOOPS
@@ -607,7 +610,8 @@ def load_config(path) -> RunConfig:
       ``[run].engine = "soda2"``, which reads no profile and may not name one
       (:func:`_load_soda2_config`, by design);
     * ``[shattering]`` present without ``threshold_file``, because an absent
-      twelfth ``sizeDist`` argument is itself an output-changing call
+      inter-arrival threshold file (``sizeDist.m``'s optional last input) is itself an
+      output-changing call
       (``sizeDist.m:70``, ``:866``) and must be stated rather than defaulted;
     * a diode number outside 1..128, or a non-boolean enhancement switch.
 
@@ -753,9 +757,11 @@ def load_config(path) -> RunConfig:
                               "type 2 reads no file")
     elif shat is not None:
         if "threshold_file" not in shat:
-            problems.add("[shattering] present but threshold_file missing: the twelfth "
-                         "sizeDist argument must be explicit (an absent file is itself a "
-                         "documented, output-changing call -- see sizeDist.m:70,866)")
+            problems.add("[shattering] present but threshold_file missing: the inter-arrival "
+                         "threshold file the size-distribution stage uses to reject shattered "
+                         "particles (UIOOPS sizeDist.m's optional last input) must be named "
+                         "explicitly (naming a file that does not exist is itself a "
+                         "documented, output-changing choice -- see sizeDist.m:70,866)")
         elif not isinstance(shat["threshold_file"], str):
             problems.add(f"[shattering].threshold_file must be a file name in quotes, "
                          f"got {shat['threshold_file']!r}")
@@ -1196,8 +1202,7 @@ def _load_soda2_config(doc: dict, path: Path, problems: _Problems) -> RunConfig:
     """The ``[run].engine = "soda2"`` branch of :func:`load_config` (the SODA-2 port
     lanes).
 
-    The author's decision (accepted 2026-09-15) that a SODA-2 config names no profile.
-    The SODA-2 engine has one source tree, so no
+    A SODA-2 config names no profile. The SODA-2 engine has one source tree, so no
     :class:`FidelityProfile` is required and none may be named: ``profile`` is ``None``. Only
     :data:`_SODA2_SECTIONS` are accepted, and only ``engine`` in ``[run]``, because
     ``arrayprobe soda2 run`` reads nothing else -- a ``[fidelity]`` table here would be a

@@ -304,7 +304,7 @@ def write_pbp_csv_buffer(
 # W2: per-particle netCDF-4
 # ---------------------------------------------------------------------------
 
-#: The two provenance global attributes every SODA-2 netCDF product carries (author, 2026-09-24; batch 5
+#: The two provenance global attributes every SODA-2 netCDF product carries (2026-09-24; batch 5
 #: item 5): the same names and the same "unstated" value as
 #: ``arrayprobe.provenance.engine_attrs``, spelled here because this package never imports the
 #: port. Not IDL output -- the GDL-golden comparisons exclude both, as they exclude

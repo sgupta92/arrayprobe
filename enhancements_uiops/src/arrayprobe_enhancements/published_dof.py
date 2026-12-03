@@ -4,11 +4,11 @@
 **Opt-in, individually selectable**: the registry row is ``default_on=False``, so
 ``arrayprobe-enhanced run`` applies it only when a config names ``published_dof = true``.
 This module rescales the ``sd`` file's volume-normalised variables, so it *moves numbers*.
-It was registered default-OFF, then flipped ON (author, 2026-09-15: *"it
+It was registered default-OFF, then flipped ON (2026-09-15: *"it
 should be for all by default, but users should be able to specify individual ones if someone
 is an expert user or wants to isolate impact of each of them"*) under the then-current
 opt-out scheme, and returned to OFF on 2026-09-16 when a cold-start usability audit measured
-that scheme applying it to a run whose config named only ``outoffocus``. The author's operative
+that scheme applying it to a run whose config named only ``outoffocus``. That decision's operative
 half -- *specify individual ones* -- is now the only route. Every public entry point here
 keeps ``enabled=False``; OFF returns the engine's own value unchanged
 (byte-identical, tested).
@@ -49,7 +49,7 @@ What the two papers say (both opened and read, 2026-09-14)
   "2D-S Horizontal Array") and the Jeju-2024 workshop README's probe table (Bansemer, NSF-NCAR),
   which lists "SPEC 2D-S ... 785".
   Lawson et al. (2006, JTECH 23, p. 1463) writes only "for the sake of example ... lambda = 0.8".
-  **Flagged for the author**: a SPEC-published wavelength would be the better citation.
+  **Open**: a SPEC-published wavelength would be the better citation.
 
 **Baumgardner & Korolev (1997)**, JTECH 14, 1224-1229 (the "airspeed" paper).
 
@@ -75,8 +75,8 @@ What this module will and will not do
   (``sizeDist.m`` HVPS blocks set ``probetype = 2``), but neither paper measured an HVPS.
 * **CIP / PIP -- refused**: G&L determine no constant (above).
 * **2D-C -- the Baumgardner & Korolev tables are transcribed** (:func:`bk1997_dof_mm`) **but not
-  wired into the sample area**, for two reasons neither paper resolves, both **named for the
-  author**: (1) the tables exist only at eight airspeeds and the paper gives no rule between them
+  wired into the sample area**, for two reasons neither paper resolves, both **left
+  open**: (1) the tables exist only at eight airspeeds and the paper gives no rule between them
   -- a real flight's TAS is never exactly 100 m/s; (2) they were computed for tau = 0.4 µs,
   while Lawson et al. (2006, p. 1464) measured a 2D-C's 1/e response as 760 ns and quote
   Strapp et al. (2001)'s 600 ns average -- so the table is the paper's 260X-like probe, not a

@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 
 _FORBIDDEN = ("3.1.4", "port-validation", "uiops-version", "libm-pow", "validation engine",
               "arrayprobe imgproc", "arrayprobe sizedist", "arrayprobe read-binary")
@@ -40,6 +41,15 @@ texts = {"": helptext(["--help"])}
 for name in names:
     texts[name] = helptext([name, "--help"])
 
+from arrayprobe.driver import run_flight as _rf
+_out = io.StringIO()
+with contextlib.redirect_stdout(_out), contextlib.redirect_stderr(io.StringIO()):
+    try:
+        _rf.main(["--help"])
+    except SystemExit:
+        pass
+run_flight_help = _out.getvalue()
+
 def raises(call):
     try:
         call()
@@ -48,7 +58,7 @@ def raises(call):
     return False
 
 import arrayprobe, uiops
-json.dump({"names": names, "texts": texts,
+json.dump({"names": names, "texts": texts, "run_flight_help": run_flight_help,
            "uiops_raises": raises(lambda: uiops.engine("3.1.4")),
            "project_raises": raises(lambda: arrayprobe.engine("3.1.4"))}, sys.stdout)
 """
@@ -134,6 +144,13 @@ class TestAbsentSurface(unittest.TestCase):
                 self.assertIn(ABSENT_MESSAGE.strip(), proc.stderr)
                 self.assertNotIn("3.1.4", proc.stdout)
 
+    def test_batch_driver_help_names_nothing_of_the_engine(self):
+        text = self.absent["run_flight_help"]
+        self.assertIn("usage:", text)
+        for word in _FORBIDDEN:
+            with self.subTest(word=word):
+                self.assertNotIn(word, text)
+
     def test_uiops_selector_refuses_v314_at_selection(self):
         self.assertTrue(self.absent["uiops_raises"])
 
@@ -158,9 +175,39 @@ class TestPresentSurface(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertIn(word, text)
 
+    def test_batch_driver_help_offers_the_engine(self):
+        text = self.present["run_flight_help"]
+        for word in ("3.1.4", "port-validation"):
+            with self.subTest(word=word):
+                self.assertIn(word, text)
+
     def test_selectors_return_a_handle(self):
         self.assertFalse(self.present["uiops_raises"])
         self.assertFalse(self.present["project_raises"])
+
+
+_DOCS = Path(__file__).resolve().parents[1] / "docs"
+#: The CLI page built as a public install sees it (docs/_build/clidoc.py --public). The dev tree
+#: keeps it beside the dev page under its own name; the release builder ships it as
+#: docs/13-cli-reference.md and nothing else (the release builder's source-to-shipped name map),
+#: so in the public tree the mapped name is the public page.
+_DEV_PUBLIC_CLI_PAGE = _DOCS / "13-cli-reference.public.md"
+_PUBLIC_CLI_PAGE = (_DEV_PUBLIC_CLI_PAGE if _DEV_PUBLIC_CLI_PAGE.is_file()
+                    else _DOCS / "13-cli-reference.md")
+
+
+class TestPublicCliPage(unittest.TestCase):
+    def test_the_page_read_is_the_cli_reference(self):
+        # Fails closed: a missing page, or a file that is not the CLI reference, is a failure
+        # and never a silent pass on nothing.
+        self.assertTrue(_PUBLIC_CLI_PAGE.is_file(), str(_PUBLIC_CLI_PAGE))
+        self.assertIn("make-demo-flight", _PUBLIC_CLI_PAGE.read_text(encoding="utf-8"))
+
+    def test_public_cli_page_names_nothing_of_the_engine(self):
+        text = _PUBLIC_CLI_PAGE.read_text(encoding="utf-8")
+        for word in _FORBIDDEN:
+            with self.subTest(word=word):
+                self.assertNotIn(word, text)
 
 
 if __name__ == "__main__":

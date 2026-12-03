@@ -2,7 +2,7 @@
 # Reproduces SODA-2, Copyright (c) 2016 UCAR; see LICENSES/BSD-3-Clause.txt and NOTICE.md.
 """arrayprobe_soda2 -- a from-source Python port of SODA-2's OAP processing.
 
-Scaffolded 2026-09-10 (author-directed) as V0 of a third, separate
+Scaffolded 2026-09-10 as V0 of a third, separate
 package alongside the v3.1.4 port (``arrayprobe``) and the v3.5 port
 (``arrayprobe_uiops``), touching neither. SODA-2 (NCAR/MMM, Aaron Bansemer,
 ``github.com/abansemer/soda2``) is a from-scratch IDL implementation of a
@@ -128,4 +128,4 @@ __all__: list[str] = [
     "update_op",
 ]
 
-__version__ = "0.1.0"  # the distribution's version; tests/test_version.py
+__version__ = "0.1.1"  # the distribution's version; tests/test_version.py

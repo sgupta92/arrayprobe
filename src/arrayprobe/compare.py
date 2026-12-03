@@ -6,7 +6,7 @@ S4 is where mismatches against a reference product start arriving — for this p
 that meant the ORACLES 2016 2D-S products, but the tool assumes nothing about which
 campaign or probe produced either side — and the expensive part of a mismatch is
 never noticing it — it is working out *which stage caused it*. A comparison tool
-built during the panic is a tool built to confirm whatever the author already
+built during the panic is a tool built to confirm whatever its user already
 suspects.
 
 Two ideas carry the whole design.

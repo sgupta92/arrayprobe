@@ -46,8 +46,9 @@ among documented profiles and presets -- so this is not a loosening of the
 explicit-argument rule above, it is the rule's file-shaped form.
 
 ``intarr-threshold``
-    A per-particle file -> the inter-arrival threshold file ``sizeDist``
-    reads as its optional twelfth argument
+    A per-particle file -> the inter-arrival threshold file the
+    size-distribution stage uses to reject shattered particles (UIOOPS
+    ``sizeDist.m``'s optional last input)
     (:mod:`arrayprobe.intarr_analysis`). The rest of the same MATLAB script
     is reachable opt-in, every flag default OFF: ``--plot`` (B8's axis
     reproduced unless ``--fix-b8``), ``--mat-workspace`` and
@@ -77,10 +78,10 @@ explicit-argument rule above, it is the rule's file-shaped form.
 ``validate``
     Diagnostic checks on files the pipeline already wrote. Nothing here
     computes a pipeline number or writes one; every check reads output and
-    reports a comparison. Added 2026-09-10 so the checks the literature asks
-    for are reachable from the front door rather than only from a script in
-    ``scripts/`` that a new user has no reason to find -- the same argument
-    that put ``read-binary`` here rather than leaving it an import.
+    reports a comparison. The checks the literature asks for are reachable
+    from the front door rather than only from a script a new user has no
+    reason to find -- the same argument that put ``read-binary`` here rather
+    than leaving it an import.
 
     ``validate timing-closure``
     (:mod:`arrayprobe.timing_closure`, McFarquhar et al. 2017 p. 11.20). It
@@ -201,7 +202,7 @@ def _offered_engines() -> tuple[str, ...]:
     """The ``--engine`` values a per-stage command offers: ``3.1.4`` only where it is installed.
 
     A distribution without the v3.1.4 engine offers ``3.5`` alone, so its ``--help`` never
-    advertises an engine it cannot run (engine-exposure Option 2, author 2026-10-15).
+    advertises an engine it cannot run.
     """
     return ("3.1.4", "3.5") if _v314_engine_present() else ("3.5",)
 
@@ -224,7 +225,7 @@ def _engine_metavar() -> str:
 
 def _stage_engine_help() -> str:
     if _v314_engine_present():
-        return ("which UIOPS engine this stage runs: 3.1.4 (the validation engine) or 3.5. "
+        return ("which UIOOPS engine this stage runs: 3.1.4 (the validation engine) or 3.5. "
                 "Required, with no default, so no run silently picks a side; recorded in the "
                 ".call stamp. A top-level --uiops-version naming the other engine is refused, "
                 "never overridden.")
@@ -233,7 +234,7 @@ def _stage_engine_help() -> str:
 
 
 def _add_stage_engine(p: argparse.ArgumentParser) -> None:
-    """``--engine`` for read-binary, sizedist and combine (review item 2, 2026-09-26).
+    """``--engine`` for read-binary, sizedist and combine.
 
     Required, as the batch driver's ``--engine`` is: omitting it exits 2.
     """
@@ -287,13 +288,11 @@ def _stamp(outputs, *, engine: str, stage: str, profile: str | None,
            extra: dict[str, str] | None = None) -> None:
     """Record what wrote each path in ``outputs`` that actually exists.
 
-    **Why every writer here calls this** (2026-09-18). Before it, the only stamp writer
-    in the whole pipeline was the batch driver's ``write_stamp``, called after each of
-    the driver's stages. Every other caller -- including these shipped subcommands, which the
-    documentation offers as the way to run one stage -- produced a product with nothing beside
-    it saying what had made it. Provenance was a property of one driver's happy path rather
-    than of the product, so the repository documented a way to make exactly what the driver
-    refuses. A stamp written here is not as complete as the driver's (it records this verb's
+    **Why every writer here calls this.** Provenance is a property of the product, not of
+    one driver's path: a per-stage subcommand, which the documentation offers as the way to
+    run one stage, must leave a stamp beside its product just as the batch driver's
+    ``write_stamp`` does, or it would make exactly what the driver refuses. A stamp written
+    here is not as complete as the driver's (it records this verb's
     arguments, not a campaign preset), and ``reprocess`` will still refuse to re-run from it,
     which is correct: it says what it knows and nothing it does not.
 
@@ -316,9 +315,7 @@ def _read_binary_outputs(args: argparse.Namespace) -> list[Path]:
     SPEC writes ``<outfile>.H.cdf`` / ``<outfile>.V.cdf`` per ``--channels``, PMS
     ``<outfile>.2dc.cdf`` / ``.f2dc.cdf`` / ``.2dp.cdf`` and SEA ``<outfile>.CIP.cdf`` /
     ``.2DC.cdf`` (each reader's own docstring); DMT writes ``outfile`` verbatim -- stated once
-    here so the stamp lands on the product and not on a path nobody created. Until 2026-09-26
-    PMS and SEA were listed as ``outfile`` verbatim: the command printed ``wrote <outfile>``, a
-    file that never existed, and their real products were left unstamped.
+    here so the stamp lands on the product and not on a path nobody created.
     """
     out = Path(args.outfile)
     suffixes = {"spec": [f"{c}.cdf" for c in (args.channels or "HV")],
@@ -537,8 +534,9 @@ def _add_sizedist(sub: argparse._SubParsersAction) -> None:
     p.add_argument("projectname")
     p.add_argument("ddate", help="'YYYYMMDD HHMMSS'")
     p.add_argument("--iat-file", default=None,
-                   help="inter-arrival threshold file (sizeDist's optional "
-                        "twelfth argument). Passing nothing is NOT the same "
+                   help="inter-arrival threshold file, used to reject shattered "
+                        "particles (UIOOPS sizeDist.m's optional last input). "
+                        "Passing nothing is NOT the same "
                         "as passing a name that does not exist -- see "
                         "sizedist.run's own docstring.")
     p.add_argument("--tree", required=True, choices=("stock", "production"),
@@ -644,13 +642,15 @@ def _add_intarr(sub: argparse._SubParsersAction) -> None:
         "intarr-threshold",
         help="per-particle inter-arrival thresholds (IntArrAnalysis_time)",
         description="Fit each population of inter-arrival times and write the threshold file "
-                    "sizeDist accepts as its optional twelfth argument. NOTE: the "
+                    "the size-distribution stage uses to reject shattered particles "
+                    "(UIOOPS sizeDist.m's optional last input). NOTE: the "
                     "production call behind the archived products this port is validated "
                     "against passed a threshold file that does not exist, so nothing in them "
                     "depends on this stage.",
     )
     p.add_argument("proc_file", help="a per-particle file (proc.*.nc) or a combined one")
-    p.add_argument("outfile", help="threshold .cdf for sizeDist's optional twelfth argument")
+    p.add_argument("outfile", help="threshold .cdf to write, for the size-distribution "
+                                   "stage's shattered-particle rejection")
     p.add_argument("--probe", required=True, help="probe name, e.g. 2DS")
     p.add_argument("--flight-date", required=True, help="'YYYYMMDD', full year")
     p.add_argument("--blocks", type=int, default=5,
@@ -743,8 +743,8 @@ def _run_intarr(args: argparse.Namespace) -> int:
 def _compare(args) -> int:
     """``arrayprobe compare`` -- the comparison handler.
 
-    Moved verbatim on 2026-09-10 rather than reimplemented, so there
-    is one copy. Two copies of an acceptance rule is two places for it to
+    The handler is the script's own code, moved rather than reimplemented, so
+    there is one copy. Two copies of an acceptance rule is two places for it to
     drift, and this particular rule is one the tool's own comments call out as
     easy to get wrong.
     """
@@ -873,7 +873,7 @@ def _add_compare(sub: argparse._SubParsersAction) -> None:
 def _gallery(args) -> int:
     """``arrayprobe gallery`` -- render one flight's particle gallery to disk.
 
-    Moved 2026-09-10, script kept as a shim. Same reasoning as ``compare``:
+    The script is kept as a shim onto this handler. Same reasoning as ``compare``:
     the rendering engine was always in the package, but nothing in
     ``arrayprobe --help`` said the package could render a flight at all.
     """
@@ -987,6 +987,9 @@ def _check_counts(args: argparse.Namespace) -> int:
               f"particles, {r['total_binned']:g} binned)")
     else:
         print(f"closure: {differing} seconds differ (residual {r['residual']:+g})")
+    if r.get("shattering_threshold_note"):
+        print(f"shattering threshold {r['shattering_threshold']:g} s "
+              f"({r['shattering_threshold_note']})")
     probe = r["probe_reported"]
     print(f"probe_reported: {NOT_AVAILABLE if probe is None else probe}")
     if args.out:
@@ -1027,7 +1030,10 @@ def _add_gallery(sub: argparse._SubParsersAction) -> None:
                     "changes nothing.",
     )
     p.add_argument("--decoded-dir", required=True,
-                   help="directory holding <flight>.cdf and proc.<flight>.nc")
+                   help="directory holding proc.<flight>.nc and its decoded image "
+                        "file: <flight>.nc from the v3.5 engine (the default, e.g. "
+                        "base160101000000.H.nc)"
+                        + (", <flight>.cdf from v3.1.4" if _v314_engine_present() else ""))
     p.add_argument("--flight", required=True,
                    help="flight stem including the channel, e.g. "
                         "base170817073523.H")
@@ -1424,10 +1430,14 @@ def _add_make_demo_flight(sub: argparse._SubParsersAction) -> None:
         help="write a synthetic raw .2DS file (no campaign data required)",
         description="Builds a raw SPEC-shaped .2DS recording from nothing -- "
                     "the quickstart input, so the pipeline can be exercised "
-                    "without any archived data or Octave. Synthetic, not "
-                    "validated science: it proves the chain runs and writes "
-                    "valid files, and is not a stand-in for the oracle-backed "
-                    "validation the fidelity claims rest on. Name the output "
+                    "without any archived data or Octave. It also writes "
+                    "<stem>.aircraft.cdf beside it, an aircraft airspeed "
+                    "(TAS) series that the default v3.5 engine needs. "
+                    "Synthetic, not validated science: it proves the chain "
+                    "runs and writes valid files, and is not a stand-in for "
+                    "the comparisons against archived products and the "
+                    "original MATLAB code that the package's accuracy claims "
+                    "rest on. Name the output "
                     "base<YYMMDDhhmmss>.2DS if you intend to reach the combine "
                     "stage, which reads the flight date from the stem. "
                     "WITHOUT --dense the flight is deliberately sparse: its one "
@@ -1499,8 +1509,9 @@ def _add_make_tas_file(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser(
         "make-tas-file",
         help="write the aircraft TAS file the v3.5 engine requires",
-        description="Writes the aircraft file stock imgProc_sm.m reads as varargin{1}: a "
-                    "netCDF file with two 1-D f8 variables, `Time` (HHMMSS, e.g. 60638 for "
+        description="Writes the aircraft airspeed file the image-processing stage reads "
+                    "(UIOOPS imgProc_sm.m's first optional input): a netCDF file with "
+                    "two 1-D f8 variables, `Time` (HHMMSS, e.g. 60638 for "
                     "06:06:38) and `TAS` (m/s); the image-processing stage reads those "
                     "exact names. The v3.5 engine -- the package default -- refuses "
                     "to run without one. Build it from the .tas.csv sidecar the decode "
@@ -1759,12 +1770,22 @@ _RUN_OVERRIDES = {
 #: flag -> (choices or None, help).
 _RUN_VALUE_OVERRIDES = {
     "tas-grid": (("probe", "regular"), "the time vector the size-distribution stage gets under "
-                 "a TAS source; run_flight's default when not given"),
+                 "a TAS source; when not given, the flight runner picks 'probe' (the "
+                 "probe's own airspeed seconds), or 'regular' on a run with no archived "
+                 "product and an airspeed source; --protective off, or "
+                 "tas_grid_fix = false in the config, keeps 'probe'"),
     "tas-ratio": (("off", "on"), "v3.5 only: write tasRatio from an aircraft airspeed source "
-                  "(changes the product); run_flight's default (off) when not given"),
-    "iat-file": (None, "sizeDist's twelfth argument, the inter-arrival threshold file; "
-                 "run_flight's default (a threshold file that does not exist, so the per-probe "
-                 "default threshold applies) when not given"),
+                  "(changes the product); off when not given"),
+    "iat-file": (None, "the inter-arrival threshold file the size-distribution stage uses to "
+                 "reject shattered particles (UIOOPS sizeDist.m's optional last input); when "
+                 "neither this nor a [shattering] section names one, engine 3.5 runs no "
+                 "inter-arrival rejection (iaThreshType 0)"),
+}
+# Appended to a flag's help only where the v3.1.4 engine is installed; evaluated when the
+# parser is built, so docs/_build/clidoc.py's public patch reaches it.
+_RUN_VALUE_V314_SUFFIX = {
+    "iat-file": " and engine 3.1.4 names a file that does not exist, so the probe's default "
+                "threshold applies",
 }
 
 
@@ -1840,8 +1861,9 @@ def _add_run(sub: argparse._SubParsersAction) -> None:
                              if flag == "libm-pow" and not _v314_engine_present()
                              else f"default off, forwarded to the batch driver: {why}"))
     for flag, (choices, why) in _RUN_VALUE_OVERRIDES.items():
+        suffix = _RUN_VALUE_V314_SUFFIX.get(flag, "") if _v314_engine_present() else ""
         p.add_argument(f"--{flag}", choices=choices, default=None,
-                       help=f"forwarded to the batch driver only when given: {why}")
+                       help=f"forwarded to the batch driver only when given: {why}{suffix}")
     p.set_defaults(func=_run)
 
 
@@ -1850,12 +1872,8 @@ def _reprocess(args: argparse.Namespace) -> int:
     from the product's own stamp, so a top-level ``--uiops-version`` that disagrees is refused
     rather than silently overridden (the rule ``run`` applies to ``[run].engine``).
 
-    **The stamp is now read before anything runs, and an absent one refuses** (since
-    2026-09-18). Until then this function read the sidecar itself with
-    ``stamp.startswith("engine=3.5 ")``, under which a missing sidecar, a lane script's JSON
-    sidecar and a truncated sidecar all answered ``"3.1.4"`` -- and the whole check was skipped
-    unless the user had passed ``--uiops-version``, which is its default. So the common case
-    was: no check, and a wrong answer available if there had been one.
+    **The stamp is read before anything runs, and an absent one refuses.** A missing,
+    truncated or JSON sidecar must not be read as ``"3.1.4"`` by a prefix test, so
     :func:`arrayprobe.provenance.engine_of` answers ``None`` by raising instead.
     """
     tool = _load_reprocess()
@@ -1925,7 +1943,7 @@ def _soda2_enhancement_table(cfg, protective_mode: str | None = None) -> dict:
 
     Registration is an import-time side effect of each correction module, so every module of
     the package is imported before the registry is read -- importing ``registry`` alone
-    leaves ``REGISTRY`` empty (measured 2026-09-14). ``requested`` is the file's own
+    leaves ``REGISTRY`` empty (measured). ``requested`` is the file's own
     ``[enhancements]`` table, kept even when the package is absent so an opt-out the file
     states is never lost from the record. Raises the registry's ``UnknownEnhancement`` for a
     name the package does not ship."""
@@ -2483,7 +2501,7 @@ def _validate_by_condition(args) -> int:
     """``arrayprobe validate by-condition`` -- formatting only.
 
     Every number comes from :func:`arrayprobe.validate_by_condition.stratify`,
-    which is where it moved on 2026-09-10 so that something could assert on it.
+    which lives there so that something can assert on it.
     This function decides column widths and nothing else.
     """
     try:
@@ -2716,7 +2734,7 @@ def _tune_settings(args: argparse.Namespace) -> int:
         print(json.dumps({"engine": "3.5", "probe_case": case,
                           "ia_thresh_type": args.ia_thresh_type, "settings": rows}, indent=2))
         return 0
-    print("Settings a run on the default engine (UIOPS v3.5) can change.")
+    print("Settings a run on the default engine (UIOOPS v3.5) can change.")
     if case is not None:
         print(f"Effect column: probe case {case!r}, iaThreshType {args.ia_thresh_type}.")
     print()
@@ -3251,7 +3269,7 @@ def _stage_commands_sentence() -> str:
 def _uiops_version_help() -> str:
     """Help for the top-level ``--uiops-version``, true in the tree this file is installed in."""
     if _v314_engine_present():
-        return ("which UIOPS engine the per-stage commands run. They "
+        return ("which UIOOPS engine the per-stage commands run. They "
                 "run 3.1.4, the validation engine, only; naming "
                 "another version refuses with the reason and runs "
                 "nothing. For the default engine (3.5) use "
@@ -3260,6 +3278,15 @@ def _uiops_version_help() -> str:
 
 
 _V314_ONLY_SUBCOMMANDS = ("read-binary", "imgproc", "sizedist")
+
+
+class _OneLineVersion(argparse._VersionAction):
+    """argparse's version action, printed as one line: the stock action wraps
+    the text at the terminal width, which splits the name's expansion."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        print(self.version)
+        parser.exit()
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -3282,7 +3309,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Start with `arrayprobe make-demo-flight`, which writes a small "
                     "synthetic raw file, then process a flight with `arrayprobe run "
                     "<config.toml>`: it runs every stage on the engine the file names "
-                    "([run].engine, required; use \"3.5\", UIOOPS v3.5, for new data; "
+                    "([run].engine, required; use \"3.5\", UIOOPS v3.5, for new data, "
+                    "UIOOPS being the University of Illinois/Oklahoma Optical Array "
+                    "Probe Processing Software, its repository spelled UIOPS; "
                     "examples/configs/ has configs). "
                     + _stage_commands_sentence()
                     + "`arrayprobe engines` says which engine does what.",
@@ -3291,9 +3320,9 @@ def build_parser() -> argparse.ArgumentParser:
     # that specific numbers come out, so "which version produced this" is a
     # question a user has to be able to answer from the command that produced
     # it. The `.call` sidecar records the arguments; this records the code.
-    p.add_argument("--version", action="version",
-                   version=f"arrayprobe {__version__} (UIOOPS "
-                           f"v{'3.1.4' if _v314_engine_present() else '3.5'} engine)")
+    p.add_argument("--version", action=_OneLineVersion,
+                   version=f"arrayprobe {__version__} (engines: UIOOPS v3.5 default"
+                           f"{', v3.1.4' if _v314_engine_present() else ''}; SODA-2 v2.26.0)")
     # Naming a version the pipeline cannot run must fail loudly. The
     # alternative -- accepting `3.5` and quietly running v3.1.4 -- is the
     # shape of failure this project keeps building checks against: an
@@ -3379,7 +3408,7 @@ def _refuse_unwired_engine(args: argparse.Namespace) -> int | None:
     ``engines`` is exempt: it *describes* an engine rather than running one,
     and refusing to describe v3.5 would make the one command that explains
     the situation the one command that cannot mention it. ``run`` is exempt for a related but
-    different reason (2026-09-13): it dispatches on ``[run].engine`` itself, through
+    different reason: it dispatches on ``[run].engine`` itself, through
     the batch driver's ``--engine``, so a v3.5 config file is not "an unwired engine" at all --
     without this exemption a user who also passed ``--uiops-version 3.5`` at the top level
     (redundantly agreeing with a v3.5 config) would be refused here, before ``_run`` even ran,

@@ -81,7 +81,7 @@ a module doing only that would add nothing. It has value only where the total PS
 one the fractions came from:
 
 1. a **corrected** total, such as `poisson_restore`'s restoration or `conc_arear_fix`'s
-   output, where the habit split should follow the correction;
+   output (held back from this release), where the habit split should follow the correction;
 2. a **merged 2D-S/HVPS** total, once `probe_crossover` shows the two agree in a range, where
    each probe's fractions apply on its own side of the crossover;
 3. **multi-second aggregates**, where the fractions should be count-weighted (`sum_t habitsd *

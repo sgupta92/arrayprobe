@@ -9,7 +9,8 @@ configuration, from the input the driver's own naming convention puts beside it,
 whether the fresh output is identical to the product.
 
 **Exactly as recorded, or refused.** The stamp is parsed only to *propose* a configuration
-(engine, profile, the twelfth ``sizeDist`` argument, the diode mask, the aircraft file's name).
+(engine, profile, the inter-arrival threshold file -- UIOPS ``sizeDist.m``'s optional last
+input --, the diode mask, the aircraft file's name).
 The proposal is then accepted only if ``run_flight``'s own label function, run under it, writes
 the recorded stamp **character for character** -- the same equality test ``output_state`` makes
 on every resume. So a profile whose thresholds moved since the stamp was written, a v3.5 call

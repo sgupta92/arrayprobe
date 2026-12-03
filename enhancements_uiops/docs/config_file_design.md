@@ -23,7 +23,7 @@ the different export file options"). This document is the inventory of record fo
   is a standing design rule: show the bug-for-bug port first and provide the enhanced output
   separately.
 - **Enhancements default OFF**, and each opt-in key names the enhancement module that owns it
-  (`enhancements_uiops/BACKLOG_STATUS.md` IDs), so the output can say exactly what was applied.
+  (the module's own id), so the output can say exactly what was applied.
   **Superseded 2026-09-10 for this package only, see
   [`enhancement_registry_design.md`](enhancement_registry_design.md):** the default belongs to
   the pipeline, not the file. The *port* still defaults every enhancement OFF, exactly as this
@@ -48,7 +48,7 @@ the different export file options"). This document is the inventory of record fo
 | Masking | shadow-diode overrides (`SHADOW_DIODE_OVERRIDES`: 124240→[95], 071623→[77]) | literal table + `--diode-corrected` | `masking.diodes = {file: [diodes]}`; an opt-in correction, recorded in the output | `SHADOW_DIODE_OVERRIDES` table |
 | Combine | `flightdate`, `campaign`, `orientation`, `current_year`, `summary_time` | CLI arguments | `combine.*` keys | `combine` port |
 | Export | netCDF3 classic vs netCDF4, sidecars (`.MK.csv`, `.call`), which variables | fixed today | `export.*` keys; **format changes are export options, never fidelity changes** | `ncio.py` |
-| Enhancements | Korolev out-of-focus, hole/edge swap, `spot_edge` fix, clustering, CNN accept/reject (#27) | separate package, each opt-in | `enhancements.<id> = true` | `enhancements_uiops/BACKLOG_STATUS.md` |
+| Enhancements | Korolev out-of-focus, hole/edge swap, `spot_edge` fix, clustering, CNN accept/reject (#27) | separate package, each opt-in | `enhancements.<id> = true` | `enhancements_uiops/docs/CORRECTIONS.md` |
 
 ## 3. Shape
 

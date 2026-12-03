@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """No tracked file carries a git merge-conflict marker.
 
-On 2026-09-26 a merge commit landed with ``paper/paper_numbers.json`` still holding its
+On 2026-09-26 a merge commit landed with a tracked JSON registry still holding its
 ``<<<<<<<`` / ``=======`` / ``>>>>>>>`` block: the script that resolved the hunk matched ``\\n``
 where the file has ``\\r\\n``, raised before writing, and the commit ran anyway. The pre-commit
 hook checks only Python with ruff, and a JSON file with markers in it is not valid JSON but is

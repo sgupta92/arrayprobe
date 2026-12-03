@@ -242,7 +242,7 @@ def render_contact_sheet(image_ds, proc_ds, particle_indices, ncols: int = 5,
 
 
 # ---- Review figures: particles in a readable grid --------------------------------------------
-# The author, 2026-10-03: "Make them properly in not horizontal one row, but bigger rows so I can
+# Requirement (2026-10-03): "Make them properly in not horizontal one row, but bigger rows so I can
 # actually see the images" and "grids must be vertical, 2x2 or 3x3 panels, so the page is neither
 # too wide nor too long". Every particle figure made for review goes through ``particle_grid``.
 # Presentation only: nothing here reads or changes a computed number.
@@ -563,7 +563,7 @@ def render_flight_to_disk(image_ds, proc_ds, out_dir, *, verdicts=None,
                           crop: bool = True, limit=None, progress=None) -> dict:
     """Write every particle of a flight to ``out_dir/<HHMMSS>/<class>/``.
 
-    One directory per second, per the author's own description of what this is
+    One directory per second, per the stated purpose of what this is
     for: looking at a whole second's worth of particles together rather than at
     a sampled gallery.
 

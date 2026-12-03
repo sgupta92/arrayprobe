@@ -16,8 +16,8 @@ these) and `config_file_design.md`. `applicability_matrix.md` says which correct
 which probe and campaign.
 
 The measured effect of each correction, and the declaration of which ones have no measurement
-yet, live in `paper/paper_numbers.json` under `correction_coverage` — asserted against this
-package by `tests/test_paper_numbers.py`.
+yet, are kept in the project's numbers registry under `correction_coverage` (not included in
+this release), which is checked against this package.
 
 ## Which enhanced file to read
 
@@ -38,6 +38,7 @@ measured difference each correction makes is in that module's part below and in
 
 ---
 # `conc_arear_fix.py`
+*Held back from this release: this module needs the v3.1.4 validation engine, which the public distribution does not include. The part is kept so the finding and its measurement stay readable.*
 
 *(was `conc_arear_fix_design.md`)*
 
@@ -415,7 +416,7 @@ No MATLAB oracle run with a non-default `d_choice` exists anywhere on this machi
 produced by any real campaign), so there is no "corrected sd file" to diff against — the
 validation is the arithmetic identity above plus the synthetic saturation reproduction, per this
 project's established "no oracle exists for corrected output" pattern (see `conc_arear_fix.py`
-and `reshape_fix.py` for the same pattern applied to the double-scaled area-ratio concentration and the missing mean-ratio transpose).
+and `reshape_fix.py` for the same pattern applied to the double-scaled area-ratio concentration and the missing mean-ratio transpose). (This module is held back from this release: it needs the v3.1.4 engine.)
 
 ---
 
@@ -463,14 +464,14 @@ statements came from reading rather than measuring. Both are corrected here:
 So the module ships **both** magnitudes as named constants — `SECONDS_PER_DAY` and
 `counter_span(res, tas_max, bits)` — and makes `step` a required keyword argument. It refuses to
 choose, the same stance `pressure_units_fix.py` takes on 900 hPa versus 9e5 Pa, and for the same
-reason: two defensible readings that are not close together.
+reason: two defensible readings that are not close together. (This module is held back from this release: it needs the v3.1.4 engine.)
 
 ### How it is proved
 
 The correction is applied to the **input** and the port then runs completely unmodified — the
 `tas_grid_fix.py` / `pressure_units_fix.py` shape. `Time_in_seconds` has exactly one read site in
 the port (`sizedist.py:946`) and feeds only `int_arr` and `int_arr3`, so the blast radius is the
-finding's own scope.
+finding's own scope. (This module is held back from this release: it needs the v3.1.4 engine.)
 
 `tools/d3c_rollback_bank.py` injects one 86400 s backwards jump at particle 700 of the project's
 only probetype-1 fixture (`s7a_pip_octave_golden.nc`, a small shipped synthetic PIP fixture decoded from a seeded synthetic DMT raw file) and
@@ -658,10 +659,12 @@ clock re-basing**, on the clock in the encoding the probe wrote.
 ---
 
 # `last_record_fix.py`
+*Held back from this release: this module needs the v3.1.4 validation engine, which the public distribution does not include. The part is kept so the finding and its measurement stay readable.*
 
 *(was `last_record_fix_design.md`)*
 
 ## The last record of a SPEC raw file as a primary (`last_record_fix.py`)
+*Held back from this release: this module needs the v3.1.4 validation engine, which the public distribution does not include. The part is kept so the finding and its measurement stay readable.*
 
 **Finding.** `read_binary_SPEC.m:83-160` decodes the packets that start in record *N* from
 the window (*N*, *N+1*), then probes one byte for EOF and breaks. The final record is therefore
@@ -695,7 +698,7 @@ upstream-authored rule for this exact situation.
    the variant profile through the port's `get_img` and is skipped by the enhancement.
 3. Trace: `count_last_record_packets` walks the final record by marker and classifies every
    packet (H / V / timing / crossing / housekeeping / mask). This is the direct per-file
-   measurement the dropped final raw record lacked; the numbers for the real files are in `BACKLOG_STATUS.md`, row for the dropped final raw record.
+   measurement the dropped final raw record lacked.
 4. Coupling: `arrayprobe` never imports this module (`test_no_enhancement_coupling.py`).
 
 **API.** `iter_record_windows_with_last(path)`, `last_record_window(path)`,
@@ -728,7 +731,7 @@ package exists to demonstrate — so the record goes **beside** it:
 `read_binary_spec_with_last_record` writes `<outfilename>.enhancements` with
 `last_record_fix=applied`, the per-channel recovered counts, the profile, and a one-line note
 that the final raw record is present and is not in a faithful decode. `provenance=False` opts out
-for a caller writing its own record.
+for a caller writing its own record. (This module is held back from this release: it needs the v3.1.4 engine.)
 
 The **enhancement** writes it, never the port: `arrayprobe` does not know this package exists, and
 `tests/test_no_enhancement_coupling.py` enforces that. This is the same reasoning that
@@ -784,7 +787,7 @@ never construct, which is what turns "no mask" into a diagnosis. `required=False
 MATLAB's own silence and returns the same report, for auditing a directory without failing a run.
 `provenance_entry` renders the outcome as one `key=value` line to store *beside* the product —
 never inside it, since the port's outputs are byte-compared against MATLAB's, the same reasoning
-as `last_record_fix.write_provenance`.
+as `last_record_fix.write_provenance`. (This module is held back from this release: it needs the v3.1.4 engine.)
 
 ### What it does not claim
 
@@ -1022,7 +1025,7 @@ file, which is the distinction that was confused once already: most touched seco
 (they had no overload-flagged particle), and negatives are a small subset of the ones that do.
 
 **Consequence (A/B).** Reported per run: number of seconds corrected and the range of
-`1 − t72` written. On `064403` see `BACKLOG_STATUS.md`, row for the no-accept second overwrite.
+`1 − t72` written.
 
 **On the v3.5 engine.** Conditional on the run, not on the engine: v3.5's
 `sizeDist.m` only `defVar`s `sum_IntArr`/`sample_vol` under `if iSaveIntArrSV == 1` (`:2363-2372`),
@@ -1276,7 +1279,7 @@ Reusing the port's private helpers (rather than reimplementing the byte parsing,
 skip, or reshape) means this module cannot silently drift from the port's own decode logic on
 anything *except* the one line the finding names — the same "reuse the unmodified pipeline"
 discipline `conc_arear_fix.py` used for a different reason (there, to avoid duplicating the
-binning logic; here, to avoid duplicating the byte-parsing logic).
+binning logic; here, to avoid duplicating the byte-parsing logic). (This module is held back from this release: it needs the v3.1.4 engine.)
 
 ### Validation strategy
 
@@ -1298,8 +1301,8 @@ on real *and* synthetic inputs where each applies.
    which UIOOPS has not been run. Neither has been read with `read_binary_PMS_corrected`. The
    right check on them would be: does `read_binary_PMS_corrected` on a real file produce a `'C6'`-tagged
    image whose scalar metadata (timestamp, `tas`) is physically plausible for that image,
-   where the buggy port's F2DC output shows fill values instead. Recorded as the concrete
-   next-step check in `enhancements_uiops/BACKLOG_STATUS.md`.
+   where the buggy port's F2DC output shows fill values instead. This is the concrete
+   next-step check.
 
 ### Interface
 
@@ -1318,6 +1321,7 @@ routing can swap the import without touching anything downstream.
 ---
 
 # `pressure_units_fix.py`
+*Held back from this release: this module needs the v3.1.4 validation engine, which the public distribution does not include. The part is kept so the finding and its measurement stay readable.*
 
 ## Design: giving `single_vt` the hPa it documents
 
@@ -1359,7 +1363,7 @@ distributions do not depend on `P`.
 production call behind the archived product — imported from `conc_arear_fix` rather than restated, so the two modules
 cannot drift — changing only the eighth argument. Called with `ORACLES_DRIVER_PRES` it reproduces
 the faithful file; called with a pressure in hPa it produces the corrected one. No input file is
-modified and nothing in `arrayprobe` changes.
+modified and nothing in `arrayprobe` changes. (This module is held back from this release: it needs the v3.1.4 engine.)
 
 `compare_vt` measures the difference between two such files and, equally, the *absence* of a
 difference everywhere else. `vt_ratio_table` reproduces the unchecked pressure unit's own published table.
@@ -1574,7 +1578,7 @@ flight's TAS `timehhmmss` and every flight's per-particle `Time` are non-decreas
 whole span — zero decreases, six flights, both arrays. There is therefore no A/B, no recovered
 particle count, and no claim that any archived product would change. The correction is for a
 campaign whose flights cross midnight; none of the ones here do. It is listed under
-`correction_coverage.unmeasured` in `paper/paper_numbers.json` for exactly that reason.
+`correction_coverage.unmeasured` in the project's numbers registry for exactly that reason.
 
 **It does not distinguish a midnight crossing from a clock glitch** — neither does the MATLAB.
 `min_drop` is offered so a caller can require a decrease of a stated size before calling it
@@ -1732,8 +1736,9 @@ it exhibits the loss:
 every one affected). **The sample has since grown to 34 files over 11 flights and both deployment
 years, and "every one affected" did not survive it**: `base160925114214` duplicates 0.0 % of its
 grid, making it 33 of 34, with the mean falling from 9.8 % to 7.5 %. The seven-file table below is
-kept as measured; `paper/figures/fig3_duplicated_grid_seconds.py` and the `A17` entry (the duplicate TAS-second particle loss) in
-`paper/paper_numbers.json` carry the current breadth.
+kept as measured; the project's figure script for duplicated grid seconds and the `A17` entry (the
+duplicate TAS-second particle loss) in its numbers registry carry the current breadth (neither is
+included in this release).
 
 | stem | TAS rows | unique seconds | duplicated | accepted particles in them | of which bins 6+ |
 |---|---|---|---|---|---|
@@ -1811,11 +1816,12 @@ wired as a driver adapter today: `pipeline._RunOutputs` carries no `.tas.csv` pa
 applier would need `locate_outputs` extended to find `<raw_stem>.tas.csv` — not built this stage
 (the same gap `pressure_units_fix` documents). Not in `docs/measurements.json`'s `v35_*` keys;
 `docs/applicability_matrix.md` says "not measured against v3.5 (deferred)" rather than a
-fabricated number.
+fabricated number. (This module is held back from this release: it needs the v3.1.4 engine.)
 
 ---
 
 # `wide_hollow_fix.py`
+*Held back from this release: this module needs the v3.1.4 validation engine, which the public distribution does not include. The part is kept so the finding and its measurement stay readable.*
 
 *(was `wide_hollow_fix_design.md`)*
 
@@ -1920,10 +1926,12 @@ plainly as a positive one.
 ---
 
 # `zero_image_recovery.py`
+*Held back from this release: this module needs the v3.1.4 validation engine, which the public distribution does not include. The part is kept so the finding and its measurement stay readable.*
 
 *(was `zero_image_recovery_design.md`)*
 
 ## Keep scanning after a zero-image particle (`zero_image_recovery.py`)
+*Held back from this release: this module needs the v3.1.4 validation engine, which the public distribution does not include. The part is kept so the finding and its measurement stay readable.*
 
 **Finding.** `imgProc_sm.m:250` in the validation campaign's fork executes `break` when a particle has no
 image, abandoning the rest of the image record; every later particle in it is lost and nothing
@@ -1951,7 +1959,7 @@ records one break. The profile-composition test asserts that no other axis moved
 
 **Magnitude, measured rather than extrapolated.** `scratch: a10_measure.py` runs `imgproc_sm`
 on the first *N* records of a real dense file under both profiles and reports the particle
-counts and breaks; the numbers are in `BACKLOG_STATUS.md`, row for the abandoned zero-image record.
+counts and breaks.
 
 **Measured — unlike the dropped final raw record, these particles do reach the used bins.** Over the same 2,000 records of `075333`, applying the production accept criteria to both procs: production 278,905 particles / 272,325 accepted / **7,601 in used bins (6+)**; with recovery 283,353 / 276,668 / **7,720**. So the abandoned zero-image record adds **119 used-bin particles per 2,000 records, +1.57 %** — close to its +1.6 % particle share, i.e. the loss is not size-biased and it does move a published size distribution.
 
@@ -2067,7 +2075,7 @@ and is not duplicated.
 
 New capability, not a correction: reports how far UIOOPS's six `d_choice` diameter definitions
 disagree on the same particle, and reconfirms the preserved int16 diameter saturation on real data
-(`dmax_sensitivity_design.md`, `BACKLOG_STATUS.md` new-row). Measured on 99 real particles from the
+(`dmax_sensitivity_design.md`). Measured on 99 real particles from the
 tracked S4 fixture: mean relative spread across the six definitions 227.95 %, max 351.47 %, mean
 absolute spread 0.388 mm (`docs/applicability_matrix.md`).
 
@@ -2086,7 +2094,7 @@ this stage" rather than a fabricated spread number on v3.5 data.
 # `particle_clustering.py`
 
 New capability, not a correction: unsupervised k-means over per-particle image features, used by
-the triage server's `/clusters` bulk-labelling route (`BACKLOG_STATUS.md`; no lettered finding —
+the triage server's `/clusters` bulk-labelling route (no lettered finding —
 tooling, never applied to output).
 
 **On the v3.5 engine.** `imgProc_sm.m:455-458` in the vendored v3.5 tree,
@@ -2109,13 +2117,15 @@ both engines. Not in `docs/measurements.json`'s `v35_*` keys; on the dense v3.5 
 no number to A/B this stage" rather than a fabricated medoid comparison.
 
 # `reaccept_every_event_fix.py`
+*Held back from this release: this module needs the v3.1.4 validation engine, which the public distribution does not include. The part is kept so the finding and its measurement stay readable.*
 
 ## Shattering reacceptance over every event in the second, v3.5's way (`reaccept_every_event_fix.py`)
+*Held back from this release: this module needs the v3.1.4 validation engine, which the public distribution does not include. The part is kept so the finding and its measurement stay readable.*
 
 **Default OFF** — `default_on` is False for every enhancement module, no exceptions
 (`registry.py`'s `EnhancementSpec` docstring; `test_enhancement_opt_in.py::NothingIsOnByDefault`),
 and the module's Python keyword defaults to `reaccept_every_event=False`. Turn it on with
-`[enhancements] reaccept_every_event_fix = true`.
+`[enhancements] reaccept_every_event_fix = true`. (This module is held back from this release: it needs the v3.1.4 engine.)
 
 ### The finding
 
@@ -2167,7 +2177,7 @@ therefore untouched — it already carries the fix.
 * **Config file** — `[enhancements]` `reaccept_every_event_fix = true` resolves it ON. The
   `arrayprobe-enhanced run` driver has **no adapter** for it yet and records a named skip: re-running
   `sizeDist` needs the run's pressure and threshold file, which the `.call` stamp does not carry —
-  the same gap `pressure_units_fix` records.
+  the same gap `pressure_units_fix` records. (This module is held back from this release: it needs the v3.1.4 engine.)
 
 ### Measured result (`tests/test_reaccept_every_event_fix.py`)
 

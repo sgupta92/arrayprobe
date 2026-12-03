@@ -134,7 +134,7 @@ hasExtendedOutputs`` probe (``:255-272``): a recorded flag, not a runtime
 probe of whichever ``CGAL_EllipseSize`` binary is on the path (upstream finding:
 the binary-dependent output schema).
 ``probetype`` is accepted for symmetry with the MATLAB but has no effect on
-the table -- ``Particle_number_all``'s gate ``:356`` is
+the table -- ``Particle_number_all``'s gate ``:347`` is
 ``probetype~=0 || probetype~=3``, which is true for every probetype.
 
 ### `imgproc_sm_v35`
@@ -676,8 +676,8 @@ def state(product: Path | str) -> str
 
 One of `STATES`, for one product path.
 
-``orphan-stamp`` is a sidecar whose product is gone -- five of them sit in
-``_decoded/cip160906/`` alone. ``in-flight`` outranks the rest because a partial file's
+``orphan-stamp`` is a sidecar whose product is gone -- a decoded flight directory
+can hold several. ``in-flight`` outranks the rest because a partial file's
 missing stamp is expected, not a finding.
 
 ### `write`
@@ -1368,8 +1368,8 @@ Calls `register_profile` with ``cites_tree="3.5"``, so
 ``scripts/run_flight.py`` -- admits it exactly as it would a fork's own
 declared variant. Idempotent and cached like `_build_stock_v35`: safe
 to call from every entry point that needs the name resolvable
-(``scripts/run_flight.py``-style CLI lookups, the CIP lane scripts under
-``_decoded/cip160906/``) without risking ``register_profile``'s
+(``scripts/run_flight.py``-style CLI lookups, scripts that process a
+decoded CIP flight directory) without risking ``register_profile``'s
 already-registered ``ValueError`` on a second call.
 
 ## `arrayprobe_uiops.jit_kernels`
@@ -1495,8 +1495,8 @@ stock v3.5's own habit M-D and textually the same code path this function
 always ran before ``mmethod`` existed --
 ``tests/test_held_back_modules_refuse_cleanly.py`` asserts the default never
 reaches ``mass_b26``.
-``mmethod`` 1, 2 or 3 reaches ``arrayprobe_uiops.mass_b26``, which this
-release does not include because the method is not yet published. The
+``mmethod`` 1, 2 or 3 reaches ``arrayprobe_uiops.mass_b26``, which is
+held back from this release because the method is not yet published. The
 import is lazy and guarded: with the module absent, ``mmethod`` 1-3
 refuses by name, so only ``mmethod=0`` runs.
 
@@ -1649,7 +1649,8 @@ def fix_multiday_particle_times(image_time_hhmmssall: np.ndarray) -> tuple[np.nd
 
 v3.5's replacement for the ``image_time_hhmmssall`` midnight rollover.
 
-v3.1.4 (``:652-654``, reused here for ``timehhmmss`` itself via
+v3.1.4 (``:657-658``; the same idiom corrects ``timehhmmss`` at v3.1.4
+``:98-99`` / v3.5 ``:130-131``, reused here via
 `arrayprobe_uiops.sizedist_core._rollover_240000` -- **unchanged in v3.5**, see
 the module docstring) corrects a midnight crossing with
 ``x(find(diff(x)<0)+1:end) += 240000``, which MATLAB's first-element colon
@@ -1680,18 +1681,15 @@ cannot be surprised by an aliased array from an earlier stage.
 def apply_flight_day_carryover(image_time_hhmmssall: np.ndarray, timehhmmss: np.ndarray) -> np.ndarray
 ```
 
-v3.5 ``sizeDist.m:806-810``: *"Fix particle times if they do not span
+v3.5 ``sizeDist.m:807-811``: *"Fix particle times if they do not span
 multiple days but the flight file does - Added by Joe Finlon - 02/09/18"*.
 
 When any flight time exceeds 240000 but no particle time does, every
 particle time is shifted by +240000 (v3.1.4 ``sizeDist.m:662-663``).
 
-A THIRD, independent particle-time correction, not caught when this
-module's `fix_multiday_particle_times` was first written from this
-file's own diff/read summary -- found only by reading the source lines
-immediately after it (``:786-805``) through to ``:829`` (the block-start
-predicate) and noticing the ``if`` at ``:807`` does not belong to either
-branch above it. It runs unconditionally after
+A third, independent particle-time correction: the ``if`` at ``:809``
+belongs to neither branch of the multi-day fix above it (``:786-805``).
+It runs unconditionally after
 `fix_multiday_particle_times`, regardless of what that function did:
 if the per-second ``timehhmmss`` (already midnight-corrected by
 `arrayprobe_uiops.sizedist_core._rollover_240000`, called before this) crossed
@@ -1703,17 +1701,11 @@ no idiom bug of its own (``numel(find(...))`` counts are scalars here,
 not vectors sliced with the first-element colon rule the other two
 corrections in this module inherit or avoid).
 
-**Correction, made while writing this module's tests**: this block is
-**byte-identical in v3.1.4** (``UIOPS-v3.1.4/.../sizeDist.m:661-664``,
-same three lines, same comment) -- it is not new to v3.5 at all, unlike
-`fix_multiday_particle_times`'s own genuine v3.5 improvement (the
-``numel(find(...))`` branching). What IS new here is narrower than first
-written: **the earlier translation never implemented it** -- it
-reused ``_rollover_240000`` for ``image_time_hhmmssall`` (its own
-``:927``) but had no code for this second, independent ``if``. That is
-a gap in the earlier translation, not a v3.5 finding, and this function
-is kept as v3.5's own copy of the same three lines rather than left
-unported a second time.
+This block is **byte-identical in v3.1.4** (``sizeDist.m:660-664``,
+same three lines, same comment) -- it is not new to v3.5, unlike
+`fix_multiday_particle_times`'s ``numel(find(...))`` branching.
+The v3.1.4 validation engine applies it on its ``tree="stock"`` path;
+this function is v3.5's own copy of the same three lines.
 
 ### `resolve_particle_blocks`
 
@@ -1747,7 +1739,14 @@ never recomputing it from a ``diff`` that could go negative.  It also:
   order (``newindexofsort(k+1) - newindexofsort(k) == 1``), i.e. only
   where sorting by time reproduces a genuinely contiguous run of file
   order -- dropping isolated, out-of-place blocks a real day crossing or
-  clock glitch can produce.
+  clock glitch can produce (v3.5 ``:845-859``).
+  **Preserved defect, reported upstream:** the loop stops one short
+  (``:847``), so the latest second is never kept; the ``:848`` arm is
+  dead inside the ``:845`` gate, so the earliest time-sorted block is
+  always dropped; and a clean block whose file-order successor is the
+  corrupt one is dropped with it. Reproduced verbatim
+  (``while k < n - 1``); pinned by
+  ``tests/test_v35_sizedist.py::TestResolveParticleBlocks::test_sizeDist_845_859_last_time_sorted_block_is_never_examined``.
 
 Returns ``(starttime, start_all, count_all)`` -- ``start_all`` 0-based,
 ready to index the proc file exactly as `resolve_particle_blocks`'s
@@ -1783,12 +1782,12 @@ unchanged.
 def d_choice_diameter(d_choice, im_length, im_width, diodesize, minr)
 ```
 
-v3.5 ``sizeDist.m:1054-1066`` (stock v3.1.4 ``:876-890``).
+v3.5 ``sizeDist.m:1054-1066`` (stock v3.1.4 ``sizeDist.m:882-890``).
 
 **What v3.5 changed.** v3.5 adds ``im_width = double(netcdf.getVar(...))`` /
 ``im_length = double(...)`` (``:941-942``) immediately before this
 computation; stock keeps them the file's native ``int16`` and multiplies
-in place -- a bug the earlier translation preserves (upstream finding: the int16 diameter
+in place -- a bug the earlier translation preserves (reported upstream: the int16 diameter
 saturation): ``int16 x double``
 saturation collapses ``particle_diameter_minR`` toward zero for
 ``d_choice`` 1, 2, 3 and 5). Casting to double first removes the integer
@@ -1855,8 +1854,8 @@ structurally similar shattering blocks that do NOT all behave the same:
 * ``ia_thresh_type == 1`` (``:1213``) and ``== 2`` (``:1346``) both scan
   a colon range from ``find(rBegin)`` to ``find(rEnd)`` -- MATLAB's first-element colon
   rule collapses this to the FIRST shattering event only, the same
-  preserved defect documented at v3.1.4 ``sizeDist.m:1036``,
-  ``:1169``.  **Reused verbatim** via
+  preserved first-element colon defect as v3.1.4 ``sizeDist.m:1036``,
+  ``:1169``: only the first shattering event of a second is scanned.  **Reused verbatim** via
   `arrayprobe_uiops.sizedist_core._reaccept_shattered` -- not re-transcribed,
   since the block is byte-for-byte the same idiom v3.1.4 already has and
   already tests.  Regression tests:
@@ -2179,14 +2178,14 @@ port uses -- ``rej_zero_area``/``rej_split``/``rej_hollow``,
 ``shadowed_area``, ``max_edge_img_ar``, ``max_comp_img_ar`` are unchanged
 fields in the v3.5 source's own ``handles.*`` defaults).
 
-``jit=True`` (opt-in, default off;
-``_decoded/cip160906/V35_REJECT_JIT.md``) fuses the per-slice scanning
-loop below, and both `is_it_hollow` calls in the hollow branch,
-into numba-compiled kernels (`arrayprobe_uiops.jit_kernels`) instead
-of one Python-level ``scan_slice`` dispatch per
-slice -- measured as this function's own dominant cost
-(``_decoded/cip160906/V35_JIT.md``: 7.367 s cumulative over 3,085 real
-CIP particles, 6.610 s of it inside ``scan_slice``). Writes the
+``jit=True`` (opt-in, default off) fuses the per-slice scanning loop
+below, and both `is_it_hollow` calls in the hollow branch, into
+numba-compiled kernels (`arrayprobe_uiops.jit_kernels`) instead of
+one Python-level ``scan_slice`` dispatch per slice, which profiling
+found to be this function's dominant cost (one profile: 7.367 s
+cumulative over 3,085 real CIP particles, 6.610 s of it inside
+``scan_slice``; no record of the machine's load was kept, so the
+figure is indicative only). Writes the
 identical `RejectResultV35` either way
 (checked by a JIT identity test); numba is imported lazily,
 only when ``jit=True`` is actually requested.

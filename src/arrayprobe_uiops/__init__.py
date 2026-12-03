@@ -5,10 +5,10 @@ was fixed upstream in v3.5, this package reproduces that fix; where v3.1.4's
 behaviour was never touched by any later release, this package reproduces it
 bug-for-bug the same way ``arrayprobe`` does.
 
-Started 2026-09-10 (author-directed) as new, additional work alongside
+Started 2026-09-10 as new, additional work alongside
 the v3.1.4 port, not a replacement for it. Complete through all ten port stages as
-of 2026-09-12, and the default for new work from that date by the author's
-decision -- but ``arrayprobe`` is **not** deprecated and is not moving: it
+of 2026-09-12, and the default for new work from that date
+-- but ``arrayprobe`` is **not** deprecated and is not moving: it
 stays live, importable and tested, and it remains what the paper, CI and the
 archived-product validation cite, because no archived campaign product was
 ever produced by v3.5. That v3.5 exists does not weaken the v3.1.4 fidelity claim
@@ -37,7 +37,7 @@ import logging
 
 __all__: list[str] = []
 
-__version__ = "0.1.0"  # the distribution's version; tests/test_version.py
+__version__ = "0.1.1"  # the distribution's version; tests/test_version.py
 
 # Since 2026-09-15: NullHandler by default, matching ``arrayprobe``'s
 # own package logger -- importing this package must never print anything;

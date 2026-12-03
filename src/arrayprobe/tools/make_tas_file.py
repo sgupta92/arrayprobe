@@ -59,9 +59,9 @@ options:**
   the nearest second that is present. At 124838 of ``base170821110122`` the first resolves and
   the second does not.
 
-**Out-of-range TAS and unsettled duplicates fall to a default -- nothing is dropped (author;
-this replaces an earlier ruling to drop such rows):** *"never drop, use a cutoff and a default
-to fall to, provide user an option to select both in config so nothing is hard coded."* A row
+**Out-of-range TAS and unsettled duplicates fall to a default -- nothing is dropped
+(this replaces an earlier rule that dropped such rows):** a cutoff and a default value apply,
+and both are selectable in the configuration, so nothing is hard-coded. A row
 whose TAS is above the cutoff, at or below 0 m/s (the decode's -999 marker) or non-finite is set
 aside before the duplicate comparison; a second left with no in-range row, and a duplicated
 second the duplicate rule cannot settle, both **take the default value**. The cutoff and the default
@@ -73,7 +73,7 @@ are a :class:`TasPolicy` -- ``--cutoff-mps`` / ``--default-mps`` here, ``[tas].c
 touched or read by this module). Every substituted second is printed, one line each, and listed
 in the file's global attributes (``tas_substituted_seconds``, with its reason).
 
-**When two samples land on one second: the author's rule, verbatim:**
+**When two samples land on one second: the rule:**
 *"For the Oracle's flight that fails, you look at the true airspeed from either of the previous
 or the next time steps, and whatever looks the same as the double time step, you take that."*
 + *"and you document that decision and put it up whenever it comes up in the processing
@@ -116,16 +116,16 @@ __all__ = ["write_tas_file", "check_tas_series", "tas_from_csv", "constant_tas",
 TAS_VARIABLE = "TAS"
 TIME_VARIABLE = "Time"
 
-#: The two reductions to whole seconds. The choice is the author's (no default anywhere).
+#: The two reductions to whole seconds. The choice is explicit (no default anywhere).
 SECOND_RULES = ("round", "floor")
-#: The two readings of "the previous or the next time step". The author's choice.
+#: The two readings of "the previous or the next time step". An explicit choice.
 NEIGHBOUR_RULES = ("adjacent", "nearest-present")
 #: Written into the file so the decision travels with every product built from it.
 TAS_DUPLICATE_RULE = ("Rule: keep the duplicate whose TAS equals the previous "
              "or next second's; when it picks no candidate the second takes the default "
              "value")
-#: The author's choices (2026-09-23): round to the second, and "neighbour" is
-#: the second just before / just after. Defaults because the author set them; still options.
+#: The defaults (2026-09-23): round to the second, and "neighbour" is
+#: the second just before / just after. Defaults, still options.
 AUTHOR_SECOND_RULE = "round"
 AUTHOR_NEIGHBOUR_RULE = "adjacent"
 #: Documented DEFAULTS for the two options, never read by the logic directly: every
@@ -136,13 +136,13 @@ AUTHOR_NEIGHBOUR_RULE = "adjacent"
 #: ``arrayprobe.imgproc.TAS_FALLBACK`` -- read from the engine, compared, never imported here).
 DEFAULT_CUTOFF_MPS = 300.0
 DEFAULT_FALLBACK_MPS = 170.0
-#: A TAS at or below this is not a speed (author: "default yes") -- it catches the
+#: A TAS at or below this is not a speed -- it catches the
 #: decode's -999 "no TAS" marker, which MATLAB would otherwise use as a speed
 #: (``imgProc_sm.m:730`` substitutes the fallback only for an empty or NaN match). This one is a
 #: definition rather than an option: a non-positive airspeed is not an airspeed.
 TAS_NONPOSITIVE_MPS = 0.0
-#: What happens to a duplicated second the neighbour rule cannot settle. The author's ruling
-#: is that it takes the default value. ``"refuse"`` keeps the stop-and-list behaviour.
+#: What happens to a duplicated second the neighbour rule cannot settle. By default
+#: it takes the default value. ``"refuse"`` keeps the stop-and-list behaviour.
 UNSETTLED_RULES = ("default", "refuse")
 AUTHOR_UNSETTLED_RULE = "default"
 
@@ -574,7 +574,8 @@ def build_parser() -> argparse.ArgumentParser:
     (``tests/test_make_tas_file.py`` compares the two option sets)."""
     parser = argparse.ArgumentParser(
         prog="arrayprobe make-tas-file",
-        description="Write the aircraft TAS file stock imgProc_sm.m reads as varargin{1}: "
+        description="Write the aircraft airspeed (TAS) file the image-processing stage reads "
+                    "(UIOOPS imgProc_sm.m's first optional input): "
                     "a netCDF file with 1-D `Time` (HHMMSS) and `TAS` (m/s). Required by "
                     "the v3.5 engine and by any profile with time_in_seconds_from_tas.")
     parser.add_argument("path", help="output path, e.g. aircraft_160906.cdf")

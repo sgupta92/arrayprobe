@@ -13,14 +13,10 @@ overload dead-time cap, the ``d_choice`` diameter definitions and
 variable-definition/attribute/transpose deltas -- each independently
 oracle-validated on its own -- assembled into :func:`run`, a real
 record-by-record netCDF-in/netCDF-out driver for **all four probetypes** --
-probetype 2 as first written, probetype 1 (CIP/PIP) added 2026-09-17, probetypes 0
-(2DC/2DP) and 3 (Fast2DC) added 2026-09-23 with the CIP pipeline, each against an Octave run of
+probetype 2 (2D-S / HVPS / 3VCPI), probetype 1 (CIP/PIP), probetypes 0
+(2DC/2DP) and 3 (Fast2DC), probetypes 0 and 3 each against an Octave run of
 the unmodified v3.5 ``sizeDist.m`` (``octave_oracle/run_v35_probetype03_sizedist_bank.py``,
 ``tests/test_v35_sizedist_probetype03.py``); see "Scope" below.
-*(This line said "probetype 2 only" until 2026-09-18, twenty-four hours after
-the extension forty lines below it landed.  The same drift -- a docstring
-contradicting its own module -- put a false capability claim on two shared
-artifact pages the same week, so it is corrected here rather than noted.)*
 
 **What is, and is not, validated end to end.** Every discrete piece above
 carries its own Octave-oracle or documented-semantics validation, the
@@ -31,29 +27,34 @@ the v3.1.4 validation engine's ``sizedist``'s own unchanged numeric core directl
 :func:`arrayprobe_uiops.sizedist_core._process_population` for the per-second binning
 (confirmed unchanged: the v3.5 diff across that whole region is pure
 reindentation, no logic change) and :func:`arrayprobe_uiops.sizedist_core._reaccept_shattered`
-for the two D3-preserving loops -- rather than re-deriving it, but the
-*assembly itself* has not been run end-to-end against a real MATLAB v3.5
-execution on a full synthetic per-particle netCDF fixture (no archived
-product exists to validate against either, since v3.5 postdates every
-campaign this project holds -- oracle layer 1 does not apply to any v3.5
-stage). That full differential is V9's job, once V8's own imgProc output
-exists to feed it. :class:`TestRunOnASyntheticFile` exercises :func:`run`
-top-to-bottom on a small netCDF fixture built directly with
-:mod:`arrayprobe_uiops.ncio` (not MATLAB/Octave) to prove the assembly does not
-crash and produces the expected shape and gross values -- a real but weaker
-claim than the piece-level Octave validation, and stated as such rather than
-conflated with it.
+for the two D3-preserving loops -- rather than re-deriving it. The assembly
+has also been run end to end against the unmodified v3.5 ``sizeDist.m`` under
+Octave:
+
+* probetype 2: a small synthetic 2D-S proc fixture in four cases -- no
+  shattering with the old and with the new habit scheme, and shattering
+  types 2 and 3 -- compared variable for variable with
+  ``np.allclose(rtol=1e-9, atol=1e-9)``
+  (``tests/test_v35_sizedist.py::TestEndToEndAgainstOctave``);
+* probetypes 0 and 3: synthetic 2DC and Fast2DC
+  inputs (below);
+* probetype 1: see "Probetype 1" below.
+
+No archived product exists to validate against,
+since v3.5 postdates every campaign this project
+holds, so oracle layer 1 does not apply to any
+v3.5 stage.
 
 **Scope, decided up front rather than discovered by a half-finished
 transcription.**  v3.5's driver changes touch every probetype's shared
 scaffolding (the particle-time rollover, the block-resolution logic feeding
 the main loop) but only ONE probetype-specific line (the 0.8/1.0 s
-overload-dead-time cap, explicitly gated ``probetype==2``).  This driver ports
-**probetype 2 only** (2D-S / HVPS / the IMPACTS 3VCPI probes) -- the probe
-family the measurement-block and driver stages already scoped to, so
-an end-to-end differential has a complete probetype-2 chain to run.
+overload-dead-time cap, explicitly gated ``probetype==2``).  This driver was
+first written for **probetype 2** (2D-S / HVPS / the IMPACTS 3VCPI probes),
+the probe family the v3.5 imgProc and sizeDist stages were first scoped to;
+probetypes 1, 0 and 3 were added after (below).
 
-**Extended to probetype 1 (CIP/PIP) on 2026-09-17.**  v3.5 is the default
+**Probetype 1 (CIP/PIP).**  v3.5 is the default
 engine, so refusing probetype 1 here refused a CIP or PIP flight by way of the
 engine this project tells a stranger to use, while stage 3 (V-PT) already
 covered all four probetypes.  Five sites separate probetype 1 from probetype 2
@@ -67,7 +68,7 @@ fraction ``TotalPC1./TotalPC2`` clamped at 1 (``:1931-1958``) in place of
 branch structure read from the source.  A whole-file probetype-1 differential
 has not been run.
 
-**Extended to probetypes 0 (2DC/2DP) and 3 (Fast2DC) on 2026-09-23** (with the CIP pipeline).
+**Probetypes 0 (2DC/2DP) and 3 (Fast2DC).**
 Their record-loop branches, each cited in place: ``parent_rec_num`` and the
 record-start dead time (``:945-947``, ``:1111-1113``), the SEA-convention overload
 zeroing (``:964-966``), the skipped ``Particle_number_all`` read (``:969-973``), and
@@ -267,8 +268,8 @@ class UnsupportedProbetype(NotImplementedError):
 
 #: ``sizeDist.m:1162`` (v3.5) and ``:985`` (v3.1.4 stock) -- both stock trees
 #: use ``.2``; the ORACLES-only ``.5`` override lives solely in
-#: the ORACLES-variant tree, a v3.1.4-era fork with no v3.5 sibling (the SPEC
-#: reader's "No FidelityProfile, deliberately" finding). Reused directly rather than
+#: the ORACLES-variant tree, a v3.1.4-era fork with no v3.5 sibling (the module
+#: docstring's "No FidelityProfile / no tree parameter" paragraph). Reused directly rather than
 #: re-declared.
 AREA_RATIO_Z = STOCK_REJECT.area_ratio_z
 
@@ -337,15 +338,15 @@ def shift_hhmmss(hhmmss, seconds: int) -> np.ndarray:
 #: never push one out of it.
 AREA_RATIO_UPPER_CLIP = 1.0
 
-#: ``sizeDist.m:1123-1128`` (v3.5), replacing v3.1.4's silent reset-to-zero
-#: at the same site. Gated ``probetype == 2`` in the source; this module
-#: enforces probetype 2 everywhere, so the gate is unconditional here.
+#: ``sizeDist.m:1116-1125`` (v3.5), replacing v3.1.4's silent reset-to-zero
+#: at the same site. Gated ``probetype == 2`` at ``:1118``;
+#: :func:`overload_dead_time` keeps the gate.
 OVERLOAD_WARN_SEC = 0.8
 OVERLOAD_CAP_SEC = 1.0
 
 
 # ---------------------------------------------------------------------------
-# 1. The new multi-day particle-time fix (sizeDist.m ~:127-149, v3.5)
+# 1. The multi-day particle-time fix (sizeDist.m:786-805, v3.5)
 # ---------------------------------------------------------------------------
 
 
@@ -368,7 +369,8 @@ def _libm_pow(base: np.ndarray, exponent: float) -> np.ndarray:
 def fix_multiday_particle_times(image_time_hhmmssall: np.ndarray) -> tuple[np.ndarray, bool]:
     """v3.5's replacement for the ``image_time_hhmmssall`` midnight rollover.
 
-    v3.1.4 (``:652-654``, reused here for ``timehhmmss`` itself via
+    v3.1.4 (``:657-658``; the same idiom corrects ``timehhmmss`` at v3.1.4
+    ``:98-99`` / v3.5 ``:130-131``, reused here via
     :func:`arrayprobe_uiops.sizedist_core._rollover_240000` -- **unchanged in v3.5**, see
     the module docstring) corrects a midnight crossing with
     ``x(find(diff(x)<0)+1:end) += 240000``, which MATLAB's first-element colon
@@ -426,18 +428,15 @@ def fix_multiday_particle_times(image_time_hhmmssall: np.ndarray) -> tuple[np.nd
 def apply_flight_day_carryover(
     image_time_hhmmssall: np.ndarray, timehhmmss: np.ndarray
 ) -> np.ndarray:
-    """v3.5 ``sizeDist.m:806-810``: *"Fix particle times if they do not span
+    """v3.5 ``sizeDist.m:807-811``: *"Fix particle times if they do not span
     multiple days but the flight file does - Added by Joe Finlon - 02/09/18"*.
 
     When any flight time exceeds 240000 but no particle time does, every
     particle time is shifted by +240000 (v3.1.4 ``sizeDist.m:662-663``).
 
-    A THIRD, independent particle-time correction, not caught when this
-    module's :func:`fix_multiday_particle_times` was first written from this
-    file's own diff/read summary -- found only by reading the source lines
-    immediately after it (``:786-805``) through to ``:829`` (the block-start
-    predicate) and noticing the ``if`` at ``:807`` does not belong to either
-    branch above it. It runs unconditionally after
+    A third, independent particle-time correction: the ``if`` at ``:809``
+    belongs to neither branch of the multi-day fix above it (``:786-805``).
+    It runs unconditionally after
     :func:`fix_multiday_particle_times`, regardless of what that function did:
     if the per-second ``timehhmmss`` (already midnight-corrected by
     :func:`arrayprobe_uiops.sizedist_core._rollover_240000`, called before this) crossed
@@ -449,17 +448,11 @@ def apply_flight_day_carryover(
     not vectors sliced with the first-element colon rule the other two
     corrections in this module inherit or avoid).
 
-    **Correction, made while writing this module's tests**: this block is
-    **byte-identical in v3.1.4** (``UIOPS-v3.1.4/.../sizeDist.m:661-664``,
-    same three lines, same comment) -- it is not new to v3.5 at all, unlike
-    :func:`fix_multiday_particle_times`'s own genuine v3.5 improvement (the
-    ``numel(find(...))`` branching). What IS new here is narrower than first
-    written: **the earlier translation never implemented it** -- it
-    reused ``_rollover_240000`` for ``image_time_hhmmssall`` (its own
-    ``:927``) but had no code for this second, independent ``if``. That is
-    a gap in the earlier translation, not a v3.5 finding, and this function
-    is kept as v3.5's own copy of the same three lines rather than left
-    unported a second time.
+    This block is **byte-identical in v3.1.4** (``sizeDist.m:660-664``,
+    same three lines, same comment) -- it is not new to v3.5, unlike
+    :func:`fix_multiday_particle_times`'s ``numel(find(...))`` branching.
+    The v3.1.4 validation engine applies it on its ``tree="stock"`` path;
+    this function is v3.5's own copy of the same three lines.
     """
     x = np.asarray(image_time_hhmmssall, dtype=np.float64)
     tt = np.asarray(timehhmmss, dtype=np.float64)
@@ -469,7 +462,7 @@ def apply_flight_day_carryover(
 
 
 # ---------------------------------------------------------------------------
-# 2. The new block-resolution logic (sizeDist.m ~:160-208, v3.5)
+# 2. The block-resolution logic (sizeDist.m:828-860, v3.5)
 # ---------------------------------------------------------------------------
 
 
@@ -502,7 +495,14 @@ def resolve_particle_blocks(
       order (``newindexofsort(k+1) - newindexofsort(k) == 1``), i.e. only
       where sorting by time reproduces a genuinely contiguous run of file
       order -- dropping isolated, out-of-place blocks a real day crossing or
-      clock glitch can produce.
+      clock glitch can produce (v3.5 ``:845-859``).
+      **Preserved defect, reported upstream:** the loop stops one short
+      (``:847``), so the latest second is never kept; the ``:848`` arm is
+      dead inside the ``:845`` gate, so the earliest time-sorted block is
+      always dropped; and a clean block whose file-order successor is the
+      corrupt one is dropped with it. Reproduced verbatim
+      (``while k < n - 1``); pinned by
+      ``tests/test_v35_sizedist.py::TestResolveParticleBlocks::test_sizeDist_845_859_last_time_sorted_block_is_never_examined``.
 
     Returns ``(starttime, start_all, count_all)`` -- ``start_all`` 0-based,
     ready to index the proc file exactly as :func:`resolve_particle_blocks`'s
@@ -545,7 +545,7 @@ def resolve_particle_blocks(
 
 
 # ---------------------------------------------------------------------------
-# 3. The overload dead-time cap (sizeDist.m ~:1120-1128, v3.5; probetype==2)
+# 3. The overload dead-time cap (sizeDist.m:1116-1125, v3.5; probetype==2)
 # ---------------------------------------------------------------------------
 
 
@@ -589,12 +589,12 @@ def overload_dead_time(
 
 
 def d_choice_diameter(d_choice, im_length, im_width, diodesize, minr):
-    """v3.5 ``sizeDist.m:1054-1066`` (stock v3.1.4 ``:876-890``).
+    """v3.5 ``sizeDist.m:1054-1066`` (stock v3.1.4 ``sizeDist.m:882-890``).
 
     **What v3.5 changed.** v3.5 adds ``im_width = double(netcdf.getVar(...))`` /
     ``im_length = double(...)`` (``:941-942``) immediately before this
     computation; stock keeps them the file's native ``int16`` and multiplies
-    in place -- a bug the earlier translation preserves (upstream finding: the int16 diameter
+    in place -- a bug the earlier translation preserves (reported upstream: the int16 diameter
     saturation): ``int16 x double``
     saturation collapses ``particle_diameter_minR`` toward zero for
     ``d_choice`` 1, 2, 3 and 5). Casting to double first removes the integer
@@ -705,8 +705,8 @@ def apply_shattering(
     * ``ia_thresh_type == 1`` (``:1213``) and ``== 2`` (``:1346``) both scan
       a colon range from ``find(rBegin)`` to ``find(rEnd)`` -- MATLAB's first-element colon
       rule collapses this to the FIRST shattering event only, the same
-      preserved defect documented at v3.1.4 ``sizeDist.m:1036``,
-      ``:1169``.  **Reused verbatim** via
+      preserved first-element colon defect as v3.1.4 ``sizeDist.m:1036``,
+      ``:1169``: only the first shattering event of a second is scanned.  **Reused verbatim** via
       :func:`arrayprobe_uiops.sizedist_core._reaccept_shattered` -- not re-transcribed,
       since the block is byte-for-byte the same idiom v3.1.4 already has and
       already tests.  Regression tests:
@@ -1039,8 +1039,8 @@ def run(
     always ran before ``mmethod`` existed --
     ``tests/test_held_back_modules_refuse_cleanly.py`` asserts the default never
     reaches ``mass_b26``.
-    ``mmethod`` 1, 2 or 3 reaches ``arrayprobe_uiops.mass_b26``, which this
-    release does not include because the method is not yet published. The
+    ``mmethod`` 1, 2 or 3 reaches ``arrayprobe_uiops.mass_b26``, which is
+    held back from this release because the method is not yet published. The
     import is lazy and guarded: with the module absent, ``mmethod`` 1-3
     refuses by name, so only ``mmethod=0`` runs.
 
@@ -1389,7 +1389,7 @@ def _diameters_and_mass(gv, i, start, count, cfg, d_choice, diodesize, old_style
     if mmethod == 0:
         # Unchanged: literally the same computation this function
         # always ran before `mmethod` existed --
-        # tests/test_mmethod_default_is_bit_identical.py.
+        # tests/test_mmethod_brechner.py::TestDefaultIsBitIdentical.
         particle_mass = np.array([
             single_mass(d / 10, chr(int(h)), i_new_habit)
             for d, h in zip(particle_diameter_minR, habit1, strict=True)

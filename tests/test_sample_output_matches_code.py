@@ -39,14 +39,15 @@ def _cli_version_line() -> str:
 class TutorialVersionLineMatchesCli(unittest.TestCase):
     def test_quoted_version_text_is_what_the_cli_prints(self):
         text = TUTORIAL.read_bytes().decode("utf-8")
-        quoted = re.findall(r"^arrayprobe \S+ \(UIOOPS v.*engine\)\s*$", text, re.M)
+        quoted = re.findall(
+            r"^arrayprobe \S+ \(engines: UIOOPS v3\.5 default.*; SODA-2 v.*\)\s*$", text, re.M)
         self.assertEqual(len(quoted), 1, "tutorial must quote the --version line exactly once")
         # A checkout that also carries the v3.1.4 engine may print a different engine token;
         # everything else (the spelling above all) must match character for character.
-        norm = re.compile(r" v(3\.5|3\.1\.4) engine\)$")
+        norm = re.compile(r" default(, v3\.1\.4)?;")
         q = quoted[0].strip()
         self.assertTrue(norm.search(q), q)
-        self.assertEqual(norm.sub(" v* engine)", q), norm.sub(" v* engine)", _cli_version_line()))
+        self.assertEqual(norm.sub(" default;", q), norm.sub(" default;", _cli_version_line()))
 
 
 if __name__ == "__main__":

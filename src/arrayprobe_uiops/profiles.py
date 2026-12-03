@@ -61,7 +61,7 @@ class FidelityProfile:
 
     **The steps script resolves this, and it points at ``'spec'``**
     (``archive/staging_variant_raw/steps_scr_1.m.raw.txt``, a ``switch probe``
-    naming every step's input and output filename per probe; author-identified
+    naming every step's input and output filename per probe; identified
     2026-09-03 as the script actually used).  Its HVPS branch is internally
     inconsistent, and the inconsistency is the evidence:
 
@@ -580,7 +580,7 @@ def _build_oracles_production_v35() -> FidelityProfile:
     batch driver refused: ``--engine 3.5`` accepted only ``stock-v3.5``, whose
     own message said a v3.5-flavoured variant "is not supported here yet". The
     same refusal had already parked CMP-2 on 2026-09-16, where scoring the v3.5
-    engine against the author's triage labels would have confounded *engine*
+    engine against hand-triage labels would have confounded *engine*
     with *profile* -- on exactly the thresholds worth 38.15 % of used-bin
     particles. Two blockers, one missing object.
 
@@ -686,8 +686,8 @@ def register_stock_v35_image_assisted() -> FidelityProfile:
     ``scripts/run_flight.py`` -- admits it exactly as it would a fork's own
     declared variant. Idempotent and cached like :func:`_build_stock_v35`: safe
     to call from every entry point that needs the name resolvable
-    (``scripts/run_flight.py``-style CLI lookups, the CIP lane scripts under
-    ``_decoded/cip160906/``) without risking ``register_profile``'s
+    (``scripts/run_flight.py``-style CLI lookups, scripts that process a
+    decoded CIP flight directory) without risking ``register_profile``'s
     already-registered ``ValueError`` on a second call.
     """
     global _image_assisted_v35_cache

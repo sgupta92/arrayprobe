@@ -7,7 +7,7 @@
 
 <!-- argparse help as printed by Python 3.12; clidoc.py --check compares on that version -->
 
-Start with `arrayprobe make-demo-flight`, which writes a small synthetic raw file, then process a flight with `arrayprobe run <config.toml>`: it runs every stage on the engine the file names ([run].engine, required; use "3.5", UIOOPS v3.5, for new data; examples/configs/ has configs). To run one stage at a time, use `arrayprobe run` with [run].stages. `arrayprobe engines` says which engine does what.
+Start with `arrayprobe make-demo-flight`, which writes a small synthetic raw file, then process a flight with `arrayprobe run <config.toml>`: it runs every stage on the engine the file names ([run].engine, required; use "3.5", UIOOPS v3.5, for new data, UIOOPS being the University of Illinois/Oklahoma Optical Array Probe Processing Software, its repository spelled UIOPS; examples/configs/ has configs). To run one stage at a time, use `arrayprobe run` with [run].stages. `arrayprobe engines` says which engine does what.
 
 ## Commands at a glance
 
@@ -158,16 +158,20 @@ options:
   --tas-grid {probe,regular}
                         forwarded to the batch driver only when given: the
                         time vector the size-distribution stage gets under a
-                        TAS source; run_flight's default when not given
+                        TAS source; when not given, the flight runner picks
+                        'probe' (the probe's own airspeed seconds), or
+                        'regular' on a run with no archived product and an
+                        airspeed source; --protective off, or tas_grid_fix =
+                        false in the config, keeps 'probe'
   --tas-ratio {off,on}  forwarded to the batch driver only when given: v3.5
                         only: write tasRatio from an aircraft airspeed source
-                        (changes the product); run_flight's default (off) when
-                        not given
-  --iat-file IAT_FILE   forwarded to the batch driver only when given:
-                        sizeDist's twelfth argument, the inter-arrival
-                        threshold file; run_flight's default (a threshold file
-                        that does not exist, so the per-probe default
-                        threshold applies) when not given
+                        (changes the product); off when not given
+  --iat-file IAT_FILE   forwarded to the batch driver only when given: the
+                        inter-arrival threshold file the size-distribution
+                        stage uses to reject shattered particles (UIOOPS
+                        sizeDist.m's optional last input); when neither this
+                        nor a [shattering] section names one, engine 3.5 runs
+                        no inter-arrival rejection (iaThreshType 0)
 ```
 
 ## `reprocess`
@@ -275,7 +279,9 @@ images; it computes nothing and changes nothing.
 options:
   -h, --help            show this help message and exit
   --decoded-dir DECODED_DIR
-                        directory holding <flight>.cdf and proc.<flight>.nc
+                        directory holding proc.<flight>.nc and its decoded
+                        image file: <flight>.nc from the v3.5 engine (the
+                        default, e.g. base160101000000.H.nc)
   --flight FLIGHT       flight stem including the channel, e.g.
                         base170817073523.H
   --out OUT             output root; a <flight>/ subdirectory is created under
@@ -676,15 +682,16 @@ usage: arrayprobe intarr-threshold [-h] --probe PROBE --flight-date
                                    [--mat-workspace MAT_WORKSPACE]
                                    proc_file outfile
 
-Fit each population of inter-arrival times and write the threshold file
-sizeDist accepts as its optional twelfth argument. NOTE: the production call
-behind the archived products this port is validated against passed a threshold
-file that does not exist, so nothing in them depends on this stage.
+Fit each population of inter-arrival times and write the threshold file the
+size-distribution stage uses to reject shattered particles (UIOOPS
+sizeDist.m's optional last input). NOTE: the production call behind the
+archived products this port is validated against passed a threshold file that
+does not exist, so nothing in them depends on this stage.
 
 positional arguments:
   proc_file             a per-particle file (proc.*.nc) or a combined one
-  outfile               threshold .cdf for sizeDist's optional twelfth
-                        argument
+  outfile               threshold .cdf to write, for the size-distribution
+                        stage's shattered-particle rejection
 
 options:
   -h, --help            show this help message and exit
@@ -759,12 +766,14 @@ usage: arrayprobe make-demo-flight [-h] [--seconds SECONDS]
                                    path
 
 Builds a raw SPEC-shaped .2DS recording from nothing -- the quickstart input,
-so the pipeline can be exercised without any archived data or Octave.
-Synthetic, not validated science: it proves the chain runs and writes valid
-files, and is not a stand-in for the oracle-backed validation the fidelity
-claims rest on. Name the output base<YYMMDDhhmmss>.2DS if you intend to reach
-the combine stage, which reads the flight date from the stem. WITHOUT --dense
-the flight is deliberately sparse: its one particle per second has an
+so the pipeline can be exercised without any archived data or Octave. It also
+writes <stem>.aircraft.cdf beside it, an aircraft airspeed (TAS) series that
+the default v3.5 engine needs. Synthetic, not validated science: it proves the
+chain runs and writes valid files, and is not a stand-in for the comparisons
+against archived products and the original MATLAB code that the package's
+accuracy claims rest on. Name the output base<YYMMDDhhmmss>.2DS if you intend
+to reach the combine stage, which reads the flight date from the stem. WITHOUT
+--dense the flight is deliberately sparse: its one particle per second has an
 arbitrary inter-arrival time, so sizeDist rejects every particle as sub-6 us
 and the combined product is all fill value. Pass --dense for a run that yields
 a real size distribution.
@@ -810,12 +819,12 @@ usage: arrayprobe make-tas-file [-h] [--from-tas-csv FROM_TAS_CSV]
                                 [--soda2-pth SODA2_PTH]
                                 path
 
-Writes the aircraft file stock imgProc_sm.m reads as varargin{1}: a netCDF
-file with two 1-D f8 variables, `Time` (HHMMSS, e.g. 60638 for 06:06:38) and
-`TAS` (m/s); the image-processing stage reads those exact names. The v3.5
-engine -- the package default -- refuses to run without one. Build it from the
-.tas.csv sidecar the decode already wrote, or state a constant speed
-explicitly.
+Writes the aircraft airspeed file the image-processing stage reads (UIOOPS
+imgProc_sm.m's first optional input): a netCDF file with two 1-D f8 variables,
+`Time` (HHMMSS, e.g. 60638 for 06:06:38) and `TAS` (m/s); the image-processing
+stage reads those exact names. The v3.5 engine -- the package default --
+refuses to run without one. Build it from the .tas.csv sidecar the decode
+already wrote, or state a constant speed explicitly.
 
 positional arguments:
   path                  output path, e.g. aircraft_160906.cdf

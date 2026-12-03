@@ -651,7 +651,14 @@ class ThresholdFlagHelpNamesTheEngineRestriction(unittest.TestCase):
     def test_area_ratio_z_help_names_both_engines_and_the_v35_range(self):
         ap = _real_parser()
         help_text = {a.dest: a for a in ap._actions}["area_ratio_z"].help or ""
-        self.assertIn("3.1.4", help_text)
+        if run_flight._v314_engine_present():
+            # the installed engine's own sentence, unchanged by the public cut
+            self.assertIn("3.1.4", help_text)
+            self.assertIn("sizeDist.m:849", help_text)
+        else:
+            # a distribution without the engine never names it
+            # (tests/test_public_surface_hides_v314.py)
+            self.assertNotIn("3.1.4", help_text)
         self.assertIn("3.5", help_text)
         self.assertIn("[0, 1]", help_text)
         self.assertIn("sizeDist.m:1162", help_text)

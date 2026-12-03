@@ -17,7 +17,7 @@ rather than from a hunch.
 **A guard must be executed, not read** (this
 project's four dead guards). So the assertions here are: it refuses the bad
 file; it accepts each name pair the driver itself accepts; it accepts a
-named-but-absent ``--iat-file``, because ``sizeDist.m:65`` does and the
+named-but-absent ``--iat-file``, because the campaign variant's ``sizeDist.m`` does and the
 archived ORACLES product was made that way; and its table of accepted names
 is checked against ``run_flight.py``'s own ``_TAS_VARIANTS``, read out of that
 file's source, so the two copies cannot drift into a preflight that passes
@@ -132,7 +132,7 @@ class ThePreflightDoesNotRefuseWhatTheRunAccepts(unittest.TestCase):
                     self.assertEqual([], preflight.check_tas_file(p))
 
     def test_a_named_but_absent_iat_file_is_not_a_problem(self) -> None:
-        """``sizeDist.m:65`` sets ``iaThreshFile = 'NONE'`` and carries on.
+        """The campaign variant's ``sizeDist.m`` sets ``iaThreshFile = 'NONE'`` and carries on.
 
         The archived ORACLES 2016 product was made with exactly this call --
         ``2DS_intArrThreshold_MISSING.cdf``, which does not exist.

@@ -2,7 +2,7 @@
 """Per-second agreement against an archived product, stratified by cloud condition.
 
 **Why stratify at all.** A single headline percentage can hide a whole regime.
-Written 2026-08-28 for the author's ask that validation be checked *"on multiple
+Written 2026-08-28 for the requirement that validation be checked *"on multiple
 samples, in and out of cloud, and over different conditions"*, and its first run
 earned that ask immediately: the used-bin deficit was 70 % / 62 % / 62 % across
 sparse / moderate / dense, which one number over the whole flight would have
@@ -19,7 +19,7 @@ then flatter us with a second that belongs in the dense one.
 **In ``src/`` since 2026-09-10.** This was 131 lines inside
 a script and every number it computed went straight
 into a ``print``, so nothing could assert on any of it -- the one part of the
-validation story with no test was the part that answers the author's own
+validation story with no test was the part that answers that
 question. :func:`stratify` returns the numbers; formatting is the caller's.
 """
 
@@ -36,7 +36,7 @@ import numpy as np
 __all__ = ["BANDS", "BandResult", "Stratification", "find_product", "stratify"]
 
 #: Lower bound (inclusive), upper bound (exclusive), label. The boundaries are
-#: the author's, from the 2026-08-28 run, and are deliberately round: they are
+#: those of the 2026-08-28 run, and are deliberately round: they are
 #: a way of slicing a flight for inspection, not a published classification, so
 #: nothing downstream should read them as a definition of "dense cloud".
 BANDS = (

@@ -78,7 +78,7 @@ serial loop call the halves directly; the suite showed it bypassed every
 correction and the emulation, and it was reverted.
 
 **Corrections are carried into the workers instead of being refused.**
-The author's ruling is that the default is the corrected engine at its fastest
+The default is the corrected engine at its fastest
 settings, so *fast* and *corrected* cannot be a choice. A substitution that is
 installed with an ``enhancement_hooks.Reconstruction`` -- a factory name and a
 picklable payload, which is what

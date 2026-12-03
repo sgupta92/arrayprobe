@@ -141,7 +141,7 @@ def check_iat_file(path: str | os.PathLike[str]) -> list[Problem]:
     """The interarrival-threshold file, if one is named.
 
     **A named-but-absent file is not an error**, and that is not an oversight:
-    ``sizeDist.m:65`` sets ``iaThreshFile = 'NONE'`` and falls back to the
+    the campaign variant's ``sizeDist.m`` sets ``iaThreshFile = 'NONE'`` and falls back to the
     per-probe default, and the archived product was made exactly
     that way (the ``_MISSING`` convention). So absence returns
     no problem. A file that *is* there and cannot be opened, or does not carry
@@ -232,8 +232,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tas-file", default=None,
                     help="the aircraft file run_flight.py would be given")
     ap.add_argument("--iat-file", default=None,
-                    help="sizeDist's optional twelfth argument; a named-but-absent "
-                         "file is valid (the _MISSING convention) and passes")
+                    help="the inter-arrival threshold file the size-distribution stage "
+                         "uses to reject shattered particles (UIOOPS sizeDist.m's optional "
+                         "last input); a named-but-absent file is valid (the _MISSING "
+                         "convention) and passes")
     ap.add_argument("--out", default=None,
                     help="the output directory the run will write into")
     args = ap.parse_args(argv)

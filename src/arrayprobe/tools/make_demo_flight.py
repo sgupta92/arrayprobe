@@ -945,15 +945,17 @@ def next_lines(written, aircraft, py):
     The engine 3.1.4 line is printed only when that engine is installed (it is not
     part of this package).
     """
-    name = str(written)
+    # Forward slashes, so the printed command pastes on any OS (a new user on Windows was
+    # shown demo\run.toml); a bare name is unchanged, so "f.2DS" stays "f.2DS".
+    name = Path(written).as_posix()
     folder = name.rsplit("/", 1)[0].rsplit("\\", 1)[0] if ("/" in name or "\\" in name) else "."
     out = ["next -- engine 3.5, the default (re-run with --with-config to write run.toml "
            "beside the flight; a repository checkout can use examples/start_here/run.toml, "
-           f"the same settings):\n  arrayprobe run {folder}/run.toml {written} --yes"]
+           f"the same settings):\n  arrayprobe run {folder}/run.toml {name} --yes"]
     if importlib.util.find_spec("arrayprobe.reject") is not None:
         out.append(f"or engine 3.1.4, the ORACLES-validation anchor:\n  {py} "
                    f"scripts/run_flight.py --preset DEMO_2DS_H --engine 3.1.4 --port-validation "
-                   f"--stages 234c --yes {written}")
+                   f"--stages 234c --yes {name}")
     return out
 
 
@@ -1078,7 +1080,7 @@ def main(argv=None) -> int:
         config = write_demo_run_toml(written, aircraft)
         print(f"wrote {config} (the run settings, paths relative to its folder)")
         print("next -- engine 3.5, the default:")
-        print(f"  arrayprobe run {config} {written} --yes")
+        print(f"  arrayprobe run {Path(config).as_posix()} {Path(written).as_posix()} --yes")
         return 0
     for line in next_lines(written, aircraft, py):
         print(line)

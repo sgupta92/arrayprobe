@@ -66,7 +66,7 @@ Preserved as written (each with a regression test named after its line):
 * ``:1376-1377`` -- ``varid29`` (``edge_at_max_hole``) receives
   ``max_hole_diameter`` and ``varid30`` (``max_hole_diameter``) receives
   ``edge_at_max_hole``: the two variables are swapped on the way to disk;
-* ``:356`` / ``:1329`` -- ``Particle_number_all`` is *defined* under
+* ``:347`` / ``:1329`` -- ``Particle_number_all`` is *defined* under
   ``probetype~=0 || probetype~=3`` (always true) and *written* under ``&&``;
 * ``:1394`` -- ``bin_stats`` is rewritten whole every record, no start/count;
 * ``:709`` -- ``tasRatio(i)`` is indexed by the absolute record number, so a
@@ -195,8 +195,8 @@ PARTICLE_NUM_MODULUS_V35 = 66536
 #:
 #: ``chunking``
 #:     v3.5's ``imgProc_sm.m`` sets no chunking, so netCDF-C's default stores
-#:     ``position`` as ``[1, 2]`` on disk, one HDF5 chunk per particle.  By the
-#:     author's decision (2026-09-30) the port stores it in
+#:     ``position`` as ``[1, 2]`` on disk, one HDF5 chunk per particle.  Since
+#:     2026-09-30 the port stores it in
 #:     :data:`WRITER_CHUNKING`'s ``[1024, 2]`` blocks instead, because that
 #:     per-chunk cost dominated the measured write and read of the variable
 #:     (measured).  Every
@@ -355,7 +355,7 @@ def imgproc_variables_v35(*, iRectEllipse: int, iCalcAllDiodeStats: int, iQC: in
     probe of whichever ``CGAL_EllipseSize`` binary is on the path (upstream finding:
     the binary-dependent output schema).
     ``probetype`` is accepted for symmetry with the MATLAB but has no effect on
-    the table -- ``Particle_number_all``'s gate ``:356`` is
+    the table -- ``Particle_number_all``'s gate ``:347`` is
     ``probetype~=0 || probetype~=3``, which is true for every probetype.
     """
     del probetype  # :356's `||` makes the gate unconditional; see the docstring
@@ -895,7 +895,7 @@ CHUNKABLE_TIMINGS_V35 = ("dmt", "pms", "fast2dc")
 #: ``Time_in_seconds`` equal as *bytes*, and a one-ULP perturbation of the
 #: primed accumulator detected -- so the comparison discriminates.  The unprimed
 #: control disagrees in ``Time_in_seconds`` alone (53 of 99 particles, at most
-#: 2 ULP; re-measured 2026-09-27 by ``paper/figures/fig14_chunk_priming.py``) and
+#: 2 ULP; re-measured 2026-09-27 by the chunk-priming figure script) and
 #: on no measured variable.  This comment said ``{Time_in_seconds, int_arrival}``
 #: until then: ``inter_arrival`` is record-local for ``"spec"`` timing and never
 #: differs, and the test asserts only a subset of that pair.
@@ -1921,7 +1921,7 @@ def _particle_time_dmt_v35(acc: _Record, kk: Any, data: Any, start: Any, rec: An
     acc.part_sec[kk] = bin2dec(bin_convert[:, 11:17])                  # :941
     acc.part_mil[kk] = bin2dec(bin_convert[:, 17:27])                  # :942
     # :943.  Despite the name and the 'microsec' netCDF attribute, this is
-    # SECONDS -- a 13-bit count times 125e-9 (A13).  Preserved, not rescaled.
+    # SECONDS (:943) -- a 13-bit count of 125 ns ticks times 125e-9.  As written.
     acc.part_micro[kk] = bin2dec(bin_convert[:, 27:40]) * 125e-9
 
     if projectname == "PECAN" and probename == "PIP":                  # :946-973

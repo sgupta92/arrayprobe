@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Alias of :mod:`arrayprobe_uiops.ncio`, the MATLAB ``netcdf.*`` layer both engines write through.
 
-The module moved to the v3.5 engine on 2026-10-03 (code both engines share lives
-there, so deleting this package breaks nothing else; the author approved the netCDF layer joining
-the shared set although it imports netCDF4). This file keeps ``from arrayprobe import ncio``
+The module lives in the v3.5 engine because code both engines share lives there, so
+deleting this package breaks nothing else; the netCDF layer is in the shared set although it
+imports netCDF4. This file keeps ``from arrayprobe import ncio``
 working for the v3.1.4 callers and computes nothing.
 
 The star import gives static readers (mypy, ruff) the public names; the ``sys.modules`` line

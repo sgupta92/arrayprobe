@@ -14,7 +14,7 @@ the rule is missing or disabled -- see
 ``tests/test_hollow_size_rule.py::TestBitIdenticalWhenOff``, which checks
 with ``np.array_equal``, never ``allclose``).
 
-**The oracle is the author's own labels, not the Octave goldens** (the rule is
+**The oracle is hand-triage labels, not the Octave goldens** (the rule is
 "its own named oracle" -- the Octave goldens validate the stock v3.5 path,
 which this module never touches when off, and cannot validate a labelling
 judgement in any case). 2026-09-18: 480 particles labelled across 16
@@ -206,7 +206,7 @@ class LabelledBin:
         return wilson_95(self.n_real, self.n)
 
 
-#: The author's labelled evidence, the oracle this module's threshold rests on --
+#: The hand-labelled evidence, the oracle this module's threshold rests on --
 #: the five *elementary* disputed bins (the two wider round-1 bands, 105-205
 #: and 205-305, are supersets of these and are deliberately not listed, so no
 #: particle is counted twice).

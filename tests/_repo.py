@@ -2,9 +2,8 @@
 """Where a test is running from: a repository checkout, or an unpacked sdist.
 
 The sdist is built from the repository root and carries ``src/``, ``tests/``, ``scripts/``
-and ``docs/*.md``, but nothing above that directory: not the vendored MATLAB/IDL trees,
-``paper/`` or the root
-documents. Two consequences for a test:
+and ``docs/*.md``, but nothing above that directory: not the vendored MATLAB/IDL trees or the
+root documents. Two consequences for a test:
 
 * A file the package ships is reached from ``PKG_ROOT`` (``python_port/`` in a
   checkout, the sdist root once unpacked), never as ``REPO_ROOT / "python_port"``,

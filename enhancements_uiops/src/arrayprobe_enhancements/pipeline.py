@@ -27,7 +27,7 @@ bolted on after the port has already written its files -- there is nothing post 
 correct, the file the port wrote already lacks the particles the enhancement would have
 recovered. The investigation found a re-decode path *mechanically reachable*
 (``run_flight.py`` already accepts a pre-existing image file for stages 3 onward), but the
-author closed the decision the other way: a re-decode path is a larger change and stays out
+decision closed the other way: a re-decode path is a larger change and stays out
 of scope. So the refusal is permanent policy, not a placeholder -- :func:`_reader_stage_reason`
 names the specific module, states that it acts during decode, and points at its own entry
 point to call directly instead. It is recorded in the provenance sidecar's ``skipped`` map
@@ -329,7 +329,7 @@ class _RunOutputs:
     #: named no section. The one config-sourced value threaded into a driver adapter's own
     #: fields rather than resolved from the ``.call`` stamp or the raw stem, because an ARM
     #: site/platform/facility id is not a fact any output file or raw filename carries -- it is
-    #: assigned by the ARM Data Center and supplied by the author, the same reason
+    #: assigned by the ARM Data Center and supplied by the user, the same reason
     #: ``arm_export.py``'s own ``export()`` takes it as a required call-time argument with no
     #: default. Empty means :func:`_apply_arm_export` names a skip, never a placeholder.
     arm: dict[str, str] = dataclasses.field(default_factory=dict)

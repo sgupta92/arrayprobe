@@ -3,14 +3,14 @@
 
 | | |
 |---|---|
-| **Findings** | 123, each with `file:line` and how it was established |
+| **Findings** | 124, each with `file:line` and how it was established |
 | **Stop a run** | 6 |
 | **Change a number** | 19 |
 | **Clean bills** | checks that found nothing wrong, reported as such |
 
 **See also** [Enhancements](05-enhancements.md) for which have an opt-in correction.
 
-A port is an unusually thorough code review. The upstream-findings list reports 123
+A port is an unusually thorough code review. The upstream-findings list reports 124
 findings and several clean bills, each with a `file:line`, how it was established
 (**measured** / **derived** / **read**), what it reaches, and a suggested edit. Read-only items
 are flagged for your check, never asserted. Much of this code is inherited; several suspicions

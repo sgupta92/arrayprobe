@@ -11,6 +11,7 @@ compared by name and position only, so a version bump does not fail it.
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -43,8 +44,17 @@ def _dump(path: Path) -> dict:
     return json.loads(json.dumps(dump))
 
 
+_PACKAGE_VERSION = re.compile(r"(arrayprobe(?:\.\w+)*) \d+\.\d+\.\d+[^\s:]*")
+
+
 def _version_blind(pairs: list) -> list:
-    return [[k, None if "version" in k.lower() else v] for k, v in pairs]
+    """Blank version-named attributes, and the package version inside any other string value
+    (the history line reads ``... arrayprobe.attributed_export X.Y.Z: attributed copy of ...``)."""
+    def blind(k, v):
+        if "version" in k.lower():
+            return None
+        return _PACKAGE_VERSION.sub(r"\1 <version>", v) if isinstance(v, str) else v
+    return [[k, blind(k, v)] for k, v in pairs]
 
 
 class TheUiopsExportAttributesAreUnchanged(unittest.TestCase):

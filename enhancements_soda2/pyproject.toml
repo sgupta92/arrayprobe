@@ -9,7 +9,7 @@ name = "arrayprobe-soda2-enhancements"
 # Held equal to the core version and to the sibling enhancement suite: they are
 # released together. These modules are not part of the reproduction claim and
 # their API can still move; 0.x says so.
-version = "0.1.0"
+version = "0.1.1"
 description = "Opt-in corrections and extensions that consume arrayprobe_soda2's output -- never part of the faithful SODA-2 port itself"
 readme = "README.md"
 requires-python = ">=3.12"

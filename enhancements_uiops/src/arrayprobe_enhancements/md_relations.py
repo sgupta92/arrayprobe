@@ -21,8 +21,8 @@ says a relation is. The project rule: *never invent a fact to fill a gap; a
 plausible invention is worse than a stated gap, because it survives review.*
 
 **A literature search for the remaining four was carried out**
-(the author's literature folder and its ``Literature_Probes``/``Manuals_Probes``
-subfolders, and this repository's own ``developer/literature/``), not merely assumed
+(a local literature collection with probe papers and manuals, and this repository's own
+``developer/literature/``), not merely assumed
 unread: ``heymsfield_2010``, ``erfani_mitchell_2016`` and ``leroy_2016`` were
 not found anywhere in the held library (searched by author-name glob); the
 PDF for ``finlon_2019`` *was* found and was read in full

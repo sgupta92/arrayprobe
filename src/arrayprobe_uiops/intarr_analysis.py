@@ -15,7 +15,7 @@ no number that can currently be checked against a reference product.
 Source of record is the ORACLES-variant ``IntArrAnalysis_time.m`` (the lineage that processed
 ORACLES), **not** the stock tree's differently-shaped ``IntArrAnalysis.m``.
 
-**The remaining routines (author-directed: all three opt-in, default OFF, so the existing default
+**The remaining routines (all three opt-in, default OFF, so the existing default
 behaviour above is unchanged byte-for-byte):**
 
 * The diagnostic contour plot -- :mod:`arrayprobe.intarr_plots`, imported lazily, never required

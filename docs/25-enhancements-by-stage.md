@@ -27,7 +27,7 @@ Replaces the decode itself. Cannot be bolted on after the decode stage has alrea
 
 | Enhancement | Finding | Tags | Why manual | Consumes | What to check |
 |---|---|---|---|---|---|
-| `last_record_fix` | the dropped final raw record | `manual` `stated limit` | — | `raw` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `last_record_fix.py` section) |
+| `last_record_fix` | the dropped final raw record | `manual` `stated limit` | — | `raw` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `last_record_fix.py` section) — held back from this release (needs the v3.1.4 engine) |
 | `pms_c6_routing_fix` | the misfiled F2DC scalar fields | `manual` `stated limit` | — | `raw` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `pms_c6_routing_fix.py` section) |
 
 ### The framing stage (`imgProc_sm`, per-record images to a `proc` file)
@@ -51,8 +51,8 @@ Acts on a `proc` file (or the per-particle image array the framing stage holds i
 | `particle_time_int8_fix` | the int8 particle-time collapse | `auto` | — | `Time`, `Time_in_seconds`, `parent_rec_num`, `particle_microsec`, `particle_millisec` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `particle_time_int8_fix.py` section) |
 | `spec_artefact_filter` | — | `manual` `needs work` | no entry_point | `images` | module docstring -- “SPEC's own 2D-S artefact-removal algorithm, as a selectable second rejection scheme.” |
 | `spot_edge_fix` | the missing decimal in spot_edge | `manual` `stated limit` | no driver adapter: needs area_ratio, not a stored proc/sd column | `edge_at_max_hole`, `max_hole_diameter`, `part_z` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `spot_edge_fix.py` section) |
-| `wide_hollow_fix` | the diode-32 hollow test | `manual` `stated limit` | no driver adapter: needs a reconstructed particle image, not a proc/sd column | `images` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `wide_hollow_fix.py` section) |
-| `zero_image_recovery` | the abandoned zero-image record | `manual` `needs work` | no driver adapter yet | `images` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `zero_image_recovery.py` section) |
+| `wide_hollow_fix` | the diode-32 hollow test | `manual` `stated limit` | no driver adapter: needs a reconstructed particle image, not a proc/sd column | `images` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `wide_hollow_fix.py` section) — held back from this release (needs the v3.1.4 engine) |
+| `zero_image_recovery` | the abandoned zero-image record | `manual` `needs work` | no driver adapter yet | `images` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `zero_image_recovery.py` section) — held back from this release (needs the v3.1.4 engine) |
 
 ### The size-distribution stage and the combine step (`sizeDist`, a `proc` file to an `sd` file, then a flight's `sd` files to one combined product)
 
@@ -61,7 +61,7 @@ Acts on an `sd` file, or on a value the size-distribution stage (`sizeDist`) its
 | Enhancement | Finding | Tags | Why manual | Consumes | What to check |
 |---|---|---|---|---|---|
 | `analysis` | — | `manual` `needs work` | no entry_point | `bin_dD`, `bin_mid`, `conc_minR`, `count`, `mass`, `massBL` | module docstring -- “A post-`sizeDist` analysis layer: PSD moments, mass-weighted mean diameter, and leg-scale aggregation with propagated Poisson uncertainty.” |
-| `conc_arear_fix` | the double-scaled area-ratio concentration | `manual` `needs work` | no driver adapter yet | `image_diam_AreaR` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `conc_arear_fix.py` section) |
+| `conc_arear_fix` | the double-scaled area-ratio concentration | `manual` `needs work` | no driver adapter yet | `image_diam_AreaR` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `conc_arear_fix.py` section) — held back from this release (needs the v3.1.4 engine) |
 | `distance_rejection` | — | `manual` `stated limit` | no driver adapter: needs tas and a threshold_distance, neither a proc/sd column | `Time_in_seconds` | module docstring -- “Inter-particle *distance* rejection, as an alternative to a fixed time threshold.” |
 | `field2006_shatter` | — | `auto` | — | `Time_in_seconds` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `field2006_shatter.py` section) |
 | `int16_double_fix` | the int16 diameter saturation | `manual` `needs work` | no entry_point | `image_length`, `image_width` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `int16_double_fix.py` section) |
@@ -70,10 +70,10 @@ Acts on an `sd` file, or on a value the size-distribution stage (`sizeDist`) its
 | `overload_accounting_fix` | the no-accept second overwrite | `auto` | — | `DMT_DOF_SPEC_OVERLOAD`, `Time_in_seconds`, `sample_vol`, `sum_IntArr` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `overload_accounting_fix.py` section) |
 | `poisson_restore` | — | `manual` `stated limit` | no driver adapter: needs false_rejection_fraction from a separate inter-arrival analysis | `conc_minR` | module docstring -- “Korolev & Field (2015) Eq. 2 -- statistically restore intact particles the inter-arrival-time shattering rejection removes as false positives.” |
 | `poisson_uncertainty` | — | `manual` `needs work` | no entry_point | `count` | module docstring -- “Per-bin and total Poisson counting uncertainty on `sizeDist` output.” |
-| `pressure_units_fix` | the unchecked pressure unit | `auto` | — | — | `enhancements_uiops/docs/CORRECTIONS.md` (its own `pressure_units_fix.py` section) |
+| `pressure_units_fix` | the unchecked pressure unit | `auto` | — | — | `enhancements_uiops/docs/CORRECTIONS.md` (its own `pressure_units_fix.py` section) — held back from this release (needs the v3.1.4 engine) |
 | `probe_crossover` | — | `manual` `needs work` | no entry_point | `bin_dD`, `bin_max`, `bin_min`, `conc_minR`, `count`, `time` | module docstring -- “The 2D-S/HVPS crossover diagnostic: do two probes agree where their size ranges overlap?” |
 | `published_dof` | — | `auto` | — | `bin_dD`, `bin_mid`, `conc_minR`, `n` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `published_dof.py` section) |
-| `reaccept_every_event_fix` | the first-event-only reacceptance scan | `manual` `stated limit` | no driver adapter: re-running sizeDist needs the run's own call arguments (pressure, threshold file), not recoverable from the .call stamp -- same gap as pressure_units_fix; use reaccept_every_event_fix.run_sizedist(..., reaccept_every_event=True) from Python | `Time_in_seconds`, `image_auto_reject`, `image_diam_minR` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `reaccept_every_event_fix.py` section) |
+| `reaccept_every_event_fix` | the first-event-only reacceptance scan | `manual` `stated limit` | no driver adapter: re-running sizeDist needs the run's own call arguments (pressure, threshold file), not recoverable from the .call stamp -- same gap as pressure_units_fix; use reaccept_every_event_fix.run_sizedist(..., reaccept_every_event=True) from Python | `Time_in_seconds`, `image_auto_reject`, `image_diam_minR` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `reaccept_every_event_fix.py` section) — held back from this release (needs the v3.1.4 engine) |
 | `reshape_fix` | the missing mean-ratio transpose | `manual` `needs work` | no driver adapter yet | `mean_area_ratio` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `reshape_fix.py` section) |
 | `rollover_fix` | the first-midnight-only rollover | `manual` `stated limit` | no driver adapter: in-memory time-array correction, no proc/sd file shape to copy-then-correct | `timehhmmss` | `enhancements_uiops/docs/CORRECTIONS.md` (its own `rollover_fix.py` section) |
 | `tas_grid_fix` | the duplicate TAS-second particle loss | `manual` `stated limit` | no chain adapter: run_flight.py applies it inside S4 itself (DRIVER_PROTECTIVE; regular grid with a TAS chain, collapsed probe grid without), stamped tas_grid= in the sd .call | — | `enhancements_uiops/docs/CORRECTIONS.md` (its own `tas_grid_fix.py` section) |

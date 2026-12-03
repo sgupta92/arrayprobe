@@ -28,7 +28,7 @@ of this package; nothing here claims the science is right.
   UIOOPS v3.5, so that engine is checked against Octave, never against an archived product. SODA-2
   products from other chains are a cross-check, not a fidelity target.
 - **HVPS counts.** The HVPS chain lands on the archived grid but does not reproduce its counts on
-  every flight; the package warns whenever it writes HVPS output ([Known gaps](10-known-gaps.md)).
+  every flight; the HVPS caveat module that warns on HVPS output is held back from this release, so read [Known gaps](10-known-gaps.md) before using HVPS numbers.
 - **Real-data validation for 2DC, 2DP, Fast2DC, CIP and PIP.** These run and are checked against
   the original code, but no archived product exists for any of them to validate against.
 - **Conditions outside those tested.** The archived pairs are warm marine stratocumulus; ice-phase

@@ -8,7 +8,7 @@
 | **Validated** | the v3.5 and SODA-2 engines against the original source running under Octave or GDL ([what that covers](04-validation.md)) |
 | **Fast, identically** | opt-in parallelism on both engines, proven byte-identical to the serial path by test; default serial, no accuracy traded. Measured on CIP: v3.5 stage 3 **2.5–2.6×** (`--chunks 8`; 2.62× and a 2.48× repeat, a contended 5.57× discarded), the SODA-2 buffer loop **3.70×** (`--jobs 12`) — and a refusal where identity cannot be proven |
 | **Requires** | Python. No MATLAB, no toolboxes, no compiled binaries, no reference data |
-| **Tests** | 5,254 test methods counted from source in the shipped modules; unittest collects 4,728 tests on the built release, 656 of which skip, each with its reason |
+| **Tests** | 5,255 test methods counted from source in the shipped modules; unittest collects 4,728 tests on the built release, 656 of which skip, each with its reason |
 | **Licence** | BSD-3-Clause |
 
 ### The evidence ladder
@@ -39,7 +39,7 @@ This package translates **two independent OAP processing chains** — UIOOPS (th
 and SODA-2 — written by different groups, in different languages, runnable from one raw input
 through one selector, so the same file can go through both lineages and be compared. Both shipped engines are validated at layer 2: Octave running UIOOPS v3.5's own sources, and
 GDL running SODA-2's own unmodified sources. A chain-to-chain difference is a finding to investigate, never proof that one chain is wrong, and
-the finding registers are independent and never summed: **123 UIOOPS, 123 SODA-2**. The sharpest
+the finding registers are independent and never summed: **124 UIOOPS, 123 SODA-2**. The sharpest
 demonstration is the Same Image, Two Verdicts comparison,
 described under [Visualisation](03-visualisation.md).
 
@@ -133,7 +133,7 @@ The one open-source Python library in this space, [`oap`](https://oap.readthedoc
 not a raw→PSD chain: it decompresses and analyses individual images, for DMT greyscale probes
 only, with no rejection, habit classification, sample area or size-distribution binning.
 
-> **Beta (0.1.0).** A run collects 4,728 tests on the built release (5254 test methods in source). An independent port; it is not a UIOOPS or SODA-2 release.
+> **Beta (0.1.1).** A run collects 4,728 tests on the built release (5255 test methods in source). An independent port; it is not a UIOOPS or SODA-2 release.
 
 ## Where it stands
 
@@ -150,7 +150,7 @@ archived product.
 | **v3.5 engine** — the default | Complete, **layer 2 permanently** | whole-program Octave reference outputs of v3.5's own sources, zero disagreeing items (the `imgProc_sm` reference output is distributed; the `sizeDist` and combine ones are not). No archived product was ever written by v3.5, so layer 1 cannot exist for it |
 | **SODA-2 port** | SPEC chain raw → output, **layer 2** | GDL on SODA-2's unmodified `.pro`: `spec_index` identical over 75,668 buffers; `soda2_processbuffer` identical on 500 of 500 and 400 of 400 calls |
 | **Enhancements** | 36 modules, plus a SODA-2 suite | each classified against v3.5; the port never imports them, enforced by test |
-| **Findings** | 123 UIOOPS, 123 SODA-2 | two registers, never added together |
+| **Findings** | 124 UIOOPS, 123 SODA-2 | two registers, never added together |
 | **Probes** | 2D-S end to end; HVPS runs end to end; five more ported | the five are layer 2 on synthetic fixtures — **no reference pair exists** for them |
 
 Only UIOOPS-written files adjudicate the UIOOPS engines. See [Validation](04-validation.md) and

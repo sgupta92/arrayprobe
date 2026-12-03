@@ -2,9 +2,7 @@ SODA-2 licence notice, retained
 
 arrayprobe is under the 3-clause BSD licence in LICENSE. The modules that reproduce
 SODA-2 (src/arrayprobe_soda2/ and enhancements_soda2/src/) also carry the notice
-below, which SODA-2's clause 1 requires to be retained. The module derived from NCAR
-Process2D (enhancements_uiops/src/arrayprobe_enhancements/field2006_shatter.py) is
-also subject to the Apache License 2.0 (LICENSES/Apache-2.0.txt).
+below, which SODA-2's clause 1 requires to be retained.
 
 ========================================================================
 SODA-2, the original these modules reproduce. Its notice, conditions and

@@ -81,5 +81,40 @@ class TestPresentEngineIsOffered(unittest.TestCase):
         self.assertIn("9.9", err.getvalue())
 
 
+class TestRunFlightRefusalNamesOnlyInstalledEngines(unittest.TestCase):
+    """run_flight's --engine refusal must not advertise an absent v3.1.4.
+
+    Before 2026-11-30 the option carried ``choices=(installed..., "3.1.4")``, so a mistyped
+    value printed ``choose from '3.5', '3.1.4'`` on an install without the v3.1.4 engine.
+    """
+
+    def setUp(self):
+        from arrayprobe.driver import run_flight
+        self.rf = run_flight
+        patcher = mock.patch.object(run_flight, "_engine_choices", return_value=("3.5",))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_an_unknown_engine_is_refused_without_naming_3_1_4(self):
+        import argparse
+        with self.assertRaises(argparse.ArgumentTypeError) as cm:
+            self.rf._engine_arg("9.9")
+        self.assertIn("9.9", str(cm.exception))
+        self.assertIn("3.5", str(cm.exception))
+        self.assertNotIn("3.1.4", str(cm.exception))
+
+    def test_3_1_4_is_still_accepted_by_name_to_reach_the_refusal(self):
+        self.assertEqual(self.rf._engine_arg("3.1.4"), "3.1.4")
+        self.assertEqual(self.rf._engine_arg("3.5"), "3.5")
+
+    def test_the_parser_refusal_does_not_name_3_1_4(self):
+        err = io.StringIO()
+        with redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+            self.rf.main(["--engine", "9.9"])
+        self.assertEqual(cm.exception.code, 2)
+        self.assertIn("9.9", err.getvalue())
+        self.assertNotIn("3.1.4", err.getvalue().split("error:")[-1])
+
+
 if __name__ == "__main__":
     unittest.main()

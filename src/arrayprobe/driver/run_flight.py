@@ -7,9 +7,9 @@ Reproducing the archived product needs all five, and the combine step (S4c)
 needs them before it can be validated on anything real.
 
 Written as a batch runner rather than a CLI, and kept small enough to read in one
-sitting.  The proper front door arrived later and wraps this one: ``arrayprobe run
-<config.toml>`` builds this script's argv from a file and calls ``main()`` (
-2026-09-13).  Running the script directly is unchanged and still supported.
+sitting.  The proper front door wraps this one: ``arrayprobe run
+<config.toml>`` builds this script's argv from a file and calls ``main()``.
+Running the script directly is still supported.
 
 Each stage is skipped when its output already exists *and was produced by the
 same call under the same fidelity configuration*, so an interrupted run resumes
@@ -21,11 +21,10 @@ control instead of something to remember.  Every step prints a timestamped line,
 so a log tail says where a long run has got to.
 
 Usage, from the repository root.  ``--preset`` is required and has no default, because a campaign is
-chosen by name or not at all (2026-09-15); ``--regime`` declares the S4 threshold policy, and a run
+chosen by name or not at all; ``--regime`` declares the S4 threshold policy, and a run
 that declares none stops to ask before it starts.  Every example below is parsed and
 executed by ``tests/test_run_flight_help_examples.py``, so a required flag added later cannot leave
-this block showing commands that exit 2 -- which is exactly what these three did between 2026-09-15
-and 2026-09-17, on the first screen a new reader sees:
+this block showing commands that exit 2 on the first screen a new reader sees:
 
     .venv/Scripts/python.exe scripts/run_flight.py --preset ORACLES_2016_2DS_H --engine 3.5 \
         --profile stock-v3.5 --tas-source auto --regime liquid-warm ../base160906*.2DS
@@ -55,27 +54,25 @@ proven bit-for-bit equal to the single-chunk result at full production scale
 files across workers, ``--chunks`` spreads one file's records across workers,
 and neither shares state with the other.
 
-Since 2026-09-13 the console entry is ``arrayprobe run <config.toml>`` (``arrayprobe.cli``), which
+The console entry is ``arrayprobe run <config.toml>`` (``arrayprobe.cli``), which
 builds this script's argv from the file's ``[run]`` section and calls ``main()``; running the
-script directly is unchanged.
+script directly also works.
 
-Phase 2b, the same day: ``--tas-file`` / ``[run].tas_file`` threads stock ``imgProc_sm``'s
+``--tas-file`` / ``[run].tas_file`` threads stock ``imgProc_sm``'s
 aircraft file through S3, so ``STOCK_V314`` runs end to end.
 
-Since 2026-09-13 ``--engine 3.5`` / ``[run].engine = "3.5"`` runs the v3.5 engine through the same
+``--engine 3.5`` / ``[run].engine = "3.5"`` runs the v3.5 engine through the same
 four stages (S4c only with ``[combine].borrowed = true``); every stamp carries ``engine=3.5``.
-Since 2026-09-15 every v3.1.4 stamp names its own engine too (``engine=3.1.4``), so
+Every v3.1.4 stamp names its own engine too (``engine=3.1.4``), so
 "what wrote this product" is answerable from the sidecar alone under either engine; an older
-v3.1.4 stamp with no ``engine=`` key at all is still read as ``engine=3.1.4`` by the resume logic
-(``_stamps_equivalent``), so no existing product looks stale over this wording change alone.
+v3.1.4 stamp with no ``engine=`` key at all is read as ``engine=3.1.4`` by the resume logic
+(``_stamps_equivalent``), so no existing product looks stale over that wording alone.
 
-Since 2026-09-15, ``--preset`` has no default: the accidental "silently reproduces ORACLES 2016"
-fallback a bare ``python scripts/run_flight.py raw.2DS`` used to fall into is now a refusal naming
-the choices. ``arrayprobe run`` is unaffected -- it has always passed ``--preset`` explicitly from
-the config file's required ``[run].preset``. Since 2026-09-23 ``--engine`` has no default either
-(the author's decision): it had kept a ``3.1.4`` default per an earlier memo,
-which let an ORACLES run pick the v3.1.4 engine without saying so. ``arrayprobe run`` already
-required ``[run].engine``.
+``--preset`` has no default: a bare ``python scripts/run_flight.py raw.2DS`` is a refusal naming
+the choices, never a silent ORACLES 2016 reproduction. ``arrayprobe run`` passes ``--preset``
+explicitly from the config file's required ``[run].preset``. ``--engine`` has no default either,
+so no run picks the v3.1.4 engine without saying so; ``arrayprobe run`` requires
+``[run].engine``.
 """
 
 from __future__ import annotations
@@ -119,6 +116,25 @@ from arrayprobe.tools import make_tas_file as _mtf
 from arrayprobe.tools import tas_sources as _tas_sources
 from arrayprobe_uiops.spec_core import SpawnRetryWarning
 
+#: --help's description when the v3.1.4 engine is not installed: the module docstring describes
+#: that engine's validation path, which this installation cannot run.
+_PUBLIC_DESCRIPTION = """\
+Take raw probe files through decode, framing, size distribution and combine, one flight at a time.
+
+--preset and --engine are required and have no default; a run without either exits 2 naming the
+choices. --engine 3.5 runs the UIOOPS v3.5 engine under a v3.5 profile (stock-v3.5, or
+oracles-production-v3.5 for the ORACLES thresholds), and every .call sidecar it writes carries
+engine=3.5.
+
+Every stage writes a .call sidecar recording how its output was produced, and is skipped when that
+output already exists from the same call under the same configuration, so an interrupted run
+resumes by being started again. An output whose provenance cannot be established is refused.
+
+--jobs N runs N files at once; --chunks N splits one file's framing pass across N subprocesses and
+merges the results. The console entry is `arrayprobe run <config.toml>`, which builds this argv
+from the file's [run] section and calls main().
+"""
+
 # The v3.1.4 engine modules are absent from the public distribution: load on first use.
 # A library caller reaches these only when the module-level ENGINE is still 3.1.4, i.e. it
 # skipped use_engine_35(); the message names that call.
@@ -131,7 +147,7 @@ sizedist = _lazy_module("arrayprobe.sizedist", _V314_ABSENT_LIBRARY)
 spec = _lazy_module("arrayprobe.readers.spec", _V314_ABSENT_LIBRARY)
 
 #: Seconds between the load recorder's samples in a flight run. One snapshot costs about
-#: 3.3 s of CPU on the author's machine (``_load_record``'s docstring), so the harnesses'
+#: 3.3 s of CPU on the development machine (``_load_record``'s docstring), so the harnesses'
 #: 60 s default would add ~0.06 core to a run lasting hours; 300 s adds ~0.01. The entry
 #: and exit snapshots bracket the window whatever the interval, and a contaminant that
 #: holds a core for a flight's stages is not missed by sampling every five minutes.
@@ -141,7 +157,7 @@ LOAD_INTERVAL_S = 300.0
 #: 4 size distribution, c combine. ``main`` refuses anything else before a stage runs.
 STAGE_CODES = ("2", "3", "4", "c")
 
-#: Environment switch for the load recorder (author's answer, 2026-09-26).
+#: Environment switch for the load recorder (2026-09-26).
 #: ``ARRAYPROBE_LOAD_RECORD=off`` (case and surrounding space ignored) makes the recorder a
 #: no-op: no ``.load.json``, no ``LOAD RECORD:`` line, and no snapshot cost.
 #: Any other value, or the variable unset, leaves it on. It exists for
@@ -169,13 +185,11 @@ class CampaignPreset:
     reasoning is preserved: a preset is still chosen whole, by name, and never
     assembled field by field at the command line.
 
-    WHY IT IS A REGISTRY NOW (2026-09-08, campaign-neutral driver).  The eight constants named one
-    campaign, one probe and one channel, so the driver served ORACLES 2016 and
-    nothing else -- a package meant for every campaign, probe and hydrometeor
+    WHY IT IS A REGISTRY.  A package meant for every campaign, probe and hydrometeor
     type cannot have its only end-to-end driver hard-wired to one deployment.
-    Adding a campaign is now adding a ``CampaignPreset`` beside this one, with
+    Adding a campaign is adding a ``CampaignPreset`` beside this one, with
     its own provenance line saying which script it was transcribed from; it is
-    not editing the driver's logic.  Since 2026-09-09 it need not be added here
+    not editing the driver's logic.  It need not be added here
     at all: :func:`load_presets` reads campaigns from a TOML file the user owns,
     on the same terms -- every field required, provenance required, and no
     shadowing of a name this driver ships.
@@ -241,7 +255,7 @@ DEMO_2DS_H = CampaignPreset(
     sa_method=0,            # centre-in
     pres_pa=9e5,            # arbitrary sea-level-ish default; the demo flight is synthetic
     temp_c=15.0,
-    provenance=("synthetic -- scripts/make_demo_flight.py, for the ten-minute quickstart. "
+    provenance=("synthetic -- arrayprobe make-demo-flight, for the ten-minute quickstart. "
                 "No campaign data required. NOT VALIDATED SCIENCE: the "
                 "demo particle's inter-arrival times are arbitrary incrementing "
                 "constants, so the production shattering configuration rejects it -- "
@@ -408,25 +422,20 @@ class ProfileNotReachableInChunkWorkers(ValueError):
 class S2Reader:
     """Which decoder this driver would call for a probe, and whether it can.
 
-    One table, read by both gates.  Before 2026-09-17 the "probetype 2 only"
-    rule was an inline ``!= 2`` inside :func:`load_presets` (``:365``) and
-    nothing at all inside :func:`stage2`, so the rule was enforced on the
-    path a *declared* campaign takes and on no other path -- a built-in
-    preset naming a CIP would have decoded a CIP file with
-    ``read_binary_SPEC`` and written a plausible, wrong ``.H.cdf``.
+    One table, read by both gates, :func:`load_presets` and :func:`stage2`, so
+    a rule enforced on the path a *declared* campaign takes holds on every
+    other path too -- a built-in preset naming a CIP must never decode a CIP
+    file with ``read_binary_SPEC`` and write a plausible, wrong ``.H.cdf``.
 
-    **Probetype 1 became drivable on 2026-09-18 (CIP work).**  What changed is not
-    the reader -- ``readers.dmt`` and ``readers.sea`` were already live -- but
-    :func:`channel_token`, which gave the driver a name for a file that was
+    **Probetype 1** is drivable through ``readers.dmt`` and ``readers.sea``;
+    :func:`channel_token` gives the driver a name for a file that was
     never split into channels.
 
-    **Probetypes 0 and 3 became drivable on 2026-09-19 (non-SPEC driver path).**
-    ``channel_token`` needed no change -- it was already probetype-agnostic
-    beyond the SPEC case. What was missing was entirely inside :func:`stage2`:
-    ``read_binary_PMS`` writes three probe-identity outputs from one decode,
-    under its own lowercase names, which do not match the (already-correct)
-    target name -- a one-rename gap, not a naming-schema one (naming decision,
-    2026-09-19).
+    **Probetypes 0 and 3** are drivable through the non-SPEC path inside
+    :func:`stage2`: ``read_binary_PMS`` writes three probe-identity outputs
+    from one decode, under its own lowercase names; :func:`stage2` renames
+    only the one matching the requested probe to the target name and
+    publishes the other two under their native names, unstamped.
     This closes the S2/S3 half only; the v3.5 S4 guard for these probetypes is
     untouched (no Octave oracle bank yet), and v3.1.4 S4's own support for
     them predates this table but is not reachable through this
@@ -708,12 +717,11 @@ def s2_reader_for_raw(probe: str, raw) -> str:
 def load_presets(path) -> tuple[CampaignPreset, ...]:
     """Register the campaigns declared in a TOML file, and return them.
 
-    **Why this exists (campaign-neutral driver, 2026-09-09).**  Making the campaign call a named
-    preset stopped the driver serving exactly one deployment, but adding a
-    campaign still meant editing ``PRESETS`` in this file -- so a group with
-    their own probe, channel and project could not describe their run without
-    patching a driver that fifteen validated flights came out of.  A declared
-    campaign lives in a file the user owns.
+    **Why this exists.**  Without it, adding a campaign would mean editing
+    ``PRESETS`` in this file -- so a group with their own probe, channel and
+    project could not describe their run without patching a driver that
+    fifteen validated flights came out of.  A declared campaign lives in a
+    file the user owns.
 
     **What it does not relax.**  A preset is still chosen *whole* and by name:
     every field is required, so there is no path here to override one value of a
@@ -753,7 +761,7 @@ def load_presets(path) -> tuple[CampaignPreset, ...]:
       against :data:`S2_READERS` via :func:`s2_reader_for` the same way
       :func:`stage2` does, so a campaign file cannot register a probe the driver
       would then fail to run.  (Every probetype S2 knows -- SPEC, DMT/SEA, PMS --
-      is drivable as of 2026-09-19; this gate now only catches a probe
+      is drivable, so this gate only catches a probe
       name no release's ``imgproc_config`` recognises at all.)
 
     Raises :class:`PresetFileError` for all of the above, and for a file that is not valid
@@ -818,9 +826,10 @@ def load_presets(path) -> tuple[CampaignPreset, ...]:
         if plan.probetype == 2 and entry["orientation"] not in ("H", "V"):
             raise PresetFileError(
                 f"{path}: orientation must be 'H' or 'V' for probe {entry['probe']!r}, got "
-                f"{entry['orientation']!r}; S2 writes only .H and .V decodes (.nc from "
-                f"engine 3.5, .cdf from 3.1.4) and S3 reads <stem>.<orientation>, so "
-                f"nothing would ever write the file 'HV' names")
+                f"{entry['orientation']!r}; S2 writes only .H and .V decodes ("
+                + (".nc from engine 3.5, .cdf from 3.1.4" if _v314_engine_present() else ".nc")
+                + ") and S3 reads <stem>.<orientation>, so "
+                  "nothing would ever write the file 'HV' names")
         if plan.probetype != 2 and entry["orientation"] != "none":
             raise PresetFileError(
                 f"{path}: orientation must be 'none' for probe {entry['probe']!r} (probetype "
@@ -1497,9 +1506,9 @@ V11_BINS_WARNING = (
     "sizeDist.m's otherwise-branch "
     "bin table, which is the HVPS one -- 28 bins, 0.2-30 mm (v3.5 sizeDist.m:497, :502-505). Most "
     "2D-S particles are below 0.2 mm, so the size distribution will be nearly empty. Remedy: "
-    "--probe-case with a registered 2D-S case (and --probe-case-module), or --engine 3.1.4 for "
-    "ORACLES "
-    "validation. Proceeding with stock behaviour; the sd stamp records bins=v35-otherwise-hvps.")
+    "--probe-case with a registered 2D-S case (and --probe-case-module)"
+    + (", or --engine 3.1.4 for ORACLES validation" if _v314_engine_present() else "")
+    + ". Proceeding with stock behaviour; the sd stamp records bins=v35-otherwise-hvps.")
 
 
 def _v35_s4_stamp() -> str:
@@ -1549,11 +1558,11 @@ def thresholds_stamp() -> str:
 
 
 def _legacy_thresholds_stamp() -> str:
-    """What :func:`thresholds_stamp` would have said for THIS PROJECT/PROBE had every run before
-    2026-09-17 stamped it -- i.e. always ``tree=production`` with no regime and no override.  Used
+    """What :func:`thresholds_stamp` would say for THIS PROJECT/PROBE on a stamp written before
+    thresholds were stamped -- i.e. always ``tree=production`` with no regime and no override.  Used
     only to make an OLDER stamp (which has no ``tree=`` key at all) compare equal to a current one
     when nothing about the run's actual configuration changed, the same precedent
-    :func:`_engine_prefix`/``_stamps_equivalent`` set for ``engine=`` on 2026-09-15.
+    :func:`_engine_prefix`/``_stamps_equivalent`` set for ``engine=``.
     """
     r = regimes.resolve_thresholds(projectname=PROJECT, probename=PROBE, tree="production")
     return (f"tree=production area_ratio_z={r.area_ratio_z.render()} "
@@ -1768,13 +1777,10 @@ def image_suffix_for_probe(probe: str | None = None) -> str:
     vendored MATLAB trees, and ``read_binary_PMS``/``read_binary_DMT`` have no v3.5 variant --
     and those readers write ``.cdf`` whatever ``--engine`` says.
 
-    **The suffix is the reader's, not the engine's, and reading it as the engine's was a real
-    defect** (found 2026-09-21 by running CIP through this driver for the first time):
-    an engine-keyed table made a CIP run under ``--engine 3.5`` decode 23,939 records into
-    ``<stem>.CIP.cdf`` and then fail with *"S2 did not leave a current <stem>.CIP.nc -- a
-    prerequisite was silently missing"*: 4.4 minutes and 2.6 GB spent producing exactly the right
-    file under a name the next stage did not look for. The rule now lives in one module for every
-    caller (``tests/test_decode_suffix_single_source.py``).
+    **The suffix is the reader's, not the engine's.** An engine-keyed table would send a CIP run
+    under ``--engine 3.5`` looking for ``<stem>.CIP.nc`` while its reader writes
+    ``<stem>.CIP.cdf``, so the next stage would not find a correctly decoded file. The rule lives
+    in one module for every caller (``tests/test_decode_suffix_single_source.py``).
     """
     return _decode_naming().decode_suffix(ENGINE, channel_token(probe))
 
@@ -1880,8 +1886,8 @@ def _v35():
 def _at_least_one(text: str) -> int:
     """argparse ``type`` for ``--jobs``/``--chunks``/``--s2-jobs``: a whole number of at least 1.
 
-    Zero or a negative count used to fall through the ``> 1`` tests and run serially without a
-    word (P7 catalogue, 2026-09-29); now it is refused in one line, like any other bad value.
+    Zero or a negative count would otherwise fall through the ``> 1`` tests and run serially
+    without a word, so it is refused in one line, like any other bad value.
     """
     try:
         value = int(text)
@@ -1899,14 +1905,26 @@ def _engine_choices() -> tuple[str, ...]:
     return uiops.VERSIONS
 
 
-def _engine_prefix() -> str:
-    """``"engine=<ENGINE> "``, always -- since 2026-09-15 (R4s), a v3.1.4 stamp names its
-    own engine too, the same as v3.5's always has.  Before that date ``_engine_prefix()`` returned
-    ``""`` under v3.1.4, so an OLDER stamp on disk carries no ``engine=`` key at all; a reader
-    (``_stamps_equivalent`` below) treats that absence as ``engine=3.1.4`` rather than as a
-    mismatch, so a pre-existing v3.1.4 product does not go stale on this change alone.
+def _engine_arg(text: str) -> str:
+    """``type=`` for ``--engine``: the installed engines, plus ``3.1.4`` by name.
 
-    R4: a v3.1.4 run made with ``--port-validation`` (which
+    ``3.1.4`` is accepted even where absent so that naming it reaches the refusal after
+    ``parse_args`` that says why. Anything else is refused listing only the installed
+    engines, so a mistyped value never advertises an engine the install does not carry.
+    """
+    if text in _engine_choices() or text == "3.1.4":
+        return text
+    raise argparse.ArgumentTypeError(
+        f"invalid choice: {text!r} (choose from {', '.join(_engine_choices())})")
+
+
+def _engine_prefix() -> str:
+    """``"engine=<ENGINE> "``, always: every stamp names its engine, v3.1.4 as well as v3.5.
+    An older v3.1.4 stamp on disk may carry no ``engine=`` key at all; a reader
+    (``_stamps_equivalent`` below) treats that absence as ``engine=3.1.4`` rather than as a
+    mismatch, so such a product does not go stale for that reason alone.
+
+    A v3.1.4 run made with ``--port-validation`` (which
     ``main()`` requires of every v3.1.4 run) writes ``engine=3.1.4 port_validation=on `` -- the
     output is port validation, not for quoting. The token lives in this one prefix, so it reaches
     every v3.1.4 stamp writer (image, proc, sd, combine, enhanced) at once; it changes no computed
@@ -1928,7 +1946,7 @@ def _engine_prefix() -> str:
 #: decode. ARM's merged aircraft file calls it ``true_airspeed`` on a ``time``
 #: axis. The v3.1.4 path never met this, because ``stock-v3.5`` is the profile
 #: that *requires* an aircraft file at all -- so the gap appeared exactly when
-#: the author ruled that non-ORACLES data must run on v3.5.
+#: non-ORACLES data must run on v3.5.
 #: Derived from :data:`arrayprobe.tools.tas_sources.SOURCES` since 2026-09-23: one
 #: registry, each entry read off a real file (tas name, time name, the file that forced it).
 _TAS_VARIANTS = tuple((_src.tas_var, _src.time_var, _src.evidence)
@@ -2101,8 +2119,8 @@ class UnverifiableProvenance(RuntimeError):
     """An existing stage output whose configuration cannot be established.
 
     Raised rather than worked around, because both alternatives are worse:
-    using the file assumes a configuration nobody recorded (the 2026-08-30
-    trap, below), and recomputing it silently spends hours and overwrites
+    using the file assumes a configuration nobody recorded, and
+    recomputing it silently spends hours and overwrites
     evidence.  The operator decides -- see ``--accept-unstamped``.
     """
 
@@ -2110,14 +2128,10 @@ class UnverifiableProvenance(RuntimeError):
 def config_label(profile=None, shadow_diode=None) -> str:
     """The fidelity configuration an output was produced under, as one line.
 
-    WHY THIS EXISTS, AND IT IS A REAL INCIDENT.  On 2026-08-30 flight 09/14 was
-    started and two of its four files were skipped as already done.  Their
-    ``proc``/``sd`` files were dated Aug 20-21; the reject-threshold correction
-    landed Aug 28 (``2d0544f``), so those files carried the *stock* thresholds
-    while the new ones would carry the production ones.  Combining them would
-    have mixed two configurations inside one flight product -- the exact error
-    class this project spent a week untangling on 09/06.  It was caught by
-    reading a directory listing, which is not a control.
+    Why it exists: a re-run skips a file whose ``proc``/``sd`` output already
+    exists, but that output may have been written under a different configuration
+    (for example the stock reject thresholds rather than the production ones).
+    Combining such files would mix two configurations inside one flight product.
 
     The skip is by *existence*, and existence does not record configuration.  So
     the configuration is written beside the output and compared on the next run:
@@ -2133,7 +2147,7 @@ def config_label(profile=None, shadow_diode=None) -> str:
     switch would otherwise go on being stamped with whatever profile was active
     when this module was imported.
 
-    Since 2026-09-13 the aircraft TAS file's basename is appended *only* when
+    The aircraft TAS file's basename is appended *only* when
     the profile reads one (``time_in_seconds_from_tas``), because a different
     file changes ``Time_in_seconds``.
     """
@@ -2253,8 +2267,8 @@ def sd_call_label(iat_file: str | None, profile=None, shadow_diode=None) -> str:
     difference (the misreported shattering attribute) and the ~40%-of-large-particles
     reject-threshold difference are independent, and an sd file records neither.
 
-    :func:`config_label` already carries its own ``_engine_prefix()`` at the front (both engines,
-    since 2026-09-15), so it is stripped here before this function adds its own once at the front
+    :func:`config_label` already carries its own ``_engine_prefix()`` at the front (both engines),
+    so it is stripped here before this function adds its own once at the front
     -- otherwise the label would read ``engine=3.1.4 iat_file=... engine=3.1.4 profile=...``,
     doubled.
     """
@@ -2313,7 +2327,7 @@ def sd_call_label(iat_file: str | None, profile=None, shadow_diode=None) -> str:
     if IAT_SOURCE is not None:
         label += f" iat_source={IAT_SOURCE} basis=configuration"
     if TAS_CHAIN is not None:
-        # The airspeed chain and the author's E2 ruling (2026-09-23): S4 always swaps in the chain's
+        # The airspeed chain and the E2 rule (2026-09-23): S4 always swaps in the chain's
         # own policy-substituted TAS series in place of the raw <stem>.tas.csv once a run
         # opts into a chain (TAS_SOURCE set) -- including a probe-tier chain, which used to
         # read the file's own -999/241,403 m/s rows unmodified. So this key names which
@@ -2327,7 +2341,7 @@ def sd_call_label(iat_file: str | None, profile=None, shadow_diode=None) -> str:
             # without it reads as the default policy (_stamps_equivalent).
             label += f" {TAS_SERIES_POLICY_KEY}({TAS_CHAIN.policy.token()})"
     if TAS_FROM_PROBE:
-        # Author decision 2026-09-24: the CIP's airspeed is the 2D-S's record of the same
+        # Decided 2026-09-24: the CIP's airspeed is the 2D-S's record of the same
         # aircraft. The sd file cannot say which series sized it, so the stamp does -- and a sd
         # built on some other <stem>.tas.csv reads stale against this one and is rebuilt.
         label += " tas_series=probe_hk:" + ",".join(Path(p).name for p in TAS_FROM_PROBE)
@@ -2537,8 +2551,8 @@ def pipeline_protective(names) -> tuple[str, ...]:
 def drop_opted_out_tas_grid_fix(tas_grid: str, tas_source) -> None:
     """``--tas-grid probe`` with a ``--tas-source`` chain opts out of ``tas_grid_fix``: the chain
     keeps the probe's own grid, so neither the regular grid nor the collapse (which needs
-    ``TAS_CHAIN is None``) runs, and the ``.call`` stamp must not say it was applied (cloud pass 8
-    review F2, 2026-09-27). Removes it from :data:`PROTECTIVE_ON`, logged."""
+    ``TAS_CHAIN is None``) runs, and the ``.call`` stamp must not say it was applied. Removes it
+    from :data:`PROTECTIVE_ON`, logged."""
     if tas_grid == "probe" and tas_source is not None and "tas_grid_fix" in PROTECTIVE_ON:
         globals()["PROTECTIVE_ON"] = tuple(n for n in PROTECTIVE_ON if n != "tas_grid_fix")
         log("PROTECTIVE tas_grid_fix off: --tas-grid probe with a --tas-source chain keeps the "
@@ -2596,7 +2610,7 @@ _LEGACY_DEFAULT_TAG = re.compile(r"(\S) \(stock\)")
 
 
 def _normalize_default_tag(stamp: str) -> str:
-    """Read the pre-2026-10-16 threshold source tag ``(stock)`` as ``(default)``."""
+    """Read the older spelling of the threshold source tag, ``(stock)``, as ``(default)``."""
     return _LEGACY_DEFAULT_TAG.sub(r"\1 (default)", stamp)
 
 
@@ -2608,14 +2622,13 @@ def _stamps_equivalent(got: str, want: str) -> bool:
     Three additive generations handled here, composably (a stamp may be missing any, all, or
     none):
 
-    * ``engine=`` (added 2026-09-15, R4s) -- every v3.1.4 stamp written before that day has
-      no ``engine=`` key at all.
-    * ``tree=``/``area_ratio_z=``/``default_int_arr_thresh=`` (added 2026-09-17) -- every
-      v3.1.4 ``sd`` stamp written before today has none of the three: S4 always ran
+    * ``engine=`` -- an older v3.1.4 stamp may have no ``engine=`` key at all.
+    * ``tree=``/``area_ratio_z=``/``default_int_arr_thresh=`` -- an older v3.1.4 ``sd`` stamp
+      may have none of the three: S4 always ran
       ``tree="production"`` with no regime or override, so that is the value an absent fragment is
       read as (:func:`_legacy_thresholds_stamp`), not a mismatch.
 
-    * ``port_validation=on`` (added 2026-09-30, R4) -- every v3.1.4 run now carries it;
+    * ``port_validation=on`` -- every v3.1.4 run carries it;
       stripped from both sides like the protective fragment, because it changes no byte and
       ``scripts/reprocess.py`` computes its want labels without ``main()`` (token absent) while
       the file on disk has it.
@@ -2632,7 +2645,7 @@ def _stamps_equivalent(got: str, want: str) -> bool:
     got, want = _strip_inventory(got), _strip_inventory(want)
     if got == want:
         return True
-    # 2026-10-16 (author): the threshold source tag ``stock`` was renamed ``default``; a stamp
+    # 2026-10-16: the threshold source tag ``stock`` was renamed ``default``; a stamp
     # written under the old spelling is the same run, not a stale one.
     got, want = _normalize_default_tag(got), _normalize_default_tag(want)
     if got == want:
@@ -2725,8 +2738,7 @@ def output_state(output: Path, want: str, source: Path | None = None) -> str:
     hours for nothing.  Collapsing the two would make the runner either destroy
     good work or trust unknown work; both are failures this exists to prevent.
 
-    ``outdated`` is its own state for the same reason, added 2026-09-19 after it
-    was measured breaking the **documented quickstart**.  The stamp records the
+    ``outdated`` is its own state for the same reason.  The stamp records the
     *configuration* a file was built with and deliberately not its inputs
     (``reprocess.py``'s own docstring says so).  So when the configuration is
     unchanged and only the RAW INPUT is new, every stamp comparison says
@@ -2735,15 +2747,9 @@ def output_state(output: Path, want: str, source: Path | None = None) -> str:
         S3 skip   proc.base160101000000.H.nc exists
         S4 skip   sd.base160101000000.H.nc exists
 
-    Measured 2026-09-19 on a clean checkout: the quickstart's own two documented
-    commands wrote a fresh raw file at 14:26 and then stitched a ``proc``/``sd``
-    pair **from 2026-09-10, nine days old**, printed ``ALL DONE``, and produced a
-    well-formed 68 MB combined product with **zero particles counted into any
-    bin**.  Nothing was misconfigured; the two runs' configurations were
-    identical, which is exactly why the stamp could not see it.  That is the same
-    shape as the HVPS default 2D-S bins -- a user does not get an obviously broken file,
-    they get a plausible one that is empty -- and it reaches a new user on the
-    first thing the documentation asks them to run.
+    The run then stitches the older ``proc``/``sd`` pair, prints ``ALL DONE`` and
+    writes a well-formed combined product that may count no particle from the new
+    raw file.  A user gets a plausible file rather than an obviously broken one.
 
     Passing ``source`` makes the check possible: an output older than the input it
     was built from is ``outdated`` however well its stamp matches.  ``source`` stays
@@ -2771,11 +2777,10 @@ def output_state(output: Path, want: str, source: Path | None = None) -> str:
 def channel_token(probe: str | None = None) -> str:
     """The segment every path this driver builds carries between stem and suffix.
 
-    **One function, because a half-applied naming convention is worse than none**
-    (CIP work, 2026-09-18).  Four sites build or read that segment -- :func:`image_path`,
+    **One function, because a half-applied naming convention is worse than none.**
+    Four sites build or read that segment -- :func:`image_path`,
     :func:`proc_path` (and :func:`sd_path` through it), :func:`stage3`'s input and
-    :func:`image_call_label`'s stamp -- and before today all four hard-coded
-    :data:`ORIENTATION`.
+    :func:`image_call_label`'s stamp.
 
     For a SPEC probe the segment is the **channel**: ``read_binary_SPEC`` takes
     ``channels=`` and writes an ``H`` decode and a ``V`` decode, so ``H`` in the name is a
@@ -2788,8 +2793,8 @@ def channel_token(probe: str | None = None) -> str:
     exactly that name (it suffixes ``.CIP.cdf`` / ``.2DC.cdf`` per probe found),
     so the convention is the reader's own, not one imposed on it.
 
-    Probetype 2 is unchanged byte for byte, which is what keeps the fifteen
-    validated flights' file names and ``.call`` stamps exactly as they were.
+    For probetype 2 the segment is :data:`ORIENTATION`, so its file names and
+    ``.call`` stamps keep the channel letter.
     """
     plan = s2_reader_for(probe or PROBE)
     return ORIENTATION if plan.probetype == 2 else plan.probe
@@ -3000,8 +3005,9 @@ def preflight(raws, out_dir: Path, iat_file: str | None = IAT_FILE,
         # the fault rather than the cloud.  On any other campaign the V channel
         # is real data, and telling someone to delete it would be advice to
         # destroy their own measurements.  The generally-true half is kept.
-        log("  (reclaimable: any decoded .H/.V file (.nc from engine 3.5, .cdf from 3.1.4) "
-            "whose proc file is already written -- those regenerate from the raw file)")
+        log("  (reclaimable: any decoded .H/.V file ("
+            + (".nc from engine 3.5, .cdf from 3.1.4" if _v314_engine_present() else ".nc")
+            + ") whose proc file is already written -- those regenerate from the raw file)")
         log("  (one field campaign only: its .V.cdf is a soot-fouled channel and is "
             "not usable science -- see readers/spec.py's `channels` note)")
         ok = False
@@ -3014,7 +3020,7 @@ def preflight(raws, out_dir: Path, iat_file: str | None = IAT_FILE,
     # unwritable --out, or a TAS file without
     # UIOOPS's variable names is refused now rather than after the S2 decode (a KeyError
     # 754 s into a run, 2026-09-20). An IAT file that does not exist passes, as it does in
-    # sizeDist.m:65: the ORACLES call names a missing file on purpose.
+    # the campaign variant's sizeDist.m: the ORACLES call names a missing file on purpose.
     # Only a file that IS netCDF/HDF5 is opened here: the driver also reads text TAS files
     # (the demo flight's aircraft.cdf is one), and a preflight that refuses what the run
     # accepts is worse than none. Those stay with the reader that consumes them.
@@ -3292,11 +3298,10 @@ def _progress_every(step: int):
 def _chunk_plan(n_records: int, chunks: int) -> tuple[int, int]:
     """``(n_every, chunks)`` for a ``--chunks`` run: no chunk starts past the file.
 
-    ``n_every`` is ``ceil(n_records / chunks)``, as it always was, so every chunk's
-    records are unchanged; the count is then the number of chunks that ``n_every``
-    needs.  Taking ``min(chunks, n_records)`` instead left trailing chunks empty
-    (5 records, 4 chunks: chunk 4 started at record 7), and engine 3.5's seam scan
-    raised ``IndexError`` on them (measured 2026-10-18)."""
+    ``n_every`` is ``ceil(n_records / chunks)``; the count is then the number of
+    chunks that ``n_every`` needs, so no trailing chunk is empty (5 records,
+    4 chunks: ``n_every`` 2, three chunks). An empty chunk would make engine
+    3.5's seam scan raise ``IndexError``."""
     n_every = -(-n_records // chunks) if chunks > 0 else n_records  # ceil division
     if n_every <= 0:
         return n_every, 1
@@ -3326,28 +3331,23 @@ def _imgproc_sm_chunk(image_file: Path, out_path: Path, n: int, n_every: int,
     ``tas_file`` is the module-level :data:`TAS_FILE`, read live for the same
     reason ``PROFILE`` is.
 
-    Returns the particle count ``imgproc_sm`` wrote (P10, 2026-09-13): the
-    ``--_run-chunk`` worker uses it to write its own completion record, which
-    ``stage3``'s chunk path now refuses to merge without.
+    Returns the particle count ``imgproc_sm`` wrote: the ``--_run-chunk``
+    worker uses it to write its own completion record, which ``stage3``'s
+    chunk path refuses to merge without.
 
     Under engine 3.5 this dispatches to ``arrayprobe_uiops.imgproc.imgproc_sm_v35`` through the
     selector instead, with ``V35_CALL``'s switches and the aircraft series read live from
     :data:`TAS_FILE`. ``shadow_diode`` is forwarded to ``imgproc_sm_v35``'s own ``shadow_diode=``,
     which re-illuminates the masked diodes right after the image is decoded into characters and
     before the iQC clean-up (``arrayprobe_uiops.diode_mask.reilluminate``); ``None`` and an empty
-    mask write the same bytes as a run without it (``tests/test_v35_shadow_diode.py``). Until
-    that parameter existed ``main()`` refused ``--diode-corrected`` under this engine and this
-    branch asserted the mask ``None``. ``JIT`` is no longer asserted falsy here and is
-    forwarded instead: :mod:`arrayprobe_uiops.jit_kernels` landed 2026-09-18, so v3.5 has its own
-    kernels (measured 1.79x on a real CIP production pass; byte-identity proven on the real file
-    by ``tests/test_v35_imgproc_jit_identity.py``, which also checks the window exercises v3.5's
-    rewritten ``[EXPERIMENTAL]`` hollow override). Until that day the combination was refused in
-    ``main()`` and asserted against here, because ``imgproc_sm_v35`` had no ``jit`` parameter to
-    give it to -- an accepted-and-ignored flag being the "accepted, does nothing, says nothing"
-    failure. The ``--_run-chunk`` worker branch still parses ``JIT``/``ENGINE`` from
-    trailing argv tokens with no validation of its own, so the forwarding has to be correct on
-    both paths -- see ``main()``'s ``--_run-chunk`` branch and :func:`stage3`'s
-    ``cmd_base``/``jit_tail``.
+    mask write the same bytes as a run without it (``tests/test_v35_shadow_diode.py``). ``JIT``
+    is forwarded to :mod:`arrayprobe_uiops.jit_kernels`, v3.5's own kernels (measured 1.79x on
+    a real CIP production pass; byte-identity proven on the real file by
+    ``tests/test_v35_imgproc_jit_identity.py``, which also checks the window exercises v3.5's
+    rewritten ``[EXPERIMENTAL]`` hollow override). The ``--_run-chunk`` worker branch
+    parses ``JIT``/``ENGINE`` from trailing argv tokens with no validation of its own,
+    so the forwarding has to be correct on both paths -- see ``main()``'s
+    ``--_run-chunk`` branch and :func:`stage3`'s ``cmd_base``/``jit_tail``.
     """
     if ENGINE == "3.5":
         v35_imgproc = _v35().module("imgproc")
@@ -3427,7 +3427,7 @@ def _check_proc_state(target: Path, want: str, label: str,
     * ``unstamped`` -- **refuse**, unless the operator has said otherwise.  It
       may be current and it may not, and this driver cannot tell.  Redoing it
       unasked would spend hours and overwrite what may be evidence; using it
-      unasked is the 2026-08-30 trap.
+      unasked could mix an unknown configuration into the flight product.
     """
     state = output_state(target, want, source)
     if state == "current":
@@ -3497,13 +3497,11 @@ def stage3_corrected(image_file: Path, out_dir: Path,
 def _kill_tree(proc: subprocess.Popen) -> None:
     """Kill a worker AND its children.
 
-    2026-09-13 (P10, 0704/H): ``sys.executable`` inside a venv on Windows is
-    a launcher whose child is the real interpreter (measured: PID 100536 ->
-    PID 61876) -- a plain ``proc.kill()`` only kills the launcher and would
-    orphan the interpreter actually holding the output file open. ``taskkill
+    ``sys.executable`` inside a venv on Windows is a launcher whose child is
+    the real interpreter, so a plain ``proc.kill()`` kills only the launcher
+    and orphans the interpreter holding the output file open. ``taskkill
     /T`` walks the process tree instead. MSYS ``ps -ef`` cannot see that
-    grandchild at all; ``Get-CimInstance Win32_Process`` / ``tasklist`` can.
-
+    grandchild; ``Get-CimInstance Win32_Process`` / ``tasklist`` can.
     """
     if os.name == "nt":
         subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
@@ -3522,7 +3520,7 @@ def _heartbeat_interval(stall_s: float) -> float:
     """Seconds between ``_await_workers``'s heartbeat lines: a quarter of the
     stall budget, capped at five minutes. A quarter, because the SAME
     ``--worker-stall-min`` value is forwarded to a --jobs worker's own nested
-    --chunks wait (pair G, 2026-09-13), so the inner heartbeat must always
+    --chunks wait, so the inner heartbeat must always
     land well inside the outer budget whatever the operator chose."""
     return min(300.0, stall_s / 4) if stall_s > 0 else 300.0
 
@@ -3532,11 +3530,10 @@ def _log_heartbeat(label: str, interval_s: float, watch: Path | None = None):
     """Log ``<label> alive`` every ``interval_s`` seconds while the block runs.
 
     For a silent step inside a ``--jobs`` worker, whose own log is its
-    liveness signal to the parent's :func:`_await_workers`. Measured on
-    2016-09-12 (the v3.1.4 re-validation, 2026-09-23): the chunk merge after a chunked S3 wrote no
-    line, ran past the 30-min ``--worker-stall-min`` on files of 9.5-13.3 GB
-    raw, and the parent killed all three workers mid-merge with every chunk
-    finished (``_decoded/reval_160912``, ``queue_0923.launch.log`` 17:39-21:40).
+    liveness signal to the parent's :func:`_await_workers`. On the 2016-09-12
+    flight the chunk merge after a chunked S3 wrote no line and ran past the
+    30-min ``--worker-stall-min`` on files of 9.5-13.3 GB raw, so the parent
+    killed the workers mid-merge with every chunk finished.
     ``watch`` names the file being written, so each line also says it grows.
     Logging only; the block's output is untouched. ``interval_s <= 0`` disables.
     """
@@ -3566,30 +3563,24 @@ def _await_workers(workers, *, stall_s: float, poll_s: float = 2.0,
                    heartbeat_s: float | None = None,
                    held: dict | None = None) -> dict:
     """Wait for every ``(label, proc, log_f, log_path)`` in ``workers``;
-    bounded and fail-closed, unlike a bare ``proc.wait()``.
-
-    2026-09-13 (P10): a chunk worker deadlocked inside a DLL load
-    (numba's lazy first-call JIT pulling in ``scipy.linalg.lapack`` on the
-    chunk's first particle) and the parent's ``proc.wait()`` blocked for
-    6 h 25 min with no liveness criterion at all.
-
+    bounded and fail-closed, unlike a bare ``proc.wait()``, which has no
+    liveness criterion and blocks forever on a deadlocked worker.
 
     Liveness is the worker's OWN log growing: ``log()`` flushes every line
     and a chunk prints ~1% of its records per line, so a log that has not
     grown for ``stall_s`` seconds means the worker is wedged. ``stall_s <= 0``
-    disables the watchdog and reproduces the old unbounded wait.
+    disables the watchdog and waits without bound.
 
     Writes a heartbeat line to THIS process's own log at most every
     ``heartbeat_s`` seconds (default :func:`_heartbeat_interval`), and only
     when at least one pending worker's log grew since the last heartbeat --
     so the line means "my workers are progressing", not "my loop is alive".
-    Pair G (2026-09-13): measured on the 14 real --jobs worker logs on disk, a
-    --jobs worker's own log is silent for its ENTIRE nested chunked S3 (264,
-    170, 136, 132, 99, 73, 45, 44 and 34 min on nine of them), because chunk
-    progress goes to the chunk logs. This heartbeat is what makes that
-    worker's log a valid liveness signal for the --jobs parent's own
-    ``_await_workers``, which uses the same ``stall_s``. ``heartbeat_s <= 0``
-    disables it.
+    A --jobs worker's own log is otherwise silent for its whole nested
+    chunked S3 (measured on 14 real --jobs worker logs: 34 to 264 min on nine
+    of them), because chunk progress goes to the chunk logs. This heartbeat
+    is what makes that worker's log a valid liveness signal for the --jobs
+    parent's own ``_await_workers``, which uses the same ``stall_s``.
+    ``heartbeat_s <= 0`` disables it.
 
     Returns ``{label: rc}`` (a killed worker's rc is ``None``). Raises
     ``RuntimeError`` naming every failed/stalled worker; on the first such
@@ -3599,11 +3590,9 @@ def _await_workers(workers, *, stall_s: float, poll_s: float = 2.0,
 
     Each failure is logged (``FAILED``, and when ``held`` maps its label to
     the files it held, a ``held`` line naming them) at the poll that detects
-    it, once per worker; the summary after the loop restates them.
-    2026-10-08, C3 flight 160925: with ``on_fail_kill_all=False`` a worker
-    the stall watchdog killed at 09:36 was reported FAILED only at 18:02,
-    when its sibling finished, so the launch log showed no failure for 8.5 h
-    (the C3 flight 160925 dead-worker incident).
+    it, once per worker, so with ``on_fail_kill_all=False`` a failure is not
+    held back until its siblings finish; the summary after the loop restates
+    them.
     """
     pending = {label: (proc, log_f, log_path) for label, proc, log_f, log_path in workers}
     last_size = {label: -1 for label in pending}
@@ -3778,25 +3767,16 @@ def stage3(image_file: Path, out_dir: Path, chunks: int = 1,
     runs records ``(n-1)*nEvery + 1`` through ``min(n*nEvery, img_count)``.  So
     processing a whole file in one pass is ``n = 1`` with ``nEvery`` at least the
     record count -- which is also what the ORACLES production run did, since a
-    chunked run would have left ``bin_stats`` partial.
+    chunked run would have left ``bin_stats`` partial.  ``n = nEvery = 1`` is
+    the chunk containing record 1 and nothing else: it writes a valid,
+    plausible-looking proc file holding only the first record's particles.
 
-    THIS WAS A BUG UNTIL 2026-08-20, and a quiet one.  The runner passed
-    ``n = nEvery = 1``, which is the chunk containing record 1 and nothing else,
-    so every file it processed yielded the particles of its FIRST RECORD: 1 for
-    ``base160906075333``, 122 for ``base160906095907``.  It produced a valid,
-    plausible-looking proc file every time and never errored.  The 49,637-particle
-    proc file for ``base160906064403`` predates this driver and was written by a
-    correct hand invocation, which is why the defect survived a comparison against
-    it.
-
-    ``chunks > 1`` is S3p tier 3, wired in here: splits the file's records
-    across ``chunks`` subprocesses (this script re-exec'd with the hidden
-    ``--_run-chunk`` mode, the same re-exec pattern ``--jobs`` already uses),
-    waits, bounded by ``--worker-stall-min``, and refuses to merge an
-    incomplete chunk, then merges with ``merge_chunks`` in the v3.1.4 validation engine (not
-    included in this package)
-    -- proven bit-for-bit equal to the ``chunks=1`` result at full production
-    scale (S3p tier 3).
+    ``chunks > 1`` splits the file's records across ``chunks`` subprocesses
+    (this script re-exec'd with the hidden ``--_run-chunk`` mode, the same
+    re-exec pattern ``--jobs`` uses), waits, bounded by
+    ``--worker-stall-min``, refuses to merge an incomplete chunk, then merges
+    the chunks -- proven bit-for-bit equal to the ``chunks=1`` result at full
+    production scale.
     """
     target = proc_path_for_decode(image_file, out_dir)
     want = proc_call_label()
@@ -4280,7 +4260,7 @@ def stage4(proc_file: Path, raw_stem: str, out_dir: Path,
     probe_time = timehhmmss
     tas_missing: list[int] = []
     if TAS_CHAIN is not None:
-        # The airspeed policy and the author's E2 ruling (2026-09-23, "S4's probe path ALSO gets the
+        # The airspeed policy and the E2 rule (2026-09-23, "S4's probe path ALSO gets the
         # cutoff/default policy, so there is one TAS series per run"): once a run opts into a
         # chain (TAS_SOURCE set), sizeDist is handed the chain's own policy-substituted series
         # -- via the same series_for_sizedist path -- for EVERY tier the chain can resolve to,
@@ -4590,8 +4570,8 @@ def _sizedist_call(proc_file: Path, out_file: Path, raw_stem: str, timehhmmss, t
                    iat_file: str | None, tas_qc: dict | None = None) -> str:
     """The one ``sizeDist`` call S4 makes, with this run's arguments, writing ``out_file``.
 
-    Factored out of :func:`stage4` unchanged (2026-09-23) so the enhancement chain's
-    :class:`EnhancedStages` re-runs S4 on an enhanced proc through the very same call -- two
+    Shared by :func:`stage4` and the enhancement chain's
+    :class:`EnhancedStages`, which re-runs S4 on an enhanced proc through the very same call -- two
     copies of these arguments would be two things to keep in step, and the enhanced sd is only
     comparable to the faithful one if nothing but the input differs
     (``tests/test_enhanced_chain.py`` asserts the rebuild on an unchanged proc is bit-identical).
@@ -4657,8 +4637,10 @@ def _sizedist_call(proc_file: Path, out_file: Path, raw_stem: str, timehhmmss, t
         # -- regime, then raw override, then (unchanged from every run before 2026-09-17) the
         # hard-coded tree/project/probe lookup -- rather than the bare `tree="production"` this
         # call used to pass with nothing else. When neither a regime nor an override is named the
-        # resolved values are numerically identical to what this call always computed
-        # (tests/test_regimes.py::TestFidelity), so this is a bit-identical no-op by default.
+        # resolved values are numerically identical to what this call always computed (the
+        # no-regime stamps, thresholds included, equal the pre-regime goldens:
+        # tests/test_regime_reject_driver.py::NoRegimeAndShippedRegimeStampsAreByteIdentical),
+        # so this is a bit-identical no-op by default.
         resolved = _resolve_thresholds()
         provenance_kw: dict[str, Any] = (
             {"write_provenance": True, "provenance_profile": PROFILE.name,
@@ -4737,16 +4719,15 @@ def check_combine_provenance(present, allow_mixed: bool = False,
                              accept_unstamped: bool = False) -> None:
     """Refuse to stitch a flight product out of files built differently.
 
-    THIS IS WHERE THE 2026-08-30 TRAP WOULD HAVE BECOME A NUMBER.  A stale
-    ``sd`` file is harmless while it sits on disk; it does damage at the combine,
+    A stale ``sd`` file is harmless while it sits on disk; it does damage at the combine,
     which merges a flight's files into the one product a paper is written from.
     Two configurations inside that file are invisible afterwards -- the product
     carries ten variables and no global attributes at all, so it cannot be asked.
 
     **Mixing is not forbidden, it is made explicit.**  The validated 09/06
     archived product *is* a deliberate mixture (``064403`` under
-    ``rej_hollow=1``, the other four under 0 -- a deliberate choice, and the mixed
-    combine is the better reproduction, measured).  So the rule is not "never
+    ``rej_hollow=1``, the other four under 0; the mixed combine is the better
+    reproduction, measured).  So the rule is not "never
     mix": it is that a mixture must be asked for, and that the log names what
     went in either way.  ``--allow-mixed-config`` is that request.
     """
@@ -4785,8 +4766,7 @@ def check_combine_provenance(present, allow_mixed: bool = False,
 
 
 def _combine_stamp(sd_files: list[Path]) -> str:
-    """The combined product's ``.call`` stamp, for the active engine (the 2026-09-16 cold-start
-    usability audit; the v3.5 form gained its inputs' stamps on 2026-09-27).
+    """The combined product's ``.call`` stamp, for the active engine.
 
     Shaped like :data:`arrayprobe_uiops.combine.CALL_STAMP` so the two engines' products read the
     same way: an ``engine=`` key first, then what the combine was, then the inputs. The inputs'
@@ -4852,19 +4832,11 @@ def _files_stitched(product: Path) -> int:
     flight. Returns 0 when it cannot be read, so an unreadable or truncated
     product is treated as stale and rebuilt rather than trusted.
 
-    **Failing toward a rebuild is deliberate and stays** -- it is the cheap
-    direction to be wrong in, and it is what caught 20170824's partial product.
-    What changed on 2026-09-06 is that the failure is no longer *silent*.
-
-    A source audit flagged the bare ``except Exception: return 0`` for marking a
-    good product stale on any read error, and the risk is specific rather than
-    theoretical: this machine reads the archive over a Box mount, and 20170824's
-    first run died with a Windows page-in fault (``0xC0000006``) on a file that
-    then re-read end to end in 24 s. A transient mount fault and a genuinely
-    truncated product produced *identical* behaviour here -- a silent decision
-    to reprocess a flight for about three hours. So the exception is now logged
-    with its type and message, which is the one thing that makes the two
-    distinguishable in the run log afterwards.
+    Failing toward a rebuild is the cheap direction to be wrong in. The
+    failure is not silent: a missing dimension or a read exception is logged,
+    the exception with its type and message, so a transient fault on a network
+    mount (where the product is probably fine and the read should be retried)
+    can be told apart in the run log from a genuinely truncated product.
     """
     try:
         with netCDF4.Dataset(os.fspath(product)) as ds:
@@ -4904,20 +4876,20 @@ def write_attributed(target: Path, accept_unstamped: bool = False) -> Path | Non
 
     **Opt-in and default OFF.** Not because the file is risky, but because a run that writes
     an extra product nobody asked for is a run whose output directory stops matching what the
-    driver said it would write. ``tests/test_run_flight_attributed.py`` asserts both states:
-    off, the directory holds exactly the faithful product and its ``.call``; on, one more file.
+    driver said it would write. ``tests/test_attributed_export_is_reachable.py`` asserts both
+    states: off is the parser's and ``stage_combine``'s default (``TheDriverFlagIsOffByDefault``);
+    on writes the sibling and leaves the faithful bytes unchanged
+    (``WithTheFlagOnTheFaithfulFileStillDoesNotMove``).
 
     A failure here is logged and swallowed rather than failing the flight: the faithful
     product is already written and validated at this point, and losing a finished flight to a
     metadata step would invert the priority the module exists to protect. The return is the
     path written, or ``None`` if it was not.
 
-    **Swallowed is not unreported** (2026-09-21). Until that date the exception died here and
-    :func:`main` still returned 0, so a run that was asked for the sibling and produced none
-    reported success -- the same family as the quickstart that wrote an empty product for nine
-    days. ``main`` now checks :func:`attributed_sibling_of` on the filesystem and returns 1, the
-    value every other "asked for a file, did not get it" case returns. The exception is still
-    not raised: the flight survives, the exit status tells the truth.
+    Swallowed is not unreported: :func:`main` checks :func:`attributed_sibling_of` on the
+    filesystem and, when the sibling was requested and not written, logs it and returns 1, the
+    value every other "asked for a file, did not get it" case returns. The flight survives and
+    the exit status tells the truth.
     """
     from arrayprobe import attributed_export
 
@@ -5375,30 +5347,18 @@ def run_parallel(args, files: list[Path]) -> int:
 def _apply_profile_flag(name: str) -> int:
     """``--profile <name>``: switch :data:`PROFILE` for the rest of this process.
 
-    **Why this exists, and why it is not a new kind of thing.** Until 2026-09-20 a
-    profile could be named in a ``--config`` file and nowhere else, so
-    ``--engine 3.5`` -- the project's *default* engine -- was unreachable from any
-    command line: it requires a v3.5-citing profile (``is_v35_flavoured``), the only
-    demo preset runs under the v3.1.4-era default, and no flag could change it. The
-    published quickstart therefore demonstrated the non-default engine, and the only
-    route to the default one was hand-writing TOML
-    (found by the cold-user end-to-end test, 2026-09-21).
+    It lets a command line select a profile, as a ``--config`` file can, so an engine that
+    requires a particular profile (``--engine 3.5`` needs a v3.5-citing one) is reachable
+    without writing TOML.
 
-    **Why a flag rather than a v3.5 demo preset.** A :class:`CampaignPreset` carries
-    no profile field, deliberately -- presets and profiles answer different questions
-    (which campaign's numbers vs. which MATLAB variant's behaviour) -- so a
-    ``DEMO_2DS_H_V35`` preset would have run under ``oracles-production`` exactly like
-    the existing one and hit the same refusal. Giving it one would add a required
-    field to :data:`PRESET_FIELDS`, which every ``--presets`` file in the world must
-    then state, to express something a preset is documented not to express.
+    A :class:`CampaignPreset` carries no profile field: presets and profiles answer
+    different questions (which campaign's numbers vs. which MATLAB variant's behaviour),
+    so the profile is a separate flag rather than a preset field.
 
     **It selects; it cannot describe.** The name is resolved through
     ``arrayprobe.config.PROFILES`` -- the same mapping and the same spellings a
     config file gets, aliases included -- so there is exactly one name space for
-    profiles and a flag cannot reach a profile a file could not. Decision #10 bounds
-    what a *description* may do, not which file a *selection* is written in; this
-    driver already hands ``PROFILE.name`` to every ``--chunks`` worker on a command
-    line (:func:`stage3`'s ``cmd_base``).
+    profiles and a flag cannot reach a profile a file could not.
 
     Returns 0, or 2 with a logged reason -- 2 because nothing has run yet: this is a
     refusal of the command line, not a failed flight.
@@ -5426,11 +5386,9 @@ def _apply_profile_flag(name: str) -> int:
 def _fold_run_table(cfg, args, given):
     """Fold ``[run]``'s preset/probe/out/stages/tas_file into a direct ``--config`` run.
 
-    ``arrayprobe run`` turns these keys into flags; until 2026-09-26 a direct
-    ``scripts/run_flight.py --config`` read only ``[run].engine`` and dropped the rest without a
-    word, so the file's preset could differ from the one that ran, its ``out`` and ``stages``
-    were replaced by the argparse defaults, and a v3.5 run refused for want of a TAS file while
-    telling the user to "set [run].tas_file" -- which the file already did.
+    ``arrayprobe run`` turns these keys into flags; this applies the same keys to a direct
+    ``--config`` run, so the file's preset, output directory, stages and TAS file are not
+    silently replaced by the argparse defaults.
 
     The preset and probe are refused on disagreement, as the engine is: each is a campaign
     choice the command line must restate, never override. ``out``, ``stages`` and ``tas_file``
@@ -5539,6 +5497,8 @@ def _resolve_iat_source(args, argv) -> str | None:
     if any(a == "--iat-file" or a.startswith("--iat-file=") for a in (argv or ())):
         return "--iat-source and --iat-file are mutually exclusive"
     if args.engine != "3.1.4":
+        if not _v314_engine_present():
+            return "--iat-source flight-table is not available in this distribution"
         return f"--iat-source flight-table is engine 3.1.4 only (this run: {args.engine})"
     if ACTIVE.probe != "HVPS":
         return f"--iat-source flight-table is HVPS only (this preset's probe: {ACTIVE.probe})"
@@ -5569,10 +5529,10 @@ def _resolve_iat_source(args, argv) -> str | None:
 def _apply_config(args, parser, argv):
     """Fold a ``--config`` TOML into ``args``; the command line always wins.
 
-    Returns the mutated ``args``, or ``None`` if ``[run].engine`` disagrees with ``--engine`` --
-    the direct-invocation half of the same guard ``arrayprobe.cli._run`` applies for
-    ``--uiops-version`` (2026-09-13): a config file names the engine and a caller must say so too,
-    rather than a v3.5 config silently running under whatever ``--engine`` happened to default to.
+    Returns the mutated ``args``, or ``None`` on a refusal: a file whose ``[run].engine`` is
+    ``"soda2"`` (that engine runs through ``arrayprobe soda2 run``), or a ``[run].engine`` that
+    disagrees with ``--engine``. A config file names the engine and a direct caller must say so
+    too, the same guard ``arrayprobe.cli._run`` applies for ``--uiops-version``.
 
     The loader (``arrayprobe.config``) can only *select*: it refuses a raw fidelity threshold
     anywhere in the file, so the worst a config can do here is name a different profile, a
@@ -5580,24 +5540,16 @@ def _apply_config(args, parser, argv):
     effect is logged, because a run steered by an invisible setting is the failure mode the
     config file exists to avoid -- not one it is allowed to introduce.
 
-    **Any registered profile runs (since 2026-09-10).** Until this date the
-    only way past this point was ``cfg.profile is ORACLES_PRODUCTION`` -- everything else
-    raised ``SystemExit(2)`` with "use arrayprobe.cli or the library instead", which is exactly
-    why A10's whole-file measurement on a non-production profile was never free: the one driver
-    fifteen validated flights came out of could not run it. ``PROFILE`` (below) is now a
-    genuine run-time switch, not a fixed constant -- every stage call site reads it live
-    (:func:`stage2`, :func:`_imgproc_sm_chunk`, :func:`stage3`'s chunk merge), and the four
-    provenance-label functions resolve it at call time rather than at their own definition time,
-    the same trap :func:`image_call_label`'s ``channels`` parameter already had to avoid.
-    **What did NOT change**: every default -- no ``--config``, no ``--preset`` naming anything
-    else -- still resolves to ``ORACLES_PRODUCTION``, so the fifteen already-validated flights'
-    behaviour is provably unchanged (``tests/test_run_flight_any_profile.py`` re-runs a real
-    validated flight through the unmodified default path and diffs it byte-for-byte against a
-    pre-change golden). A campaign preset (``CampaignPreset``/``--preset``/``--presets``) still
-    carries no profile field, deliberately: presets and profiles answer different questions
-    (which campaign's numbers vs. which MATLAB variant's behaviour), and ``--config`` remains
-    the one place a profile is named, exactly as ``docs/06-configuration.md``
-    already documents.
+    **Any registered profile runs.** The file's profile replaces :data:`PROFILE` for the rest
+    of the process, and the switch is logged. ``tests/test_run_flight_any_profile.py`` runs a
+    registered profile end to end through this driver.
+
+    A campaign preset (``CampaignPreset``/``--preset``/``--presets``) carries no profile field:
+    presets and profiles answer different questions (which campaign's numbers vs. which MATLAB
+    variant's behaviour), so a profile is named by ``--config`` or ``--profile``. A run that
+    names neither keeps ``ORACLES_PRODUCTION`` and stamps ``profile=oracles-production``
+    (``tests/test_run_flight_any_profile.py``,
+    ``test_default_path_is_unaffected_and_stamps_oracles_production``).
     """
     from arrayprobe.config import load_config
 
@@ -5914,12 +5866,9 @@ def strip_enhancement_block(stamp: str) -> str:
 class EnhancedStages:
     """The port's own S4, and this driver's stamp labeller, lent to the enhancement chain.
 
-    Built 2026-09-23, design D1 of the three-outputs design
-    record. ``arrayprobe_enhancements.pipeline.apply_to_outputs`` calls
-    :meth:`sizedist` once its proc-stage corrections have written ``enh.proc``, so those
-    corrections reach an sd at all -- until this date nothing re-ran ``sizeDist`` on
-    ``enh.proc``, and the only enhanced-sd effect on any run was ``published_dof``'s uniform
-    rescale. The call is :func:`_sizedist_call`, the same one :func:`stage4` makes, with this
+    ``arrayprobe_enhancements.pipeline.apply_to_outputs`` calls :meth:`sizedist` once its
+    proc-stage corrections have written ``enh.proc``, so those corrections reach the enhanced
+    sd. The call is :func:`_sizedist_call`, the same one :func:`stage4` makes, with this
     run's module-level arguments: **the port runs unmodified, only its input differs**.
 
     Lives here, not in the enhancements package, because the arguments are this module's state
@@ -5946,7 +5895,7 @@ class EnhancedStages:
         probe_time = timehhmmss
         tas_missing: list[int] = []
         if TAS_CHAIN is not None:
-            # The same swap stage4 makes (the author's E2 ruling: one TAS series
+            # The same swap stage4 makes (the E2 rule: one TAS series
             # per run). Without it the enhanced sd and combined products of a chain run were
             # sized on the probe's raw .tas.csv while the ordinary ones used the chain -- on
             # ARM 07-06 that is the stuck 6.0 m/s housekeeping value instead of ARM's
@@ -6065,13 +6014,13 @@ def protective_to_apply(args) -> tuple[str, ...]:
 
 
 def write_tas_from_probe(out_dir: Path, raw_stem: str) -> Path:
-    """Write ``<out_dir>/<raw_stem>.tas.csv`` from :data:`TAS_FROM_PROBE` (author, 2026-09-24).
+    """Write ``<out_dir>/<raw_stem>.tas.csv`` from :data:`TAS_FROM_PROBE`.
 
     The merge is ``tas_from_probe_housekeeping``'s own (per-second median over every
     input, no unit conversion -- the inputs are SPEC S2 sidecars, already m/s), so the driver and
     the stand-alone tool cannot build two different series from one set of files. **No gap policy
     is applied**: a second no input covers is absent from the output, exactly as the tool writes
-    it; a gap policy is still the author's decision.
+    it.
 
     **Clock frame, not checked here.** The 2D-S sidecar is UTC. v3.5 ``sizeDist.m:758-759`` keys
     probetype 1's particle blocks on the CIP's own clock word and ``:913-918`` compares the two
@@ -6132,7 +6081,7 @@ def write_faithful_arm(args, raw_stems) -> int:
             from arrayprobe import attributed_export
             with netCDF4.Dataset(dst, "r") as ds:
                 sd_name = str(ds.getncattr("arrayprobe_sd_source"))
-            # The author's option (a): the run's combined product supplies the block, so OUTPUT 3
+            # Option (a): the run's combined product supplies the block, so OUTPUT 3
             # carries OUTPUT 2's provenance and the combined airspeed-QC summary (with the
             # merged-parts key a per-sd record lacks).
             combined = _faithful_combined(Path(args.out))
@@ -6314,23 +6263,18 @@ def write_outputs_manifest(out_dir: Path, raw_stems,
 def apply_enhancements_to_run(args, raw_stems, protective=()) -> int:
     """``--enhancements``: apply what ``[enhancements]`` names to the products this run wrote.
 
-    Added 2026-09-20. Until then no driver path ran a UIOOPS engine with enhancements at
-    all: :func:`_apply_config` read the config's ``[enhancements]`` table, logged it, and
-    declined to honour it, and the confirmation panel said ``OFF -- always``. So "v3.5 with
-    all enhancements" -- what every non-ORACLES number is supposed to come from -- was not
-    producible by any command that existed.
-
-    **Since 2026-09-23: each correction at its own stage, and every downstream stage re-run.**
-    Proc-stage corrections write ``enh.proc``; the port's own S4 then runs on it
-    (:class:`EnhancedStages`); sd-stage corrections act on that sd; product exports read it; and,
-    when this run combined, the port's own S4c combines the enhanced sd files into
-    ``<base>.enh.combined.*`` (:func:`stage_combine_enhanced`), exported with metadata as OUTPUT 2
-    of the three outputs per run (:func:`write_attributed_enhanced`). A chain that could not be
+    **Each correction at its own stage, and every downstream stage re-run.** Proc-stage
+    corrections write ``enh.proc``; the port's own S4 then runs on it (:class:`EnhancedStages`);
+    sd-stage corrections act on that sd; product exports read it; and, when this run combined,
+    the port's own S4c combines the enhanced sd files into ``<base>.enh.combined.*``
+    (:func:`stage_combine_enhanced`), exported with metadata as OUTPUT 2 of the three outputs
+    per run (:func:`write_attributed_enhanced`). A chain that could not be
     completed -- a proc-stage correction ran but its sd could not be rebuilt -- returns 1.
 
     **The port is not imported into, and does not import, the enhancements package.** The
-    guarded import below lives in ``scripts/``, which is the driver and not the port, and it is
-    the same shape ``arrayprobe.cli``'s SODA-2 path already uses (the sentinel, the ``try``,
+    import below is allowed by ``tests/test_no_enhancement_coupling.py`` because it is
+    guarded at the point of use, and it is the same shape
+    ``arrayprobe.cli``'s SODA-2 path uses (the sentinel, the ``try``,
     the ``except ImportError`` that turns a missing package into a named refusal rather than
     a traceback).
 
@@ -6503,19 +6447,14 @@ _ES_SYSTEM_REQUIRED = 0x00000001
 def keep_awake(enabled: bool = True):
     """Ask the OS not to sleep while a run is in flight.
 
-    **Why this exists, measured rather than assumed.** Reading the progress
-    timestamps out of every campaign run log on 2026-09-01 and differencing
-    consecutive lines shows **39.8 hours** of wall-clock lost to the machine
-    suspending mid-run -- 15.6 h in flight 09/20 alone, 13.1 h in 09/25's first
-    file. The processes resume correctly and lose no *work*; they lose days.
-
-    (The first version of that measurement said 4 days, because it summed the
-    six chunk logs of one file and each records the same suspend. Six chunk
-    subprocesses are one suspend, not six.)
-
-    The project's own doctrine is that a standing instruction addressed to
-    attention is not a control -- and "do not negotiate that the machine will be
-    awake" was exactly such an instruction. So the runner holds the lock itself.
+    Differencing consecutive progress timestamps across one campaign's run logs
+    measured **39.8 hours** of wall-clock lost to the machine suspending mid-run
+    (15.6 h in one flight alone, 13.1 h in one file of another). A suspend is
+    counted once per file: the chunk logs of one file all record the same one.
+    An earlier version of this figure said 4 days, because it summed the six
+    chunk logs of one file and each records the same suspend. The processes
+    resume correctly and lose no work, only time, so the runner holds the lock
+    itself.
 
     Windows only, by design: ``ctypes.windll`` does not exist elsewhere, and on
     Linux/macOS this is a no-op rather than an error, because the alternative
@@ -6740,7 +6679,8 @@ def main(argv=None) -> int:
                 f"project={p.project} d_choice={p.d_choice} sa_method={p.sa_method}")
             log(f"  provenance: {p.provenance}")
 
-    ap = argparse.ArgumentParser(description=__doc__,
+    ap = argparse.ArgumentParser(description=(__doc__ if _v314_engine_present()
+                                              else _PUBLIC_DESCRIPTION),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("raw", nargs="+", type=Path,
                     help="raw probe files: .2DS for a SPEC preset, .sea or .cip for a CIP "
@@ -6776,13 +6716,15 @@ def main(argv=None) -> int:
                          "specks separated from a particle's main piece before sizing, and "
                          "records each in image_stray_pixels_removed. Default ON for every "
                          "--engine 3.5 run; off is the stock v3.5 path. Overrides "
-                         "[enhancements] stray_pixel_fix. Refused as on under --engine 3.1.4 "
-                         "--port-validation, which is never corrected. Stamped stray_pixel= "
-                         "into every v3.5 proc and sd .call")
+                         "[enhancements] stray_pixel_fix. "
+                         + ("Refused as on under --engine 3.1.4 "
+                            "--port-validation, which is never corrected. "
+                            if _v314_engine_present() else "")
+                         + "Stamped stray_pixel= into every v3.5 proc and sd .call")
     ap.add_argument("--ncar-2dc-timing", dest="ncar_2dc_timing", choices=("on", "off"),
                     default=None,
                     help="v3.5 only: convert NCAR 2DC timing/sync words to the 0x55 form "
-                         "before framing (UIOPS imgProc_sm.m:754 frames no particle on them; "
+                         "before framing (UIOOPS imgProc_sm.m:754 frames no particle on them; "
                          "SODA-2 fix2dimage.pro semantics). Default on for v3.5 2DC/2DP.")
     ap.add_argument("--protective", choices=("auto", "on", "off"), default=None,
                     help="the protective corrections for data-destroying upstream "
@@ -6793,8 +6735,10 @@ def main(argv=None) -> int:
                          "an engine-3.5 2D-S that would otherwise be sized on the HVPS bin "
                          "table (no --probe-case), which is why such a run prints "
                          "'PROTECTIVE on: bin_table_fix'; off (or [enhancements] "
-                         "bin_table_fix = false) skips it. Engine 3.1.4 ORACLES "
-                         "products and stamps are unchanged. Overrides [enhancements] "
+                         "bin_table_fix = false) skips it. "
+                         + ("Engine 3.1.4 ORACLES "
+                            "products and stamps are unchanged. " if _v314_engine_present() else "")
+                         + "Overrides [enhancements] "
                          "protective in --config. Refused (exit 2) before any stage when the "
                          "set is non-empty and arrayprobe_enhancements is not installed.")
     ap.add_argument("--enhancements", action="store_true",
@@ -6832,15 +6776,18 @@ def main(argv=None) -> int:
                          "helps when a flight has one large raw file, where "
                          "--jobs has nothing to spread. The output is "
                          "byte-identical to the serial decode under either engine -- "
-                         "asserted in tests/test_spec_parallel.py (3.1.4) and "
-                         "tests/test_v35_spec_parallel.py (3.5) on every channel selection "
+                         "asserted in "
+                         + ("tests/test_spec_parallel.py (3.1.4) and "
+                            if _v314_engine_present() else "")
+                         + "tests/test_v35_spec_parallel.py (3.5) on every channel selection "
                          "and every sidecar -- so this is a speed switch, not a "
                          "fidelity one. 2DS/HVPS/3VCPI, and CIP/PIP .cip files "
                          "(tests/test_dmt_parallel.py; no speed figure measured). "
-                         "Engine 3.1.4 measured 1.7-1.9x on "
-                         "six workers against real full ORACLES flight files; the merge is "
-                         "serial, so the return diminishes past that. No 3.5 figure is "
-                         "measured yet.")
+                         + ("Engine 3.1.4 measured 1.7-1.9x on "
+                            "six workers against real full ORACLES flight files; the merge is "
+                            "serial, so the return diminishes past that. "
+                            if _v314_engine_present() else "")
+                         + "No 3.5 figure is measured yet.")
     ap.add_argument("--chunks", type=_at_least_one, default=1,
                     help="split EACH file's framing-stage pass across N subprocesses "
                          "(chunked framing) and merge the results -- proven "
@@ -6882,7 +6829,7 @@ def main(argv=None) -> int:
                          "with --chunks and --jobs, under either engine (3.5: "
                          "tests/test_v35_imgproc_jit_identity.py).")
     ap.add_argument("--write-provenance", action="store_true",
-                    help="stamp the framing stage's proc file and the size-distribution "
+                    help=("stamp the framing stage's proc file and the size-distribution "
                          "stage's sd file with arrayprobe_* netCDF GLOBAL ATTRIBUTES "
                          "naming the engine and profile that wrote it (the sd file also "
                          "carries the airspeed record, which seconds took a default TAS, "
@@ -6899,6 +6846,7 @@ def main(argv=None) -> int:
                          "unconditionally) and "
                          "with --chunks/--jobs (merge_chunks does not forward it), rather "
                          "than accepted and quietly doing nothing.")
+                    if _v314_engine_present() else argparse.SUPPRESS)
     ap.add_argument("--resume-chunks", action="store_true",
                     help="with --chunks, reuse the chunk files an interrupted run left "
                          "(killed during the merge, or with some chunks finished) instead of "
@@ -6931,17 +6879,20 @@ def main(argv=None) -> int:
                          "entirely -- a different call, NOT the same thing, and not "
                          "the one that made the published product (see stage4).")
     ap.add_argument("--iat-source", default=None, choices=("flight-table",),
-                    help="engine 3.1.4, HVPS only, opt-in: take the twelfth argument from the "
-                         "recorded per-flight table (arrayprobe.hvps_flight_config) -- "
-                         "port_fit_blocks5 passes <out>/HVPS_intArrThreshold_<stem>.V_1.cdf "
-                         "(written by `arrayprobe intarr-threshold --blocks 5`), none_default "
-                         "passes HVPS_intArrThreshold_MISSING.V_1.cdf. An unrecorded stem is "
-                         "refused, never defaulted. Excludes --iat-file.")
+                    help=("engine 3.1.4, HVPS only, opt-in: take the twelfth argument from the "
+                          "recorded per-flight table (arrayprobe.hvps_flight_config) -- "
+                          "port_fit_blocks5 passes <out>/HVPS_intArrThreshold_<stem>.V_1.cdf "
+                          "(written by `arrayprobe intarr-threshold --blocks 5`), none_default "
+                          "passes HVPS_intArrThreshold_MISSING.V_1.cdf. An unrecorded stem is "
+                          "refused, never defaulted. Excludes --iat-file.")
+                    if _v314_engine_present() else argparse.SUPPRESS)
     ap.add_argument("--tas-file", type=Path, default=None,
                     help="the aircraft TAS file stock imgProc_sm.m:183-185 reads as "
                          "varargin{1}: netCDF with 'TAS' and 'Time' (HHMMSS, one sample "
                          "per second). Required under a profile whose "
-                         "time_in_seconds_from_tas is set (STOCK_V314) and refused under "
+                         "time_in_seconds_from_tas is set"
+                         + (" (STOCK_V314)" if _v314_engine_present() else "")
+                         + " and refused under "
                          "one that never reads it (every ORACLES profile: imgProc_sm.m:365 "
                          "hard-wires 170 m/s), so a run never carries an input it ignores. "
                          "One file per run, hence one flight per run under such a profile: "
@@ -6976,15 +6927,16 @@ def main(argv=None) -> int:
                          "own, and together with --tas-source.")
     ap.add_argument("--tas-grid", choices=("probe", "regular"), default=None,
                     help="the time vector the size-distribution stage gets under --tas-source. "
-                         "'probe' (default) keeps the probe's own <stem>.tas.csv seconds, which "
+                         "'probe' keeps the probe's own <stem>.tas.csv seconds, which "
                          "repeat and skip seconds, and the stage then counts no particle in a "
-                         "repeated or skipped second (UIOPS sizeDist.m's own block walk, "
+                         "repeated or skipped second (UIOOPS sizeDist.m's own block walk, "
                          "measured under Octave). 'regular' gives it every second of the "
                          "probe's span once, valued from the chain's airspeed, as UIOPS's own "
                          "worked example passes aircraft Time with TAS; stamped tas_grid=regular. "
-                         "Needs --tas-source. Changes the product; default 'probe', except "
-                         "'regular' for the ARM profiles (no archived product) when "
-                         "--tas-source is given.")
+                         "Needs --tas-source. Changes the product. When not given: 'regular' "
+                         "on a run with no archived product when --tas-source is given, "
+                         "'probe' otherwise; --protective off, or tas_grid_fix = false in "
+                         "the config, keeps 'probe'.")
     ap.add_argument("--tas-search", action="append", default=[],
                     help="a directory the chain's merge/aircraft tiers glob in for a "
                          "campaign's own aircraft file (repeatable). [tas].search in a "
@@ -7053,9 +7005,12 @@ def main(argv=None) -> int:
                          "the flag -- the exact failure this project's 'no default "
                          "silently picks a side' rule exists to prevent. "
                          "'arrayprobe run' is unaffected -- it always passes this "
-                         "from the config file's required [run].preset. Name "
-                         "ORACLES_2016_2DS_H to reproduce the archived ORACLES 2016 "
-                         "2D-S products exactly; ORACLES_2017_2DS_V reaches the "
+                         "from the config file's required [run].preset. "
+                         + ("Name ORACLES_2016_2DS_H to reproduce the archived ORACLES "
+                            "2016 2D-S products exactly; "
+                            if _v314_engine_present() else
+                            "ORACLES_2016_2DS_H is the ORACLES 2016 2D-S call; ")
+                         + "ORACLES_2017_2DS_V reaches the "
                          "vertical channel and is NOT yet validated against a V "
                          "product, which its own provenance says.")
     ap.add_argument("--presets", type=Path,
@@ -7066,15 +7021,16 @@ def main(argv=None) -> int:
                          "preset is still one call chosen whole, it just no longer "
                          "has to live in this file. See load_presets().")
     # 3.1.4 is always accepted, so naming it without the engine reaches the refusal after
-    # parse_args that says why; the usage line lists only the engines installed.
-    ap.add_argument("--engine", default=None,
-                    choices=tuple(dict.fromkeys(_engine_choices() + ("3.1.4",))),
+    # parse_args that says why; the usage line and a refusal list only the engines installed.
+    ap.add_argument("--engine", default=None, type=_engine_arg,
                     metavar="{" + ",".join(_engine_choices()) + "}",
-                    help="which UIOPS engine runs decode through combine. REQUIRED, no default: "
+                    help="which UIOOPS engine runs decode through combine. REQUIRED, no default: "
                          "a run without it exits 2 naming the choice. 3.5 "
-                         "is the choice for all new work. 3.1.4 reproduces archived pre-v3.3 "
-                         "UIOPS products (the ORACLES validation) and is the only engine with "
-                         "an archived product behind it; 3.5 runs "
+                         "is the choice for all new work. "
+                         + ("3.1.4 reproduces archived pre-v3.3 "
+                            "UIOPS products (the ORACLES validation) and is the only engine with "
+                            "an archived product behind it; " if _v314_engine_present() else "")
+                         + "3.5 runs "
                          "arrayprobe_uiops through uiops.engine('3.5') under profile stock-v3.5, "
                          "stamps engine=3.5 in every .call, and refuses "
                          "--diode-corrected and a threshold file that does not exist. --jit IS "
@@ -7113,7 +7069,9 @@ def main(argv=None) -> int:
                          "2D-S size distribution is empty -- measured on a 2D-S file from a "
                          "campaign "
                          "with no regime entry: "
-                         "summed Size Distribution 11168.6 on v3.1.4, 0.0100 on v3.5. Omit to let "
+                         "summed Size Distribution "
+                         + ("11168.6 on v3.1.4, " if _v314_engine_present() else "")
+                         + "0.0100 on v3.5. Omit to let "
                          "the switch decide, bit-identically to every run before 2026-09-21. A "
                          "NAME only: a config file may select a named variant but never set a "
                          "threshold -- a ladder is a set of constants, so it is "
@@ -7155,10 +7113,13 @@ def main(argv=None) -> int:
                          "config file.")
     ap.add_argument("--area-ratio-z", type=float, default=None,
                     help="BOTH ENGINES. Raw override for the size-distribution 'z' reject "
-                         "threshold. Engine 3.1.4: sizeDist.m:849 / :985, validated to fall in "
-                         "(0, 1], the range an area ratio is bounded to by its own definition; "
-                         "wins over --regime for this field; [thresholds].area_ratio_z sets it "
-                         "from a config file (the same (0, 1] there). Engine 3.5: replaces the "
+                         "threshold. "
+                         + ("Engine 3.1.4: sizeDist.m:849 / :985, validated to fall in "
+                            "(0, 1], the range an area ratio is bounded to by its own definition; "
+                            "wins over --regime for this field; [thresholds].area_ratio_z sets it "
+                            "from a config file (the same (0, 1] there). "
+                            if _v314_engine_present() else "")
+                         + "Engine 3.5: replaces the "
                          "literal .2 at sizeDist.m:1162 for this run, validated to fall in "
                          "[0, 1] where 0 turns the gate off (command line only; "
                          "[thresholds].area_ratio_z also works and keeps (0, 1]); it is written "
@@ -7190,9 +7151,14 @@ def main(argv=None) -> int:
     ap.add_argument("--profile", default=None,
                     help="which FidelityProfile this run uses, BY NAME -- the same names "
                          "[fidelity].profile accepts, in either spelling (stock-v3.5 or "
-                         "STOCK_V35). Default: oracles-production, unchanged, so every run "
-                         "that does not pass this is bit-identical to one from before the "
-                         "flag existed. It SELECTS a profile that already exists and cannot "
+                         "STOCK_V35). "
+                         + ("Default: oracles-production, unchanged, so every run "
+                            "that does not pass this is bit-identical to one from before the "
+                            "flag existed. "
+                            if _v314_engine_present() else
+                            "The v3.5 profiles are stock-v3.5 and oracles-production-v3.5 "
+                            "(the ORACLES thresholds). ")
+                         + "It SELECTS a profile that already exists and cannot "
                          "describe one -- the select-never-describe rule is about description, "
                          "not about which "
                          "file the selection is written in (arrayprobe.profiles."
@@ -7222,7 +7188,7 @@ def main(argv=None) -> int:
         print(_V314_ABSENT_MESSAGE, file=sys.stderr)
         return 2
 
-    # `--engine` is REQUIRED, for every preset (author, 2026-09-23, config
+    # `--engine` is REQUIRED, for every preset (2026-09-23, config
     # file and required engine): "require it like --preset". Until then it defaulted to 3.1.4,
     # and from 2026-09-21 (the engine-scope rule) only a non-ORACLES preset refused the
     # default. An ORACLES run without the flag still ran v3.1.4 silently, although v3.5 is
@@ -7611,7 +7577,7 @@ def main(argv=None) -> int:
     # (:func:`_engine_prefix`); this is the same answer at the moment a run starts.
     log(f"running   engine={ENGINE} profile={PROFILE.name} preset={args.preset}")
     if ENGINE == "3.1.4" and PROBE not in V314_PROBES:
-        # The author's rule: "cip should only be processed with 3.5 and soda2, it has nothing
+        # The rule: "cip should only be processed with 3.5 and soda2, it has nothing
         # to do with 314 ... 3.1.4 shouldn't be used for anything except oracles 2ds/hvps
         # validation and port validation", restated as "V314 is only to test Oracle's 2DS and
         # HVPS pre-processing". An explicit `--engine 3.1.4` on a CIP was once accepted, which
@@ -7931,7 +7897,7 @@ def main(argv=None) -> int:
                         rc = 1
                         continue
                     if TAS_FROM_PROBE:
-                        # Author decision 2026-09-24: before S3 and whatever --stages says, so S4
+                        # Decided 2026-09-24: before S3 and whatever --stages says, so S4
                         # and the protective set's own S4 both find the same airspeed file.
                         write_tas_from_probe(args.out, raw.stem)
                     if TAS_SOURCE is not None:
@@ -8129,13 +8095,17 @@ def main(argv=None) -> int:
     # The word DONE is kept so existing greps still match the successful case, and
     # the failing case now says so in the same line rather than requiring the
     # reader to have seen the traceback scroll past.
-    elapsed = (time.time() - started) / 60
+    elapsed_s = time.time() - started
+    elapsed = elapsed_s / 60
+    # "in X min" stays the first form (tools that read run logs parse it); a run under a
+    # minute also gets seconds, so it never reads "0.0 min".
+    took = f"{elapsed:.1f} min" + (f" ({elapsed_s:.1f} s)" if elapsed_s < 60 else "")
     if rc:
-        log(f"ALL DONE WITH FAILURES in {elapsed:.1f} min -- rc={rc}; "
+        log(f"ALL DONE WITH FAILURES in {took} -- rc={rc}; "
             "at least one flight above logged FAILED or REFUSED, and this run's "
             "outputs are incomplete. Read the FAILED/REFUSED lines, not this one.")
     else:
-        log(f"ALL DONE in {elapsed:.1f} min")
+        log(f"ALL DONE in {took}")
     return 2 if implausible_seen else rc
 
 

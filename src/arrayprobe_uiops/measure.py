@@ -8,8 +8,8 @@ the area reconstruction, ``AreaR``/``Perimeter``/``sphericity``, the Korolev
 retarget onto ``minR``, the centre-out ``'C'`` override and ``axis_ratio``.
 Nothing else of ``imgProc_sm.m`` is here (no writer, no record loop, no iQC).
 
-Every callee is the already-validated port of its own v3.5 file -- ``habit``
-(V2), ``reject`` (V3), ``min_circle`` (V4) -- or the byte-identical
+Every callee is the already-validated port of its own v3.5 file -- ``habit``,
+``reject``, ``min_circle`` -- or the byte-identical
 ``arrayprobe.particle_perimeter``; this module re-translates none of them.
 
 Validation: ``octave_oracle/run_v35_measure_bank.py`` slices the block's own
@@ -22,10 +22,10 @@ Three things the block does that a reader would not expect,
 all measured and reproduced here as written:
 
 * the override's ``is_hollow = 1`` (``:1236``) is overwritten by the reject
-  call's ninth output (``:1256-1260``) -- it reaches the file only as the
+  call's ninth output (``:1259-1263``) -- it reaches the file only as the
   ``ihollow`` *input* to the reject function;
 * ``CGAL_minR`` returns a 0-based centre (``CGAL_minR.cpp:80-84``) that
-  ``:1218-1219`` index 1-based, so the centre probe reads one pixel toward the
+  ``:1220-1221`` index 1-based, so the centre probe reads one pixel toward the
   origin and every particle of two pixels or fewer is ruled hollow;
 * ``sphericity`` (``:1272``) is MATLAB ``mrdivide`` of two growing row vectors
   -- a least-squares slope over the record so far, exact only for ``kk == 1``.
@@ -72,8 +72,8 @@ STOCK_V35_REJECT_CONFIG = RejectConfig(
 #:
 #: **This is NOT a second MATLAB tree's value, unlike
 #: :data:`~arrayprobe.reject.ORACLES_PRODUCTION_REJECT_CONFIG`.** No fork ever
-#: shipped this combination; it is a project decision (author,
-#: 2026-09-18), made from the author's own 200 triage labels
+#: shipped this combination; it is a project decision
+#: (2026-09-18), made from 200 manual triage labels
 #: against the hollow test's actual calls on the 2016-09-06 CIP:
 #:
 #: * **205-305 um: the hollow test discards 19 real particles in 25** -- about
@@ -117,7 +117,7 @@ class RecordGeometry:
     diodenum: int         #: ``handles.diodenum``; also becomes ``handles.bits_per_slice`` (``:1206``)  # noqa: E501
     tas_ratio: float      #: ``handles.tasRatio`` (``:709``/``:711``)
     i_new_habit: int      #: ``iNewHabit`` -- 0 ``holroyd.m``, 1 ``holroyd_new*.m``
-    probename: str        #: ``'HVPS'`` selects ``holroyd_new_HVPS.m`` under ``iNewHabit == 1`` (``:1224``)  # noqa: E501
+    probename: str        #: ``'HVPS'`` selects ``holroyd_new_HVPS.m`` under ``iNewHabit == 1`` (``:1225``, ``:1241``)  # noqa: E501
     i_calc_all_diode_stats: int = 0  #: ``iCalcAllDiodeStats`` (``:1207-1209``)
     #: The size-dependent hollow rule. Defaults to a DISABLED rule, so every
     #: existing caller is bit-identical -- the rule only ever bypasses the hollow
@@ -172,7 +172,7 @@ class RecordMeasurements:
     diode_stats_total: np.ndarray | None = None
     #: the last particle's ``csum`` (``:1211``)
     csum_last: np.ndarray | None = None
-    #: the ``:1277`` console warnings, one string per firing
+    #: the ``:1278`` console warnings, one string per firing
     warnings: list[str] = field(default_factory=list)
 
 
@@ -211,7 +211,7 @@ def _ascii(shadow: np.ndarray) -> np.ndarray:
 
 
 def _habit_call(shadow: Any, geom: RecordGeometry) -> Any:
-    """``:1220-1230`` / ``:1238-1250`` -- which classifier, with which handles."""
+    """``:1222-1234`` / ``:1238-1250`` -- which classifier, with which handles."""
     if geom.i_new_habit == 0:
         habit, fs = holroyd(shadow, geom.diodesize, bits_per_slice=geom.diodenum)
         return habit, fs, None
@@ -285,12 +285,12 @@ def measure_record(images: Any, geom: RecordGeometry, reject_config: RejectConfi
             habit, fs, new_res = _habit_call(shadow, geom)
             is_hollow = 0
 
-        # :1256-1260 -- every output reassigned, is_hollow included
+        # :1259-1263 -- every output reassigned, is_hollow included
         # Two opt-in switches meet on this line, and both default to no-ops.
-        # `resolve_ihollow` is the size-dependent rule: above its threshold the
-        # hollow verdict is bypassed, because the author's 480 labels measured the
-        # hollow test discarding 60-87 % real particles there. `jit` routes the
-        # scan pass through arrayprobe_uiops.jit_kernels (6.33x, byte-identical).
+        # `resolve_ihollow` applies the opt-in size-dependent rule: above its
+        # threshold the hollow verdict is bypassed (off by default). `jit` routes
+        # the scan pass through arrayprobe_uiops.jit_kernels (byte-identical,
+        # tests/test_v35_reject_jit_identity.py; 6.33x, no run or load record named).
         rj = calculate_reject_unified(
             codes, habit,
             resolve_ihollow(is_hollow,
@@ -299,7 +299,7 @@ def measure_record(images: Any, geom: RecordGeometry, reject_config: RejectConfi
             reject_config, jit=jit)
         is_hollow = rj.is_hollow
 
-        # :1262-1267
+        # :1265-1269
         image_area = float(shadow.sum())
         disttoedge = min(abs(geom.diodenum - cty), cty)
         touching = rj.touching_edge

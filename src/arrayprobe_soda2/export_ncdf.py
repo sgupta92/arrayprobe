@@ -482,7 +482,7 @@ def soda2_export_ncdf(
                     op[key] = arr.astype(str)
                 first = "none"
             _put_att(ds, name, first, long_int=False)
-        # In-file provenance (author, 2026-09-24) -- not IDL output; see pbp_writer.engine_attrs.
+        # In-file provenance (2026-09-24) -- not IDL output; see pbp_writer.engine_attrs.
         for name, value in engine_attrs(stamp_profile).items():
             ds.setncattr(name, value)
         for name, value in tas_qc_attrs(tags, op).items():

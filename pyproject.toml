@@ -8,8 +8,8 @@ name = "arrayprobe"
 # ``tests/test_version.py`` reads this file and the module separately and fails
 # if they disagree, so the pair cannot drift silently; see that module's
 # docstring for why the first release is ``0.1.0`` and not ``1.0.0``.
-version = "0.1.0"
-description = "Python ports of the UIOPS v3.5 and SODA-2 optical array probe processing chains"
+version = "0.1.1"
+description = "Python ports of UIOPS v3.5, i.e. UIOOPS (University of Illinois/Oklahoma Optical Array Probe Processing Software), and of SODA-2, for optical array probes"
 # A short pointer page with no typed counts, so the long description cannot drift from the README.
 readme = "docs/developer/PACKAGE_README.md"
 requires-python = ">=3.12"
@@ -57,7 +57,7 @@ zarr = ["zarr>=3.0", "xarray>=2025.1.1"]
 parquet = ["pyarrow>=26.0"]
 # The opt-in corrections package, released alongside at the same version.
 enhancements = ["arrayprobe-uiops-enhancements>=0.1.0,<0.2", "arrayprobe-soda2-enhancements>=0.1.0,<0.2"]
-# Development tools; floors are the major versions actually run (reportlab and pypdf build the paper).
+# Development tools; floors are the major versions actually run (reportlab and pypdf write and read back PDF reports).
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=2.3", "reportlab>=5", "pypdf>=6", "build>=1.6", "coverage>=7.16", "pre-commit>=4.6", "twine>=7.0"]
 # Exact pins of requirements.txt, requirements-dev.txt and requirements-extra.txt, for a reproducible environment:
 # pip install -e ".[pinned]". The three files stay as the source the dependency tests read.
@@ -86,16 +86,9 @@ line-length = 100
 # the batch driver that produced every validation result and the file a UIOPS
 # developer is most likely to read as the worked example. The first run found 63
 # findings; the real ones were fixed and the rest are the exemption below.
-# `../paper` joined the same way on 2026-09-10:
-# added here so ruff's isort plugin resolves `from build_paper import ...`
-# as first-party when linting the sibling builders. The actual check scope is
-# the CLI invocation (CI, the pre-commit `files:` regex), not this
-# field -- `src` never gated which files ruff checks. The first real run over
-# `paper/` found 27 findings, all real (a genuinely unused loop variable
-# became an actual fix rather than an underscore, two `strict=True` zips that
-# are identically shaped by construction, one unsorted import block) except
-# the per-file exemption below.
-src = ["src", "tests", "scripts"]
+# The actual check scope is the CLI invocation (CI, the pre-commit `files:`
+# regex), not this field -- `src` never gated which files ruff checks.
+src =["src", "tests", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
@@ -103,12 +96,10 @@ select = ["E", "F", "W", "I", "UP", "B"]
 [tool.ruff.lint.per-file-ignores]
 # The flat modules are deliberate re-export shims for the Phase-1 layout.
 "*.py" = []
-# The LaTeX-generating format strings in build_paper_latex.py are made of
 # braces ("\caption{%s}" % text); ruff's UP031 rewrite to an f-string turns
 # "\caption{%s}" into "\caption{{{text}}}", where three consecutive braces
 # mean something different in both LaTeX and Python. Documented in the
 # module's own docstring; decided per call site like B905, not blanket.
-"paper/build_paper_latex.py" = ["UP031"]
 # tests/test_regression_admission.py pastes the real 2026-09-10 incident log
 # (regression_4flights_resume.launch.log's `stdout tail:`/`stderr tail:`
 # blocks) verbatim as a fixture -- reflowing it would stop it being the real

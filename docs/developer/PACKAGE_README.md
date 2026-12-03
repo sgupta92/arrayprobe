@@ -19,16 +19,16 @@ checked against that original running unmodified:
 - **SODA-2**, translated from NCAR's IDL code, checked against GDL running SODA-2's unmodified
   sources.
 
-**Start here, with no real data:** [`examples/1_getting_started/01_start_here.ipynb`](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/examples/1_getting_started/01_start_here.ipynb)
+**Start here, with no real data:** [`examples/1_getting_started/01_start_here.ipynb`](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/examples/1_getting_started/01_start_here.ipynb)
 processes a synthetic file and plots what came out, explaining each step.
 
-![What a user runs: a raw probe file goes to the UIOOPS engine (v3.5, default) or the SODA-2 engine, both on their latest releases, with opt-in enhancements beside them, to a combined flight product; set apart below, the earlier v3.1.4 port that reproduced archived products is not part of the package and only gives confidence in the engines](https://raw.githubusercontent.com/sgupta92/arrayprobe/v0.1.0/docs/figures/package_overview.svg)
+![What a user runs: a raw probe file goes to the UIOOPS engine (v3.5, default) or the SODA-2 engine, both on their latest releases, with opt-in enhancements beside them, to a combined flight product; set apart below, the earlier v3.1.4 port that reproduced archived products is not part of the package and only gives confidence in the engines](https://raw.githubusercontent.com/sgupta92/arrayprobe/v0.1.1/docs/figures/package_overview.svg)
 
 ### Where to read next
 
-![Three reading paths. To process data: the Quickstart below, then the User guide, Choosing an engine and Configuration. To understand the science: Orientation for OAP scientists, then the Scientist's guide, Known gaps and future work, and Enhancements. To maintain or validate the port: Why reproduce the original first, then Validation, Conventions and terms, and For UIOOPS developers](https://raw.githubusercontent.com/sgupta92/arrayprobe/v0.1.0/docs/figures/reading_path.svg)
+![Three reading paths. To process data: the Quickstart below, then the User guide, Choosing an engine and Configuration. To understand the science: Orientation for OAP scientists, then the Scientist's guide, Known gaps and future work, and Enhancements. To maintain or validate the port: Why reproduce the original first, then Validation, Conventions and terms, and For UIOOPS developers](https://raw.githubusercontent.com/sgupta92/arrayprobe/v0.1.1/docs/figures/reading_path.svg)
 
-Looking up a command or a function? The [CLI reference](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/docs/13-cli-reference.md) lists every `arrayprobe` command and flag, and the [API reference](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/docs/08-reference.md) links the public Python API, page by page. Each probe has its own page, listed in [The probes](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/docs/33-probes.md); the whole documentation is indexed in [the docs index](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/docs/00-index.md).
+Looking up a command or a function? The [CLI reference](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/docs/13-cli-reference.md) lists every `arrayprobe` command and flag, and the [API reference](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/docs/08-reference.md) links the public Python API, page by page. Each probe has its own page, listed in [The probes](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/docs/33-probes.md); the whole documentation is indexed in [the docs index](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/docs/00-index.md).
 
 ## Install
 
@@ -45,11 +45,11 @@ Optional additions:
   for each engine.
 - The example notebooks run from a clone of the repository (`git clone https://github.com/sgupta92/arrayprobe.git`),
   not from a `pip install`, and also need xarray and Jupyter: `pip install "arrayprobe[extra,zarr]" jupyter`.
-  [Start here](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/docs/00b-start-here.md) walks through the first one.
+  [Start here](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/docs/00b-start-here.md) walks through the first one.
 
 The install also provides `uiops`, a small module that picks an arrayprobe engine; it is not the
 UIOOPS MATLAB code. To run the test suite or work on the code, install from a clone as described in
-[CONTRIBUTING.md](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/CONTRIBUTING.md).
 
 ## Quickstart
 
@@ -71,7 +71,7 @@ psutil.
 
 ### What a run does
 
-![A raw .2DS or .HVPS file passes through four stages, run by `arrayprobe run` (the `stages` key of its `run` table selects them): read-binary decodes it, imgproc frames and measures particles, sizedist computes one-second size distributions, and combine stitches a flight's files into one product; every output has a .call sidecar recording how the stage was called](https://raw.githubusercontent.com/sgupta92/arrayprobe/v0.1.0/docs/figures/pipeline_stages.svg)
+![A raw .2DS or .HVPS file passes through four stages, run by `arrayprobe run` (the `stages` key of its `run` table selects them): read-binary decodes it, imgproc frames and measures particles, sizedist computes one-second size distributions, and combine stitches a flight's files into one product; every output has a .call sidecar recording how the stage was called](https://raw.githubusercontent.com/sgupta92/arrayprobe/v0.1.1/docs/figures/pipeline_stages.svg)
 
 ### Look at the particles
 
@@ -85,23 +85,23 @@ arrayprobe gallery --decoded-dir demo --flight base160101000000.H --out demo/gal
 ### Your own data
 
 `arrayprobe run <config.toml> <flight>` processes your own flights: the choices live in the
-configuration file ([Configuration](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/docs/06-configuration.md)), and `arrayprobe --help` lists
+configuration file ([Configuration](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/docs/06-configuration.md)), and `arrayprobe --help` lists
 every command. If you cloned the source,
-[`examples/start_here/README.md`](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/examples/start_here/README.md) walks through the same run
+[`examples/start_here/README.md`](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/examples/start_here/README.md) walks through the same run
 with its settings file.
 
 ## Running it faster
 
 Opt-in parallelism on the default UIOOPS engine and on SODA-2, default serial, part of **this
 package, not the enhancements**, because it moves no written byte. Measured, with its scope, in
-[Processing speed](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/docs/32-processing-speed.md): UIOOPS v3.5's `--chunks 8` runs stage 3 (`imgproc`)
+[Processing speed](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/docs/32-processing-speed.md): UIOOPS v3.5's `--chunks 8` runs stage 3 (`imgproc`)
 on a CIP file **2.5–2.6×** faster, all 40 variables byte-equal to the serial run; SODA-2's
 `--jobs 12` runs its buffer loop on a CIP (SEA) file **3.70×** faster, all 35 arrays byte-equal.
 The two figures come from different programs and stages and are not to be ranked against each other.
 
 ## Test (from a clone)
 
-From a clone of the repository (see [CONTRIBUTING](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/CONTRIBUTING.md) for the development setup):
+From a clone of the repository (see [CONTRIBUTING](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/CONTRIBUTING.md) for the development setup):
 
 ```bash
 # Linux, macOS
@@ -134,7 +134,7 @@ The package holds two engines: `arrayprobe_uiops`, the default, translated from 
 original code. On engine 3.5 a batch run corrects data-destroying upstream defects by default,
 recorded in each run's `.call` stamp (`--protective off` opts out; stray-pixel removal has its own
 `--stray-pixel off`), and probes with no archived product get further corrections; the full list
-is in [Choosing an engine](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/docs/27-choosing-an-engine.md#corrections-engine-35-applies-by-default).
+is in [Choosing an engine](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/docs/27-choosing-an-engine.md#corrections-engine-35-applies-by-default).
 Every other correction is opt-in, in the separate packages `arrayprobe-uiops-enhancements` and
 `arrayprobe-soda2-enhancements`; the engines never depend on them.
 
@@ -143,14 +143,14 @@ written by UIOOPS v3.5 or by this SODA-2 revision, so each is checked against it
 unmodified. Before the v3.5 translation, an earlier translation of UIOOPS v3.1.4 was built to test
 the approach against archived products. It is not part of this package. It reproduced archived
 2D-S products from one field campaign on 15 flights, 10 exactly; on the other five, 49 of 55,008
-non-zero cells differ (0.09 %). [Validation](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/docs/04-validation.md)
+non-zero cells differ (0.09 %). [Validation](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/docs/04-validation.md)
 reports that result and how each engine is checked; findings the UIOOPS developers had already
 fixed in v3.5 are marked there. Future UIOOPS and SODA-2 releases will be compared against these
 translations and incorporated where relevant.
 
 ## Contributing
 
-Questions, bug reports and proposed changes are welcome: email sid.gupta@anl.gov or open a GitHub issue on this repository's Issues page; see [CONTRIBUTING.md](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/CONTRIBUTING.md).
+Questions, bug reports and proposed changes are welcome: email sid.gupta@anl.gov or open a GitHub issue on this repository's Issues page; see [CONTRIBUTING.md](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/CONTRIBUTING.md).
 
 ## Credits
 
@@ -170,8 +170,8 @@ under the author's direction; the author reviewed and is responsible for the res
 
 ## Licence and citation
 
-BSD-3-Clause, with the UIOOPS maintainers' permission; derived from UIOOPS (GPLv3 upstream). [LICENSE](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/LICENSE) and
-[NOTICE.md](https://github.com/sgupta92/arrayprobe/blob/v0.1.0/NOTICE.md) carry the full text and attribution. An independent port; it is not a UIOOPS or SODA-2 release.
+BSD-3-Clause, with the UIOOPS maintainers' permission; derived from UIOOPS (GPLv3 upstream). [LICENSE](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/LICENSE) and
+[NOTICE.md](https://github.com/sgupta92/arrayprobe/blob/v0.1.1/NOTICE.md) carry the full text and attribution. An independent port; it is not a UIOOPS or SODA-2 release.
 
 Cite this package as: Gupta, S. (2026). arrayprobe (Version 0.1.0) [Computer software]. Zenodo.
 [`10.5281/zenodo.23574623`](https://doi.org/10.5281/zenodo.23574623)

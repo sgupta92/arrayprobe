@@ -17,7 +17,7 @@ resolved **31 of 40** modules ON under the default v3.5 engine and applied four,
 ``hole_edge_swap`` and ``published_dof`` among them -- both of which change numbers. The
 inversion was stated in exactly one place, an inline comment in the configuration page,
 while every other public surface said opt-in. It did not fail; it changed the answer and
-returned 0. The author approved the flip on that measurement.
+returned 0. The flip was approved on that measurement.
 
 * **The port** (``arrayprobe``, ``scripts/run_flight.py``) defaults every enhancement
   **OFF**, through :meth:`arrayprobe.config.RunConfig.enabled`. Unchanged, and it must
@@ -27,7 +27,7 @@ returned 0. The author approved the flip on that measurement.
 * **This package** now reads the same table the same way. :func:`resolve` returns a
   decision for *every* registered enhancement so a driver has no implicit default left
   to invent, and ``arrayprobe_enhancements.pipeline`` refuses a config that carries no
-  ``[enhancements]`` section at all rather than guessing which way the author meant it.
+  ``[enhancements]`` section at all rather than guessing which way it was meant.
 
 **The dependency arrow is unchanged.** This module imports nothing from ``arrayprobe``
 -- :func:`resolve_from_config` takes an :class:`~arrayprobe.config.RunConfig` by duck
@@ -651,7 +651,7 @@ register(EnhancementSpec(
 ))
 
 
-# F1, 2026-10-05 (the author's rule that processing learned from NCAR Process2D is an
+# F1, 2026-10-05 (the rule that processing learned from NCAR Process2D is an
 # enhancement, opt-in, marked as Process2D-derived and never merged into an engine).
 register(EnhancementSpec(
     name="field2006_shatter",
@@ -686,7 +686,8 @@ _omit_absent_v314_modules()
 
 def _omitted_message(name: str) -> str:
     return (f"enhancement {name!r} is not part of this distribution: it needs the v3.1.4 "
-            "validation engine, which the public distribution omits; use --engine 3.5")
+            "validation engine, which the public distribution does not include; remove "
+            f"{name!r} from the [enhancements] table of the run configuration")
 
 
 def resolve(requested: Mapping[str, bool] | None = None,
@@ -760,7 +761,7 @@ PROTECTIVE_KEY = "protective"
 #: only: a config that says ``all = true`` does not get them, one that also says
 #: ``<name> = true`` does.
 #:
-#: ``outoffocus`` on v3.5 -- author, 2026-09-23, on the deferred-work list: *"outoffocus:
+#: ``outoffocus`` on v3.5 -- 2026-09-23, on the deferred-work list: *"outoffocus:
 #: ... make it an opt in?"* Measured on the ACE-ENA v3.5 runs: it changed **no**
 #: ``image_diam_minR`` (the v3.5 engine already divides every ``'H'``-rejected particle by its
 #: size factor, ``outoffocus.py``'s ``already`` guard), only ``image_area`` on 0.2-0.4 % of
@@ -779,7 +780,7 @@ def default_set(engine: str = applicability.DEFAULT_ENGINE) -> frozenset[str]:
     """What "all enhancements" means for ``engine``: every registered module applicable to it,
     minus :data:`DEFAULT_SET_EXCLUSIONS`. Selected by ``[enhancements] all = true``.
 
-    The author's default (2026-09-20) is *v3.5 with all enhancements*. Until this
+    The default (2026-09-20) is *v3.5 with all enhancements*. Until this
     function it existed only as hand-written config files naming 33 modules each
     (``v35_all_enhancements.toml``), so a module could be taken out of the default only by
     editing every such file. Computed from ``applicability``, never listed, so a new module

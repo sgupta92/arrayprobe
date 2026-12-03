@@ -8,7 +8,7 @@ It survives only as the ORACLES
 production fork, held as the ORACLES-variant ``combine_sizedist.m`` (delivered 2026-08-20)
 and ported for v3.1.4 as :mod:`arrayprobe.combine`.
 
-The author's decision (2026-09-13): v3.5 does not stop at ``sd``.
+v3.5 does not stop at ``sd``.
 It gets the ORACLES fork's combine too, **labelled as borrowed and opt-in**
 ("an option needs to be there for opt in" -- default OFF). This module adds
 **no arithmetic of its own** (``tests/test_v35_combine.py``'s

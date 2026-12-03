@@ -3,8 +3,7 @@
 
 Source, opened and read for every rule below: Korolev, A. and Sussman, B. (2000), *A
 Technique for Habit Classification of Cloud Particles*, J. Atmos. Oceanic Technol. **17**,
-1048-1057 (held by the author as ``korolov_2000.pdf``; the file
-name is misspelt, the title page is not). Page numbers below are the journal's.
+1048-1057. Page numbers below are the journal's.
 
 **What UIOOPS does with an edge-touching ("partial") image today** (read, both vendored
 trees):

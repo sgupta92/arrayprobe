@@ -29,6 +29,9 @@ from arrayprobe_uiops import diode_mask
 #: The out-of-process worker test's bound: the code's own 120 s pool wait, plus spawn and import.
 _WORKER_TIMEOUT_S = 240
 
+#: The stuck-worker test's bound: a 2 s pool wait, then at most 10 s of joins per worker.
+_STUCK_BOUND_S = 120
+
 
 def _write_proc(path: Path, bin_stats, position=None, stamp: str | None = None) -> Path:
     with Dataset(path, "w", format="NETCDF4") as ds:
@@ -174,6 +177,50 @@ class BlockwiseSliceTotal(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr[-3000:])
         self.assertEqual(int(done.stdout.strip().splitlines()[-1]), self._straight(1))
 
+    def test_a_real_pool_total_equals_the_serial_total(self):
+        # Must fire: position_slice_total falls back to serial on a pool failure, so its result
+        # alone cannot show the pool ran. Call _parallel_total on a real ProcessPoolExecutor,
+        # out of process and bounded, and require an empty reason and the serial number.
+        child = ("import sys\n"
+                 "from arrayprobe.tune import diodes\n"
+                 "t, why = diodes._parallel_total(sys.argv[1], 1, 1, 10_007, 3, 999)\n"
+                 "print(repr(why)); print(t)\n")
+        done = subprocess.run([sys.executable, "-c", child, str(self.f)],
+                              capture_output=True, text=True, timeout=_WORKER_TIMEOUT_S)
+        self.assertEqual(done.returncode, 0, done.stderr[-3000:])
+        why, total = done.stdout.strip().splitlines()[-2:]
+        self.assertEqual(why, "''")
+        serial = diodes.position_slice_total(self.f, 1, block_rows=999, jobs=1)
+        self.assertEqual(int(total), serial)
+        self.assertEqual(serial, self._straight(1))
+
+    def test_a_worker_that_never_returns_does_not_hang_the_read(self):
+        # Must fire: a worker stuck forever is abandoned after the pool wait, every
+        # worker joined with a bound and then terminated, so the call returns (None, why)
+        # within _STUCK_BOUND_S. The stuck work is a top-level function in a helper module on
+        # sys.path, so the spawned workers can unpickle it.
+        helper = self.tmp / "stuck_work_i1145.py"
+        helper.write_text("import time\n\n\ndef stuck(*args):\n    time.sleep(3600)\n",
+                          encoding="utf-8")
+        child = ("import sys, time\n"
+                 "sys.path.insert(0, sys.argv[2])\n"
+                 "import stuck_work_i1145\n"
+                 "from arrayprobe.tune import diodes\n"
+                 "diodes._range_total = stuck_work_i1145.stuck\n"
+                 "diodes._parallel_timeout = lambda *a: 2.0\n"
+                 "t0 = time.monotonic()\n"
+                 "t, why = diodes._parallel_total(sys.argv[1], 1, 1, 10_007, 2, 999)\n"
+                 "print(t); print(why); print(round(time.monotonic() - t0, 1))\n")
+        try:
+            done = subprocess.run([sys.executable, "-c", child, str(self.f), str(self.tmp)],
+                                  capture_output=True, text=True, timeout=_STUCK_BOUND_S)
+        except subprocess.TimeoutExpired:
+            self.fail(f"_parallel_total hung on a stuck worker past {_STUCK_BOUND_S} s")
+        self.assertEqual(done.returncode, 0, done.stderr[-3000:])
+        total, why, _elapsed = done.stdout.strip().splitlines()[-3:]
+        self.assertEqual(total, "None")
+        self.assertIn("no result within 2 s", why)
+
     def test_lit_counts_from_a_total_equal_lit_counts_from_position(self):
         a = diodes.lit_counts(SHADOW, shadowed=True, position=self.pos, offset=1)
         b = diodes.lit_counts(SHADOW, shadowed=True, offset=1,
@@ -262,7 +309,7 @@ class ParallelReadFailsSafe(unittest.TestCase):
         total, err = self._run(submit)
         self.assertEqual(total, self.serial)
         self.assertEqual(err, "")
-        self.assertEqual(_FakePool.instances[0].shutdown_calls, [(True, False)])
+        self.assertEqual(_FakePool.instances[0].shutdown_calls, [(False, True)])
 
     def test_a_worker_error_that_is_not_a_pool_failure_propagates(self):
         def submit(fn, *args):

@@ -264,7 +264,8 @@ def _parallel_total(path: str, axis: int, offset: int, n: int, jobs: int,
     Windows workers that die at spawn (``OSError: [WinError 6] The handle is invalid``) leave
     ``ProcessPoolExecutor`` waiting forever.  A timeout, a ``BrokenProcessPool`` or an
     ``OSError`` returns ``None`` and the caller reads serially; any other worker exception
-    propagates.  A failed pool is shut down without waiting and its workers terminated.
+    propagates.  Every pool is shut down without waiting and its workers joined with a bound,
+    then terminated.
     """
     import concurrent.futures as cf
     from concurrent.futures.process import BrokenProcessPool
@@ -289,17 +290,20 @@ def _parallel_total(path: str, axis: int, offset: int, n: int, jobs: int,
         return None, f"{type(exc).__name__}: {exc}"
     finally:
         if pool is not None:
-            if ok:
-                pool.shutdown(wait=True)
-            else:
-                pool.shutdown(wait=False, cancel_futures=True)
-                # Python 3.12 has no public way to stop a running worker (3.14 adds
-                # kill_workers); without this, interpreter exit joins a stalled worker.
-                for proc in list((getattr(pool, "_processes", None) or {}).values()):
-                    try:
+            # shutdown() rebinds _processes to None, so capture the workers first; never wait
+            # unbounded (a worker stuck in teardown held shutdown(wait=True) forever).
+            procs = list((getattr(pool, "_processes", None) or {}).values())
+            pool.shutdown(wait=False, cancel_futures=True)
+            for proc in procs:
+                try:
+                    proc.join(timeout=30.0 if ok else 5.0)
+                    if proc.is_alive():
                         proc.terminate()
-                    except Exception:  # noqa: BLE001 - best effort on a pool already failed
-                        pass
+                        proc.join(timeout=5.0)
+                    if proc.is_alive():
+                        proc.kill()
+                except Exception:  # noqa: BLE001 - best effort on a pool being abandoned
+                    pass
 
 
 def lit_counts(bin_stats, *, shadowed: bool, position=None, offset: int = 0,

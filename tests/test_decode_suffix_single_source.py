@@ -194,7 +194,7 @@ ALLOWLIST: dict[tuple[str, str], tuple[str, str]] = {
         ('c', _R_C),
     ('src/arrayprobe/driver/reprocess.py', 'path = product.parent / f"{raw_stem}.tas_{tier}.cdf"'):
         ('c', _R_C),
-    ('src/arrayprobe/driver/run_flight.py', '``read_binary_SPEC`` and written a plausible, wrong ``.H.cdf``.'):
+    ('src/arrayprobe/driver/run_flight.py', 'file with ``read_binary_SPEC`` and write a plausible, wrong ``.H.cdf``.'):
         ('b', _R_B),
     ('src/arrayprobe/driver/run_flight.py', 'IAT_FILE = "2DS_intArrThreshold_MISSING.cdf"'):
         ('c', _R_C),

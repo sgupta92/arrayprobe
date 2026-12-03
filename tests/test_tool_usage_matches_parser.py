@@ -6,7 +6,7 @@
 * ``benchmark_pipeline.py`` (found 2026-09-05) documented a call the code did
   not make -- its docstring said the netCDF products "are compared through the
   project's own comparator instead" and there was no such call anywhere in the
-  file. That one reached the manuscript as "identical output,
+  file. That one reached a project document as "identical output,
   checked byte for byte" on the strength of three text sidecars.
 * ``ingest_review_flags.py`` (found 2026-09-06) showed a ``--proc`` argument in
   its usage block. The parser has never defined one, so anyone copying the line

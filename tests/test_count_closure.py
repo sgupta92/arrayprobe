@@ -38,6 +38,7 @@ and is not part of this test.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import tempfile
 import unittest
@@ -328,6 +329,41 @@ class TestCountClosureOnFixtures(unittest.TestCase):
     def test_shattering_threshold_read_from_the_stamp(self):
         self.assertEqual(count_closure(*_pair("v314"))["shattering_threshold"], 6e-6)
         self.assertIsNone(count_closure(*_pair("v35"))["shattering_threshold"])
+
+    def test_current_stamp_names_the_threshold_and_carries_no_note(self):
+        self.assertIsNone(count_closure(*_pair("v314"))["shattering_threshold_note"])
+
+    def _legacy_copy(self, drop, engine_line=None):
+        # A copy of the v3.1.4 sd pair whose stamp lacks the keys a pre-2026-09-17 run lacked.
+        sd, proc = _pair("v314")
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        new_sd = os.path.join(tmp, os.path.basename(sd))
+        shutil.copy(sd, new_sd)
+        src_call = sd + ".call"
+        if not os.path.isfile(src_call):
+            src_call = os.path.splitext(sd)[0] + ".call"
+        with open(src_call, encoding="utf-8") as fh:
+            text = fh.read()
+        for key in drop:
+            text = re.sub(r"\s*" + key + r"=\S+(?: \([^)]*\))?", "", text)
+        if engine_line is not None:
+            text = re.sub(r"engine=\S+", engine_line, text)
+        with open(new_sd + ".call", "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return new_sd, proc
+
+    def test_legacy_v314_stamp_uses_the_driver_default_and_says_so(self):
+        sd, proc = self._legacy_copy(("tree", "area_ratio_z", "default_int_arr_thresh"))
+        r = count_closure(sd, proc)
+        # ORACLES 2D-S under the production configuration: the 6e-6 default threshold.
+        self.assertEqual(r["shattering_threshold"], 6e-6)
+        self.assertIn("predates 2026-09-17", r["shattering_threshold_note"])
+
+    def test_must_fire_legacy_stamp_from_another_engine_is_still_refused(self):
+        sd, proc = self._legacy_copy(("default_int_arr_thresh",), engine_line="engine=3.5")
+        with self.assertRaisesRegex(ValueError, "no default_int_arr_thresh= stamp"):
+            count_closure(sd, proc)
 
     def test_probe_total_is_not_available(self):
         r = count_closure(*_pair("v35"))

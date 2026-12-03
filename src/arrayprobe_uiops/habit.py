@@ -20,9 +20,11 @@ claim that it is "a generalization":**
 * A second return value, ``F_fine_detail``, was added.
 * The ``parabola_fit_center_is_in`` gate that made habit ``'C'`` unreachable
   in v3.1.4 was **deleted outright** -- v3.5's ``holroyd.m`` calls
-  ``calc_stat`` unconditionally, with no ``else`` branch and no ``'C'``
-  anywhere in the function. Confirmed by reading the whole file: v3.5's
-  ``holroyd.m`` cannot itself emit ``'C'``.
+  ``calc_stat`` unconditionally, with no ``else`` branch and no ``'C'`` in
+  its code (the header comment at :17 still lists it). Confirmed by reading
+  the whole file: v3.5's ``holroyd.m`` cannot itself emit ``'C'``. The
+  branch was deleted at v3.3; ``'C'`` came back at v3.4.1 through
+  ``holroyd_new.m``, and in v3.5 through ``imgProc_sm.m:1283-1284``.
 * Three of the four length thresholds were re-expressed in physical units
   with the *same* numeric threshold (``d_length < 64`` -> ``d_length *
   probe_resolution < 1.6``, ``64*0.025 == 1.6``; ``d_length >= 64`` ->
@@ -88,7 +90,7 @@ tuning constants**, measured by diffing ``holroyd_new.m`` against
   (2D-S) vs. ``d < 1000`` microns (HVPS).
 
 **A latent arity bug found while building this module's Octave oracle,
-filed as V58 in the upstream-findings list.**
+recorded among the upstream findings.**
 Both ``holroyd_new.m`` and
 ``holroyd_new_HVPS.m``'s ``n_slices == 0`` branch assigns only
 ``holroyd_habit = 'M'`` and returns, leaving the other 8 declared outputs
@@ -273,7 +275,7 @@ def _holroyd_new_impl(image_buffer: Any, probe_resolution: Any, tas_ratio: Any,
     n_slices = shadow.shape[0]
 
     if n_slices == 0:
-        # holroyd_new.m:61-64 / holroyd_new_HVPS.m:61-63 -- see
+        # holroyd_new.m:66-68 / holroyd_new_HVPS.m:61-63 (reported upstream) -- see
         # ZeroSlicesUnassignedOutputs's docstring: MATLAB itself errors here
         # when called (as imgProc_sm.m always calls it) for all 9 outputs.
         raise ZeroSlicesUnassignedOutputs(
@@ -286,11 +288,14 @@ def _holroyd_new_impl(image_buffer: Any, probe_resolution: Any, tas_ratio: Any,
     if bits_per_slice is None:
         bits_per_slice = shadow.shape[1]
 
-    # holroyd_new.m:65 / holroyd_new_HVPS.m:65 -- parabola_fit_center_is_in
-    # is still the stub that always returns 1 (unlike v3.5's `holroyd.m`,
-    # which deleted this gate outright). Its else-branch (unconditional
-    # 'C') is therefore dead by the same construction as the v3.1.4 port's
-    # `holroyd`, and is not reachable from this function.
+    # holroyd_new.m:70 / holroyd_new_HVPS.m:65 -- parabola_fit_center_is_in
+    # (stub, holroyd_new.m:679-686) always returns 1 (unlike v3.5's
+    # `holroyd.m`, which deleted this gate outright). Its else-branch
+    # (unconditional 'C') is therefore dead by the same construction as the
+    # v3.1.4 port's `holroyd`, and is not reachable from this function.
+    # Habit 'C' is still emitted in v3.5 runs, by the caller:
+    # imgProc_sm.m:1283-1284 assigns it when
+    # arrayprobe_uiops.reject.calculate_reject_unified's center_in is 0.
     s = calc_stat_new(shadow, bits_per_slice, tas_ratio)
 
     d = s.d * probe_resolution * 1000

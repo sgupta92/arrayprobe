@@ -78,8 +78,6 @@ class PrecommitConfigTests(unittest.TestCase):
             "src/arrayprobe_uiops/reject.py",
             "tests/test_reject.py",
             "scripts/run_flight.py",
-            "paper/build_paper.py",
-            "paper/figures/fig1_agreement_by_bin.py",
             "scripts/validation/gdl/locate.py",
             "scripts/validation/octave/dewrap.py",
             "scripts/validation/cgal/run_comparison.py",

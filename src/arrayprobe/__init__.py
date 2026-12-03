@@ -63,8 +63,8 @@ Python, for a CIP recorded in a SEA file::
 **The validation path.** The names re-exported below are the v3.1.4 engine,
 used to reproduce archived UIOOPS products such as the ORACLES 2016 2D-S
 record, not to process new data. Its chain, exactly as the reproduction was
-checked, including the twelfth ``sizeDist`` argument that names a file which
-must not exist (``sizedist.run``'s docstring says why)::
+checked, including the inter-arrival threshold file (``sizeDist.m``'s optional
+last input) naming a file that must not exist (``sizedist.run``'s docstring says why)::
 
     import arrayprobe as ap
 
@@ -152,7 +152,7 @@ def __dir__() -> list[str]:
 #: ``pyproject.toml``'s ``version`` carries the same string, and
 #: ``tests/test_version.py`` reads the two from different places so they
 #: cannot drift.
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 # 2026-09-15: the library never configures its own handler --
 # a bare ``import arrayprobe`` must stay silent for a notebook, a pipeline

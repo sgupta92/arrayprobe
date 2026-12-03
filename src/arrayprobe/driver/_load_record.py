@@ -62,7 +62,7 @@ PROCESS_CORE_LIMIT = 0.25
 TOTAL_CORE_LIMIT = 1.0
 NOTABLE_CORE = 0.02  # processes below this average are summarised, not listed
 # Windows kernel pseudo-processes: recorded (``kernel_avg_cores``) but kept out
-# of the verdict. On the author's machine "System" (pid 4) alone averaged
+# of the verdict. On the development machine "System" (pid 4) alone averaged
 # 1.87 core over a quiet 5 s with nothing launched (measured 2026-09-24), so
 # judging it would call every run CONTAMINATED and the verdict would mean nothing.
 KERNEL = {"System", "Registry", "Memory Compression", "Secure System"}
@@ -265,8 +265,8 @@ class LoadRecorder:
         }
         if psutil is None:
             rec["verdict"] = "UNRECORDED"
-            rec["why"] = ("note: the load record is optional and needs psutil, from the "
-                          "[extra] install; nothing was recorded")
+            rec["why"] = ("not a problem: the machine-load record is optional; install "
+                          "psutil (pip install \"arrayprobe[extra]\") to record it")
         elif self._error is not None:
             self._stop.set()
             rec["verdict"] = "UNRECORDED"

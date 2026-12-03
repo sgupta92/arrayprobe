@@ -75,7 +75,7 @@ python -m arrayprobe --help
 ```
 
 From a clone, confirm the install by running the suite — **a run collects 4,728 tests on this release, no MATLAB, no Octave, no reference
-data required** (the shipped source holds 5254 test methods; modules that need the undistributed upstream source trees skip as a whole, so a run counts fewer. How many of the collected tests skip is given below). The upstream sources (UIOOPS v3.5, SODA-2, and UIOOPS v3.1.4, kept only as the provenance record of an earlier translation used to validate the port and not shipped as an engine) are not redistributed; `scripts/upstream/` holds one SHA-256 manifest per source tree, listing the pinned upstream files, and `python scripts/fetch_upstream.py --dest <dir>` downloads them at the pinned commit, checks every hash and prints the environment-variable lines the skipped modules read. Most differential-oracle reference outputs are committed and run on a fresh clone.
+data required** (the shipped source holds 5255 test methods; modules that need the undistributed upstream source trees skip as a whole, so a run counts fewer. How many of the collected tests skip is given below). The upstream sources (UIOOPS v3.5, SODA-2, and UIOOPS v3.1.4, kept only as the provenance record of an earlier translation used to validate the port and not shipped as an engine) are not redistributed; `scripts/upstream/` holds one SHA-256 manifest per source tree, listing the pinned upstream files, and `python scripts/fetch_upstream.py --dest <dir>` downloads them at the pinned commit, checks every hash and prints the environment-variable lines the skipped modules read. Most differential-oracle reference outputs are committed and run on a fresh clone.
 Reference outputs cut from real campaign data are not distributed, so the checks that need them (among them the v3.5 sizeDist and combine drivers, the CIP/PIP/2DC/Fast2DC paths and the SODA-2 real-file runs) report as skipped, with the reason; those checks were run against Octave during development.
 
 ```bash
@@ -114,7 +114,7 @@ do not ship.
 
 ## Verifying a download
 
-`SHA256SUMS` is not in the source tree: it is attached to the [v0.1.0 GitHub Release](https://github.com/sgupta92/arrayprobe/releases/tag/v0.1.0), one `<sha256>  <path>` line for every file of the source, sorted by path. Download it from that release page into the root of the unpacked source (the zip or tar.gz GitHub offers for the tag, or a clone with LF line endings), then run the check from that root.
+`SHA256SUMS` is not in the source tree: it is attached to the GitHub Release of each version (for this one, the [v0.1.1 GitHub Release](https://github.com/sgupta92/arrayprobe/releases/tag/v0.1.1)), one `<sha256>  <path>` line for every file of the source, sorted by path. Download it from that release page into the root of the unpacked source (the zip or tar.gz GitHub offers for the tag, or a clone with LF line endings), then run the check from that root.
 
 ```bash
 sha256sum -c SHA256SUMS          # Linux; on macOS: shasum -a 256 -c SHA256SUMS
@@ -166,8 +166,8 @@ pip install -e ".[pinned]"
 ```
 
 It covers `numpy` and `netCDF4` (runtime); `pytest`, `ruff`, `mypy`, `reportlab` and `pypdf` (the
-suite itself is stdlib `unittest`; the last two build and read back the package's software-paper
-PDF under `paper/`); `scipy` and `matplotlib`, needed only by the inter-arrival fit and plotting;
+suite itself is stdlib `unittest`; the last two write and read back the PDF reports some
+development scripts produce); `scipy` and `matplotlib`, needed only by the inter-arrival fit and plotting;
 `numba`, which compiles two hot reject kernels (`--jit`); and `psutil`, which records the
 machine's load beside a run's timings (without it each run prints `LOAD RECORD: UNRECORDED`).
 

@@ -150,12 +150,14 @@ enforced when a run resolves its configuration, and rendered at
 - **Superseded upstream (4)** — `wide_hollow_fix`, `int16_double_fix`, `conc_arear_fix`,
   `reshape_fix`. The UIOOPS developers fixed these in v3.5, so applying the correction
   there would double-correct; `resolve()` leaves them off on v3.5 and raises if a config file
-  names one.
+  names one. `wide_hollow_fix` and `conc_arear_fix` are held back from this release (they
+  need the v3.1.4 engine).
 - **Variant-only (4)** — `diode_range_fix`, `intarr_threshold_fix`, `zero_image_recovery` and
   `mask_presence_fix`, which correct four upstream findings: the image-widening diode number, the
   global-minimum inter-arrival threshold, the abandoned zero-image record and the silent missing
   mask file. The construct they correct exists only in the ORACLES
-  production fork, in no stock release; absent from v3.5 rather than fixed in it.
+  production fork, in no stock release; absent from v3.5 rather than fixed in it. `zero_image_recovery` is held back from this
+  release (it needs the v3.1.4 engine).
 
 A third state, *unestablished* ("not yet read against v3.5" — refused, and **not** the same as
 fixed), is empty: every row the classifier could not locate was read
@@ -177,7 +179,8 @@ enhancement set for that engine, applies the ones that have a driver adapter (13
 `pipeline._APPLIERS`; every registry row, `published_dof` included, is ON by default)
 onto copies named `<stem>.enh.<kind>.nc`, and writes a `<sd>.enhancements.json` sidecar recording,
 per module, whether it resolved on, was applied, or was skipped and why. The port's own output is
-never touched.
+never touched. `pressure_units_fix` is held back from this release (it needs the v3.1.4
+engine).
 
 **What has been measured on v3.5, and what that is.** On the tracked dense demo reference
 (`demo_flight_dense_raw.2DS`, 240 particles, `sd.count.sum()` 74; `enhancements_uiops/tools/v35_ab_summary.py`,

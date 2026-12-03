@@ -46,7 +46,7 @@ why even a "square" case in the unit tests shows non-zero spread.
 - No CLI/notebook wiring yet — `compute_sensitivity` is library-only.
 - Not measured on more than one flight/fixture; whether 227.95 % mean spread is typical or
   this fixture's own particle-size mix is unknown.
-- Not added to `enhancements_uiops/BACKLOG_STATUS.md`,
-  `enhancements_uiops/README.md`, or `applicability_matrix.md` by the build itself — shared bookkeeping is
+- Not added to
+  `enhancements_uiops/README.md` or `applicability_matrix.md` by the build itself — shared bookkeeping is
   reconciled centrally rather than module by module, to avoid concurrent edits when
   several modules land the same day. All four now carry it.

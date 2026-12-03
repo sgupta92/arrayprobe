@@ -488,7 +488,7 @@ def attrs_for(
 
 
 #: The value :data:`ATTR_PROFILE` carries when a library caller of the v3.5 or SODA-2 engine
-#: named no profile (author, 2026-09-24). It is deliberately not a profile name: those engines
+#: named no profile (2026-09-24). It is deliberately not a profile name: those engines
 #: take thresholds, not a profile, so a bare library call has none to record, and inventing one
 #: from the thresholds would be inference. :func:`stamp_from_attrs` reads it as *silence* (no
 #: profile recorded), so it never disagrees with a sidecar that names one.
@@ -640,8 +640,8 @@ def _in_flight(product: Path) -> bool:
 def state(product: Path | str) -> str:
     """One of :data:`STATES`, for one product path.
 
-    ``orphan-stamp`` is a sidecar whose product is gone -- five of them sit in
-    ``_decoded/cip160906/`` alone. ``in-flight`` outranks the rest because a partial file's
+    ``orphan-stamp`` is a sidecar whose product is gone -- a decoded flight directory
+    can hold several. ``in-flight`` outranks the rest because a partial file's
     missing stamp is expected, not a finding.
     """
     p = Path(product)

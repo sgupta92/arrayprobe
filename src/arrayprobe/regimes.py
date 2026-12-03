@@ -10,11 +10,10 @@ every run, so a project name ``sizedist_config`` does not recognise
 started, not by choice. **Measured**: ``constants.sizedist_config("ARM_ENA", "2DS", "production")
 == constants.sizedist_config("ORACLES", "2DS", "production")``.
 
-The author's requirement (verbatim): *"the runs should be configurable - if the user doesnt
-provide thresholds, the defaults should be regime based - like liquid warm clouds/ice clouds etc.,
-not oracles thresholds blindly"*, later widened: *"it needs to be user-flexible - so raw values in
-toml maybe and also regime selector"* -- the rule that (a config file may only *select*, never
-*describe*, a threshold) is explicitly lifted for the two fields named here, and only these two.
+Runs are configurable: a TOML file may name a cloud regime (liquid warm cloud, ice cloud and
+so on) or give raw threshold values, and a run that names neither gets the production (ORACLES)
+values. The rule that a config file may only *select*,
+never *describe*, a threshold is lifted for the two fields named here, and only these two.
 Every other fidelity-sensitive field (``rej_hollow``, ``max_edge_img_ar``, ``max_comp_img_ar``,
 ``spec_buffer_guard``, ``hvps_reader``, ``zero_image_particle_recovery`` -- the
 :class:`~arrayprobe_uiops.reject_core.RejectConfig` / :class:`~arrayprobe.profiles.FidelityProfile`
@@ -25,9 +24,10 @@ stays selection-only, guarded by ``arrayprobe.config._FORBIDDEN``.
 override resolves exactly the values ``run_flight.py`` has always hard-coded
 (``tree="production"``, ``reject=None`` -> :data:`arrayprobe_uiops.sizedist_core.ORACLES_REJECT`,
 ``default_int_arr_thresh`` from ``constants.sizedist_config(..., "production")``) --
-:func:`resolve_thresholds` with no arguments reproduces that path bit-for-bit
-(``tests/test_regimes.py::TestFidelity``). Regime selection is a choice being made explicit, not a
-new computation.
+:func:`resolve_thresholds` with no arguments reproduces that path bit-for-bit (a run naming no
+regime writes the pre-regime stamps, thresholds included:
+``tests/test_regime_reject_driver.py::NoRegimeAndShippedRegimeStampsAreByteIdentical``). Regime
+selection is a choice being made explicit, not a new computation.
 
 **Where a field cannot be justified from evidence this repository holds, it is left at stock and
 says so.** No ice-specific or mixed-phase-specific S4 threshold exists anywhere in this codebase
@@ -128,7 +128,7 @@ class Regime:
     """The regime's own rationale -- what evidence ties these particular numbers to this cloud
     type, or the explicit statement that none does and values are stock's own."""
 
-    # The six S3 reject thresholds (author, 2026-09-30: "let a regime carry all eight
+    # The six S3 reject thresholds (2026-09-30: "let a regime carry all eight
     # thresholds"). Each is a cited value or an :class:`Inherit` carrying its reason; a value
     # needs a non-empty ``<field>_justification`` naming a vendored file:line or a measurement
     # record, or construction raises :class:`UncitedRegimeField`. Defaulting to INHERIT keeps

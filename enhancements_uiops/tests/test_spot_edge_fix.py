@@ -98,9 +98,9 @@ class V35TableParity(unittest.TestCase):
         np.testing.assert_array_equal(np.asarray(_EDGE_0), EDGE_0)
         # Z_D is bit-identical, measured 2026-10-13 (np.array_equal True, max
         # |difference| 0.0 over 164 entries): arrayprobe.reject builds it as
-        # `np.arange(164) * 0.05` and arrayprobe_uiops/reject.py:448 as
+        # `np.arange(164) * 0.05` and arrayprobe_uiops/reject.py:451 as
         # `[i * 0.05 for i in range(164)]`, both i * 0.05 in float64, as
-        # MATLAB's colon `0:.05:8.15` is (Octave-measured, reject.py:444-447).
+        # MATLAB's colon `0:.05:8.15` is (Octave-measured, reject.py:447-450).
         # Index 3 is 0.15000000000000002 in both. The earlier v3.5
         # `round(i * 0.05, 10)` construction, which differed, is gone.
         np.testing.assert_array_equal(np.asarray(_Z_D), Z_D)

@@ -398,11 +398,11 @@ provenance or not at all.
 ## The v3.1.4 engine
 
 > The whole-flight, end-to-end timings for the v3.1.4 engine come from the numbers registry
-> (the paper's number registry, not included in this release); each key carries its own `provenance` and `limits`.
+> (the project's numbers registry, not included in this release); each key carries its own `provenance` and `limits`.
 
 ### Measured, from the registry — whole-flight, 2D-S
 
-*Read from the paper's number registry (not included in this release); each key carries its own `provenance` and `limits`.*
+*Read from the project's numbers registry (not included in this release); each key carries its own `provenance` and `limits`.*
 
 | Measurement | Overall | S2 decode | S3 imgproc | S4 | Registry key |
 |---|---|---|---|---|---|
@@ -481,7 +481,7 @@ day under contention; that band is kept intact, as the record of the correction.
   fast S3 caps any pipeline ratio at 4.94x.
 - **Scope**: one machine (13th Gen i7-1365U), one flight, one probe (CIP), S3 only — S2
   and S4 have no JIT kernel and are not sped up by this flag. Method and full noise
-  analysis: `_decoded/speed_e2e/SPEED_E2E.md` (recorded 2026-09-18).
+  analysis: the end-to-end speed report written beside that run's outputs (recorded 2026-09-18; not shipped).
 
 **WITHDRAWN 2026-09-18: the 1.22x full-flight row and the 1.2-1.6x band that replaced it.**
 Every wall-clock second behind them was measured while the full test suite ran on the same

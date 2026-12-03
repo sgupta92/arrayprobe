@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Known-truth synthetic 2D-S flights: raw ``.2DS`` bytes plus a manifest of every particle.
 
-**What this is for** (author: *"we will eventually use synthetic data also"* and
-*"we are seeking the truth ... need evidence"*). Every other validation in this project is
+**What this is for.** Every other validation in this project is
 *fidelity*: does the port reproduce what MATLAB (or IDL) wrote. Fidelity cannot say whether the
 answer is right. A synthetic flight whose particle population is known exactly can: run it
 through a chain and compare the size distribution the chain recovers with the one that was

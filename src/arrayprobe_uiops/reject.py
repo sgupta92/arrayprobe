@@ -8,53 +8,56 @@ against the v3.1.4 source, not assumed. Real differences found:
 1. **New required 4th argument, ``ihollow``.** v3.1.4 computes hollow status
    internally from a four-call ensemble vote (``is_it_hollow`` forward and
    reverse, ``is_it_hollow_sidescan`` forward and reverse) with elaborate
-   habit-dependent tie-breaking (:297-309 of the v3.1.4 source). v3.5 drops
-   that ensemble entirely: the caller (``imgProc_sm.m``, V8's scope --
-   presumably the ungated experimental hollow rule documented elsewhere in the package,
-   beside the whole-set sphericity computation) now decides hollow status itself, passing it in
-   as ``ihollow``; this function just does ``is_hollow = ihollow`` and, if
+   habit-dependent tie-breaking (the calls at v3.1.4 :279-283, the
+   tie-breaking at :297-309). v3.5 drops that ensemble entirely: the caller
+   (``imgProc_sm.m:1259-1263``) decides hollow status itself -- the ungated
+   ``[EXPERIMENTAL]`` hollow rule at ``imgProc_sm.m:1218-1236``, reported
+   upstream -- and passes it in as ``ihollow``; this function just does
+   ``is_hollow = ihollow`` and, if
    that came in true, calls ``is_it_hollow`` ONCE for the diameter/edge
    measurement the size correction needs.
 2. **New output, ``center_in``.** ``center_in = 1`` unless
    ``p_length <= max(max_bottom, max_top)``, in which case ``center_in = 0``.
-   This has no v3.1.4 equivalent; the note that habit ``'C'`` is
-   reassigned in ``imgProc_sm.m`` when ``center_in == 0`` reads this output,
-   external to this function and to ``holroyd``/``holroyd_new`` (V8's scope,
-   not this one's).
-3. **``is_it_hollow`` itself changed.** v3.1.4's version restricts the
-   diameter scan to the middle third of the particle
-   (``i > slices_third and i < slices - slices_third``); v3.5 removed that
-   restriction entirely -- the "32-diode hollow packing,
-   genuinely fixed" refers to this file's OTHER hollow routine
-   (``is_it_hollow_sidescan``, no longer even called from here in v3.5); this
-   is a separate, additional change to the un-sided scan. v3.1.4's bit-overlap
-   test reconstructs 32-bit integers via ``bin2dec``/``bitshift`` across two
-   16-bit halves; v3.5 replaces that with a direct elementwise
-   ``bitand(image_buf(i,:)=='1', old=='1')`` on the character rows themselves.
+   This has no v3.1.4 equivalent. Habit ``'C'`` is reassigned when
+   ``center_in == 0`` by the caller, which reads this output at
+   ``imgProc_sm.m:1283-1284``, outside this function and outside
+   ``holroyd``/``holroyd_new``.
+3. **``is_it_hollow`` itself changed, in two ways.** v3.1.4 restricts the
+   diameter scan to the middle third
+   (``i > slices_third & i < slices - slices_third``, v3.1.4 :452-458); v3.5
+   has no such restriction (:362-370). And v3.1.4 tests row overlap on
+   integers packed from diodes 1-32 only (``bin2dec``/``bitshift`` across two
+   16-bit halves, v3.1.4 :465-466, :478-485), so a particle beyond diode 32
+   is misread; v3.5 instead does an elementwise
+   ``bitand(image_buf(i,:)=='1', old=='1')`` on the character rows
+   (:374, :381), which removes the 32-diode limit.
+   ``is_it_hollow_sidescan`` (v3.1.4 :532) is absent from the v3.5 file.
 
-**A second real MATLAB defect found while reading, not fixed:** the "side"
-recompute of ``is_it_hollow`` on the transposed buffer assigns its status to
-``hollow_status_side1``, a variable never read again -- ``hollow_status``
-itself keeps whatever ``ihollow`` gave it. Only ``edge_at_max_hole`` and
-``max_hole_diameter`` (genuine side effects the caller does use) come from
-the second call; the recompute's own hollow/not-hollow verdict is dead code.
-Preserved verbatim: this port never writes the recompute's status back into
-``hollow_status``.
+**Discarded status, used geometry (v3.5 :265-273), preserved, reported
+upstream:** the "side" recompute of ``is_it_hollow`` on the transposed buffer
+runs when ``center_in == 1``, ``touching_edge ~= '0'`` and ``is_hollow ==
+1``. Its status is discarded: ``hollow_status_side1`` is read nowhere, and
+``hollow_status`` keeps ``is_hollow`` (:262-263) for the test at :269. Its
+hole geometry is used: ``edge_at_max_hole`` and ``max_hole_diameter``
+replace the values from :260 and build the Korolev ratio at :270-273, so
+the call is not dead code. Preserved verbatim: this port never writes the
+recompute's status back into ``hollow_status``, and takes the geometry from
+the transposed call.
 
-**A real MATLAB defect found while reading, not fixed:** the row-coverage
-test at (the diff's) ``elseif n_lite > 0`` branch computes
-``bufandold = bitand(image_buf(i,:)=='1', old=='1')`` -- an ARRAY, not a
-scalar -- and then tests ``if bufandold > 0``. MATLAB's ``if`` on a
-non-scalar array is true only when **every** element is nonzero, so this
-branch (probably intended as "any bit overlaps") is true only when the ENTIRE
-row overlaps the stored mask, which real diode data essentially never does.
-Preserved here exactly, verified against a real Octave run rather than
-"fixed" to the evidently-intended ``any(...)``.
+**Preserved defect, reported upstream:** in ``is_it_hollow``'s
+``elseif n_lite > 0`` branch (``:380-385``),
+``bufandold = bitand(image_buf(i,:)=='1', old=='1')`` is a logical ARRAY
+(v3.1.4 :487-488 formed scalars from packed integers), and then tests
+``if bufandold > 0``. MATLAB's ``if`` on a non-scalar array is true only
+when **every** element is nonzero, so this branch (probably intended as
+"any bit overlaps") is true only when the ENTIRE row overlaps the stored
+mask, which real diode data essentially never does. Preserved here exactly,
+verified against a real Octave run rather than "fixed" to the evidently-intended ``any(...)``.
 
 **A genuine gap, not silently patched:** ``center_in`` is left UNASSIGNED by
 the real MATLAB on the ``n_slices == 0`` early-return path -- measured
 directly (Octave raises ``"element number 16 undefined in return list"`` on
-a zero-slice case) -- the same shape of quirk V2 found in
+a zero-slice case) -- the same shape of quirk as the unassigned outputs in
 ``holroyd_new``/``holroyd_new_HVPS`` on zero-slice images. This port raises
 :class:`ZeroSlicesUnassignedOutputs` on that path rather than inventing a
 value for ``center_in``.
@@ -237,14 +240,14 @@ def calculate_reject_unified(
     ``shadowed_area``, ``max_edge_img_ar``, ``max_comp_img_ar`` are unchanged
     fields in the v3.5 source's own ``handles.*`` defaults).
 
-    ``jit=True`` (opt-in, default off;
-    ``_decoded/cip160906/V35_REJECT_JIT.md``) fuses the per-slice scanning
-    loop below, and both :func:`is_it_hollow` calls in the hollow branch,
-    into numba-compiled kernels (:mod:`arrayprobe_uiops.jit_kernels`) instead
-    of one Python-level ``scan_slice`` dispatch per
-    slice -- measured as this function's own dominant cost
-    (``_decoded/cip160906/V35_JIT.md``: 7.367 s cumulative over 3,085 real
-    CIP particles, 6.610 s of it inside ``scan_slice``). Writes the
+    ``jit=True`` (opt-in, default off) fuses the per-slice scanning loop
+    below, and both :func:`is_it_hollow` calls in the hollow branch, into
+    numba-compiled kernels (:mod:`arrayprobe_uiops.jit_kernels`) instead of
+    one Python-level ``scan_slice`` dispatch per slice, which profiling
+    found to be this function's dominant cost (one profile: 7.367 s
+    cumulative over 3,085 real CIP particles, 6.610 s of it inside
+    ``scan_slice``; no record of the machine's load was kept, so the
+    figure is indicative only). Writes the
     identical :class:`RejectResultV35` either way
     (checked by a JIT identity test); numba is imported lazily,
     only when ``jit=True`` is actually requested.
@@ -444,7 +447,7 @@ def calculate_reject_unified(
 # MATLAB's colon `0 : .05 : 8.15` is base + i*step (Octave 8.4 measured: all
 # 164 entries equal i * 0.05, as in arrayprobe.reject.Z_D). The earlier
 # round(i*0.05, 10) differed in 59 of 164 entries, and part_z is written to
-# the file. Applied pass 6 (pass 5 item 4).
+# the file.
 _Z_D = [i * 0.05 for i in range(164)]
 _EDGE_0 = [
     1.000, 1.054, 1.083, 1.101, 1.095, 1.110, 1.148, 1.162, 1.155, 1.123,
@@ -488,9 +491,9 @@ _SPOT_EDGE = [
 
 def _z_d_lookup(ratio: float) -> float:
     """``z_d(find(spot_edge < ratio, 1, 'last'))`` -- the last index where
-    ``spot_edge`` is strictly less than ``ratio``. Preserves ``0757`` (an
-    unquoted literal 757, a missing-decimal-point typo already documented for
-    v3.1.4 at ``calculate_reject_unified.m:54``) verbatim."""
+    ``spot_edge`` is strictly less than ``ratio``. Preserves ``0757`` (v3.5 :53, v3.1.4 :54 of
+    ``calculate_reject_unified.m`` -- an unquoted 757, a missing decimal
+    point) verbatim."""
     idx = [i for i, v in enumerate(_SPOT_EDGE) if v < ratio]
     return _Z_D[idx[-1]]
 

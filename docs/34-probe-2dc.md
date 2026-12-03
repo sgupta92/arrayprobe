@@ -55,7 +55,7 @@ Computed from the table above, not recalled -- each says which arithmetic produc
 
 **The 32-diode hollow scan covers this probe's whole array (32 diodes)**
 
-`calculate_reject_unified.m:465` packs diodes 1-32 whatever the probe's width. On a 32-diode probe that is the entire array, so the truncation defect that bites the wider probes is a no-op here -- and so, on this probe, is the `wide_hollow_fix` enhancement. Worth stating explicitly, because the caveat is real elsewhere in this package and does not transfer here.
+`calculate_reject_unified.m:465` packs diodes 1-32 whatever the probe's width. On a 32-diode probe that is the entire array, so the truncation defect that bites the wider probes is a no-op here -- and so, on this probe, is the `wide_hollow_fix` enhancement (held back from this release: it needs the v3.1.4 engine). Worth stating explicitly, because the caveat is real elsewhere in this package and does not transfer here.
 
 *Computed from:* `constants.IMGPROC_CONFIG['2DC'].diodenum = 32`
 

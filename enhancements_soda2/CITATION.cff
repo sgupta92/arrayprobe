@@ -10,9 +10,9 @@ message: >-
   the author's direction; the author reviewed and is responsible for the
   result.
 type: software
-version: 0.1.0
+version: 0.1.1
 doi: 10.5281/zenodo.23574623
-date-released: '2026-11-02'
+date-released: '2026-12-02'
 authors:
   - family-names: Gupta
     given-names: Siddhant
@@ -175,4 +175,4 @@ references:
     authors:
       - family-names: Bansemer
         given-names: Aaron
-    notes: "The software citation SODA-2's author, Aaron Bansemer, asks for (provided 2026-10-06), verbatim: Aaron Bansemer. (2026). abansemer/soda2: v2.26.0 (Version v2.26.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.18331418"
+    notes: "The software citation SODA-2's author, Aaron Bansemer, asks for, verbatim: Aaron Bansemer. (2026). abansemer/soda2: v2.26.0 (Version v2.26.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.18331418"

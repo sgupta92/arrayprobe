@@ -212,7 +212,8 @@ a side silently:
   ``[run].engine = "soda2"``, which reads no profile and may not name one
   (`_load_soda2_config`, by design);
 * ``[shattering]`` present without ``threshold_file``, because an absent
-  twelfth ``sizeDist`` argument is itself an output-changing call
+  inter-arrival threshold file (``sizeDist.m``'s optional last input) is itself an
+  output-changing call
   (``sizeDist.m:70``, ``:866``) and must be stated rather than defaulted;
 * a diode number outside 1..128, or a non-boolean enhancement switch.
 
@@ -500,7 +501,7 @@ Open a product file as an `xarray.Dataset`, read exactly as written.
 
 ## `arrayprobe.authordefaults`
 
-The author-editable defaults file -- minimal form.
+``authordefaults``: an optional file of your own cited reject thresholds over a base profile.
 
 ### `THRESHOLD_KEYS`
 

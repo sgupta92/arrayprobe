@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """The attributed second output -- a self-describing sibling of a faithful port product.
 
-**Author instruction, 2026-09-17, verbatim:** *"you can create a second output with these
-attributes - this will be the final output from our package once we are out of testing/validation -
-and for new products like arm data where file byte comparisons are not needed at all."*
+This second output carries the attributes the faithful product lacks. Once the package is out
+of testing and validation it is the package's final output; it is already the one to use for
+new products (such as ARM data) where no byte comparison against an archived file is needed.
 
 **The tension this resolves, and the half that must not move.** ``combine_sizedist.m:202-231``
 defines ten variables and **zero global and zero variable attributes** -- measured, not assumed:
@@ -51,7 +51,7 @@ for ``sd`` files -- but the port never imports ``enhancements_uiops/`` (enforced
 cannot verify would be a claim, not a fact: ``Time Vector`` is a MATLAB datenum, which has no
 udunits ``days since <epoch>`` spelling that is correct without changing the value. So the file
 declares its own versioned local convention (:data:`EXPORT_CONVENTION`) and states every
-unit's provenance per variable. Formalising on CF is the author's call --
+unit's provenance per variable. Formalising on CF is an open decision --
 ``docs/developer/ATTRIBUTED_EXPORT.md`` §4.
 
 **Nothing here is invented.** Every unit is the string ``sizeDist.m`` itself writes for the variable

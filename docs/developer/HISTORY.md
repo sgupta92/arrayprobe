@@ -8,9 +8,56 @@ change their numbers. Design reasoning lives under `docs/developer/`.
 **Does it change my numbers?** Each entry says so. Unless an entry says otherwise, no default
 run and no validated flight is affected.
 
-This is the first public release, 0.1.0.
+The current release is 0.1.1; the first public release was 0.1.0.
 
 ## [Unreleased]
+
+## [0.1.1] - 2026-12-02
+
+### Release summary — **0.1.1**
+
+0.1.1, a maintenance release. **Does it change my numbers?** No: no default run and no validated
+flight is affected.
+
+### Fixed
+
+- `arrayprobe check-counts` no longer refuses a v3.1.4 size-distribution file whose stamp predates
+  the interarrival-threshold key. It uses that probe's built-in default and says the value was
+  assumed.
+- The parallel diode tuning (`tune/diodes.py`) no longer waits without a bound for a stuck worker
+  process at shutdown. Results are unchanged.
+- A run naming an enhancement held back from this package is refused with a message saying to
+  remove it from the run configuration.
+
+### Changed
+
+- `--version` names the default engine and the SODA-2 version:
+  `arrayprobe 0.1.1 (engines: UIOOPS v3.5 default; SODA-2 v2.26.0)`.
+- Help text is in plain words: each option says what it does and what its default is, without
+  development history. `--help` expands UIOOPS once and notes that its repository is spelled UIOPS.
+- On an install without the v3.1.4 engine, no help text or message names it or its values,
+  including a mistyped `--engine` and the `--profile`, `--tas-file` and `--preset` help. No
+  default changes.
+- `--tas-grid` help states the default: `regular` for a run with no archived product and an
+  airspeed source, `probe` otherwise.
+
+### Added
+
+- A new upstream finding: the perpendicular hollow scan's verdict is discarded while its hole
+  geometry is used. The finding count is now 124.
+
+### Documentation
+
+- The six enhancements that need the v3.1.4 engine are marked as held back from this package on
+  every page that mentions them, and the example configuration no longer turns one on.
+- Known gaps, HVPS: the job logs name the inter-arrival call, and the archive's threshold
+  configuration is inferred by comparison, not recorded.
+- The licence notice keeps the Apache-2.0 pointer in its own section.
+- Dead links into local folders and to an unshipped status file are removed.
+- The demo preset names `arrayprobe make-demo-flight`.
+- Internal attributions are removed from source comments.
+- The README's statement on combining `--enhancements` with `--chunks` is corrected to what the
+  driver does.
 
 ## [0.1.0] - 2026-11-02
 

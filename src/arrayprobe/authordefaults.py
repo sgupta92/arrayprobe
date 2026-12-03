@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
-"""The author-editable defaults file -- minimal form.
+"""``authordefaults``: an optional file of your own cited reject thresholds over a base profile.
+
+The author-editable defaults file, minimal form: a TOML file read only when
+``[fidelity].authordefaults`` names it, in place of ``[fidelity].profile``.
 
 Scope (project decision, 2026-09-28): *"Minimal
 version: base profile plus the six reject thresholds, name carrying a content hash, stamp

@@ -57,7 +57,7 @@ are smaller than 500 um (Korolev et al. 2013b,c)") already ships as
 :func:`arrayprobe_enhancements.poisson_restore.large_particle_reacceptance_floor`, with the
 floor a required argument; this module does not duplicate it.
 
-**Opt-in, per the author's rule for all opt-ins (2026-09-14):** *"add a
+**Opt-in, per the rule for all opt-ins (2026-09-14):** *"add a
 parameter, default off with option to turn on"*. :class:`InterArrivalPolicy` defaults to
 ``enabled=False``, which is UIOOPS: ``min_measured`` and ``neighbours=1``. Setting a rule or a
 neighbour count **without** ``enabled=True`` raises rather than being silently ignored.
