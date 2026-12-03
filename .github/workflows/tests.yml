@@ -30,8 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -46,8 +46,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Build the sdist and wheel of all three distributions
@@ -57,7 +57,7 @@ jobs:
           python -m build --outdir dist/uiops enhancements_uiops
           python -m build --outdir dist/soda2 enhancements_soda2
           twine check dist/*/*
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist
@@ -76,8 +76,10 @@ jobs:
       PYTHONUTF8: "1"
       PY: python
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # tags: test_changelog checks every released heading against one
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -266,11 +268,11 @@ jobs:
       PYTHONUTF8: "1"
     steps:
       # No checkout: the environment must not be able to see the repository.
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: dist
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
 
@@ -287,17 +289,20 @@ jobs:
         run: |
           python - <<'PY'
           import glob, re, tomllib
+          norm = lambda n: re.sub(r"[-_.]+", "-", n).lower()
+          projects = [tomllib.load(open(f, "rb"))["project"]
+                      for f in glob.glob("work/*/pyproject.toml")]
+          ours = {norm(p["name"]) for p in projects}  # installed from dist/, never pinned
           pins = {}
-          for f in glob.glob("work/*/pyproject.toml"):
-              p = tomllib.load(open(f, "rb"))["project"]
+          for p in projects:
               reqs = list(p.get("dependencies", []))
               for extra, items in p.get("optional-dependencies", {}).items():
                   if extra not in ("dev", "pinned"):
                       reqs += items
               for r in reqs:
                   m = re.match(r"^([A-Za-z0-9_.\-]+)\s*>=\s*([^,;\s]+)", r)
-                  if m:
-                      pins[m.group(1).lower()] = m.group(2)
+                  if m and norm(m.group(1)) not in ours:
+                      pins[norm(m.group(1))] = m.group(2)
           lines = sorted(f"{k}=={v}" for k, v in pins.items())
           open("lowest.txt", "w").write("\n".join(lines) + "\n")
           print("\n".join(lines))

@@ -8,7 +8,7 @@
 | **Validated** | the v3.5 and SODA-2 engines against the original source running under Octave or GDL ([what that covers](04-validation.md)) |
 | **Fast, identically** | opt-in parallelism on both engines, proven byte-identical to the serial path by test; default serial, no accuracy traded. Measured on CIP: v3.5 stage 3 **2.5–2.6×** (`--chunks 8`; 2.62× and a 2.48× repeat, a contended 5.57× discarded), the SODA-2 buffer loop **3.70×** (`--jobs 12`) — and a refusal where identity cannot be proven |
 | **Requires** | Python. No MATLAB, no toolboxes, no compiled binaries, no reference data |
-| **Tests** | 5,255 test methods counted from source in the shipped modules; unittest collects 4,728 tests on the built release, 656 of which skip, each with its reason |
+| **Tests** | 5,252 test methods counted from source in the shipped modules; unittest collects 4,728 tests on the built release, 656 of which skip, each with its reason |
 | **Licence** | BSD-3-Clause |
 
 ### The evidence ladder
@@ -133,7 +133,7 @@ The one open-source Python library in this space, [`oap`](https://oap.readthedoc
 not a raw→PSD chain: it decompresses and analyses individual images, for DMT greyscale probes
 only, with no rejection, habit classification, sample area or size-distribution binning.
 
-> **Beta (0.1.1).** A run collects 4,728 tests on the built release (5255 test methods in source). An independent port; it is not a UIOOPS or SODA-2 release.
+> **Beta (0.1.1).** A run collects 4,728 tests on the built release (5252 test methods in source). An independent port; it is not a UIOOPS or SODA-2 release.
 
 ## Where it stands
 
