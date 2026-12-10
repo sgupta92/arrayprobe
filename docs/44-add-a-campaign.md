@@ -1,5 +1,5 @@
 # Add a campaign: from raw files to a checked product
-> Seven steps that take a new campaign's raw probe files through arrayprobe and say how to check the result.
+> Seven steps and a worked example that take a new campaign's raw probe files through arrayprobe and say how to check the result.
 
 This page assumes you have raw files from an optical array probe and have never run the package. It
 describes the steps in the order you take them. Each command below is in the
@@ -45,7 +45,10 @@ tas_file = "aircraft.cdf"          # step 4
 borrowed = true
 ```
 
-The file can only select among settings the package already has; it cannot set a threshold. Every key
+`stages = "234c"` names the stages to run: 2 decodes the raw file, 3 builds the per-particle file,
+4 builds the size distribution, `c` combines the flight's files into the final product. The file can
+only select among settings the package already has; of the thresholds it may set only a `regime`
+and a few named fields in `[thresholds]` (see [Tune thresholds](43-tune-thresholds.md)). Every key
 is explained in [Configuration](06-configuration.md), and the `run.toml` that
 `arrayprobe make-demo-flight --with-config` writes is a working copy of this file.
 
@@ -83,9 +86,11 @@ The v3.5 engine refuses to run without one. It is a netCDF file with two 1-D var
 decode writes, or from a stated constant:
 
 ```bash
-arrayprobe make-tas-file aircraft.cdf --from-tas-csv decoded/<stem>.tas.csv
+arrayprobe make-tas-file aircraft.cdf --from-tas-csv output/<stem>.tas.csv
 arrayprobe make-tas-file aircraft.cdf --constant-tas 130 --start-hhmmss 60600 --seconds 3600
 ```
+
+`output/` here is the `out` folder of your run file, where the decode stage writes `<stem>.tas.csv`.
 
 A constant is written as a constant and says so, so it cannot pass for a measurement. `make-tas-file`
 also reads a merged aircraft file (`--from-merge`, `--from-aircraft`); `tas-from-nasa-ames` turns a
@@ -99,6 +104,8 @@ The first command is a preflight that decodes nothing; the second is the run.
 arrayprobe run run.toml /path/to/raw/*.2DS --dry-run
 arrayprobe run run.toml /path/to/raw/*.2DS
 ```
+
+The run prints its settings and waits for you to confirm them; add `--yes` to accept without being asked.
 
 Every product has a `<name>.call` sidecar beside it. It records the engine, the profile, the reject
 thresholds, the airspeed file, the enhancements that were on and a plausibility line for the size

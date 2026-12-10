@@ -910,6 +910,17 @@ Lazy access to the v3.1.4 validation engine, which the public distribution omits
 
 *(re-exported from elsewhere; not defined in this module)*
 
+### `lazy_import`
+
+```python
+def lazy_import(name: str) -> _Lazy
+```
+
+A stand-in for an always-installed module ``name`` that imports it on first use.
+
+For start-up time only (``arrayprobe --help`` loads neither numpy nor netCDF4): the module,
+and so every value it computes, is the one a plain ``import`` gives.
+
 ### `lazy_module`
 
 ```python

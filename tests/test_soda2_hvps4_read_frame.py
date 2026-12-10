@@ -43,6 +43,11 @@ def _run(case: dict):
 
 
 @repo_only
+@unittest.skipUnless(
+    SHIM.exists(),
+    "the GDL-oracle shim is a modified upstream file, kept out of the release (.gitignore); "
+    "this guard runs where the oracle harness is installed",
+)
 class TheOracleShimDiffersOnlyAtLines39And40(unittest.TestCase):
     def test_shim_equals_vendored_except_lines_39_40(self) -> None:
         shim = SHIM.read_text(encoding="utf-8").splitlines()

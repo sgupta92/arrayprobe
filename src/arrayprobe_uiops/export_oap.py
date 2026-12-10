@@ -152,6 +152,12 @@ def particles_from_canvas(canvas: np.ndarray) -> list[tuple[np.ndarray, int]]:
     Columns after the last header column (the zero fill of the canvas) are
     ignored. An image column that is itself all-alternating would be read as a
     boundary; the header column that must follow is not checked further.
+
+    A boundary with no image columns before it (a particle with no image in
+    this channel) is skipped, not emitted: written out it would be a sync slice
+    with no image slices, which process2d sizes as an empty particle and counts
+    as a reject, and which translate2ds never writes (an empty image buffer
+    writes nothing, ``UCAR_Writer.h``).
     """
     arr = np.asarray(canvas)
     if arr.ndim != 2 or arr.shape[0] != 8:
@@ -164,9 +170,9 @@ def particles_from_canvas(canvas: np.ndarray) -> list[tuple[np.ndarray, int]]:
         if (arr[:, col] == BOUNDARY_WORD).all():
             header = arr[:, col + 1]
             timing = (int(header[6]) << 16) | int(header[7])
-            image = (np.vstack([_unpack_words(arr[:, c]) for c in range(start, col)])
-                     if col > start else np.zeros((0, N_DIODES), dtype=np.uint8))
-            out.append((image, timing))
+            if col > start:
+                image = np.vstack([_unpack_words(arr[:, c]) for c in range(start, col)])
+                out.append((image, timing))
             col += 2
             start = col
         else:
@@ -238,7 +244,8 @@ _OTHER_SPEC_PROBES = ("HVPS", "3VCPI", "CPI", "CIP", "PIP", "2DC", "2DP")
 _CHANNEL_IDS = {"Horizontal": b"SH", "Vertical": b"SV"}
 
 
-def particles_from_decode(path: str | Path) -> tuple[bytes, list[ExportParticle]]:
+def particles_from_decode(path: str | Path, *,
+                          skip_unshaded: bool = False) -> tuple[bytes, list[ExportParticle]]:
     """Read a v3.5 S2 decode (``<flight>.H.nc`` / ``.V.nc``) into export particles.
 
     Returns the channel's probe id (``SH`` / ``SV``, from the file's
@@ -246,6 +253,16 @@ def particles_from_decode(path: str | Path) -> tuple[bytes, list[ExportParticle]
     stamped with its record's time, millisecond and TAS (rounded to a uint16
     word; a missing or negative TAS is written as 0). Raises ``ValueError`` on a
     file that is not a v3.5 SPEC decode, or that names another probe.
+
+    ``skip_unshaded`` (default off, so the default output is unchanged) drops
+    every particle with no shaded pixel. The decode holds such particles
+    faithfully: ``read_binary_SPEC.m:297-355`` decodes no image from a header
+    whose NH carries only the two timing words, and the H and V images share
+    one column counter, so the particle is the zero columns a V particle left in
+    the H canvas, then its boundary and header. translate2ds writes no particle
+    without image words, so the option gives parity with it when the export
+    feeds process2d, which would otherwise size each such particle as empty and
+    count it as a reject.
     """
     import netCDF4
 
@@ -278,6 +295,8 @@ def particles_from_decode(path: str | Path) -> tuple[bytes, list[ExportParticle]
                          minute=int(fields["minute"][t]), second=int(fields["second"][t]),
                          msec=int(fields["millisec"][t]), tas=tas_word)
         for shaded, timing in particles_from_canvas(data[t].T):
+            if skip_unshaded and not shaded.any():
+                continue
             out.append(ExportParticle(shaded, timing, stamp))
     return _CHANNEL_IDS[orient], out
 
@@ -303,6 +322,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--platform", default="")
     ap.add_argument("--flight-number", default="")
     ap.add_argument("--serial", default="")
+    ap.add_argument("--skip-unshaded", action="store_true",
+                    help="drop particles with no shaded pixel (timing-only headers), as "
+                         "translate2ds does; off by default")
     args = ap.parse_args(argv)
     if args.probe.upper() not in ("2DS", "2D-S"):
         ap.error(f"--probe {args.probe}: export-oap writes 2D-S decodes only")
@@ -310,7 +332,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if out.exists():
         ap.error(f"{out} exists; refusing to overwrite")
     try:
-        probe_id, parts = particles_from_decode(args.decode)
+        probe_id, parts = particles_from_decode(args.decode, skip_unshaded=args.skip_unshaded)
     except ValueError as exc:
         ap.error(str(exc))
     report = write_oap_2ds(parts, out, probe_id=probe_id, project=args.project,

@@ -49,8 +49,16 @@ EXTRA_PACKAGES = {"extra": "matplotlib", "zarr": "xarray", "parquet": "pyarrow",
 #:   optional = "" | " (" ("the enhancements package" | PIP) " adds an optional section)"
 #:   PIP      = `pip install "arrayprobe[<extras>]"`
 #: Each label below must be used by some notebook, so the grammar holds no stale branch.
-NEEDS_REQUIRED = frozenset({"core", "enhancements", "pip", "enhancements+pip"})
-NEEDS_OPTIONAL = frozenset({"none", "enhancements", "pip"})
+#: "enhancements" alone left the set on 2026-12-07: every notebook that needed only the
+#: enhancements package also imports matplotlib and xarray
+#: (test_notebook_needs_line_matches_imports), so each now reads
+#: "the enhancements package and PIP (...)". The parser still accepts the form.
+#: "core" alone left the set on 2026-12-09: its last listed user (the profile notebook) was
+#: merged into 2_processing/07_reproducible_runs, which needs PIP. The parser still accepts it.
+NEEDS_REQUIRED = frozenset({"pip", "enhancements+pip"})
+#: The optional "(... adds an optional section)" forms left the in-use set the same day: their
+#: listed users were merged into notebooks that state the package as required. Still parsed.
+NEEDS_OPTIONAL = frozenset({"none"})
 _PIP = r'`pip install "arrayprobe\[([a-z]+(?:,[a-z]+)*)\]"`'
 _PIP_WITH_PACKAGES = re.compile(_PIP + r" \(([^()]+)\)")
 _NEEDS_OPTIONAL = re.compile(r" \(([^()]+?) adds (?:an optional section|optional sections)\)$")

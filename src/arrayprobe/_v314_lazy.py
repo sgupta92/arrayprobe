@@ -15,7 +15,7 @@ import importlib
 # ``mock.patch("arrayprobe._v314_lazy.engine_present")`` keeps reaching this package's callers.
 from arrayprobe_uiops.engine_absence import ABSENT_MESSAGE, V314EngineAbsent, engine_present
 
-__all__ = ["ABSENT_MESSAGE", "V314EngineAbsent", "engine_present", "lazy_module"]
+__all__ = ["ABSENT_MESSAGE", "V314EngineAbsent", "engine_present", "lazy_import", "lazy_module"]
 
 
 class _Lazy:
@@ -40,6 +40,14 @@ class _Lazy:
 
     def __delattr__(self, attr: str) -> None:
         delattr(self._load(), attr)
+
+
+def lazy_import(name: str) -> _Lazy:
+    """A stand-in for an always-installed module ``name`` that imports it on first use.
+
+    For start-up time only (``arrayprobe --help`` loads neither numpy nor netCDF4): the module,
+    and so every value it computes, is the one a plain ``import`` gives."""
+    return _Lazy(name, f"{name} could not be imported")
 
 
 def lazy_module(name: str, message: str = ABSENT_MESSAGE) -> _Lazy:

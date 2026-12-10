@@ -1686,7 +1686,7 @@ def confirmation_lines(args, resolved: ResolvedThresholds | None) -> list[str]:
                        "all; add an")
             out.append("                         explicit (even empty) section so the file says "
                        "so on its face.")
-    out.append("  read more:")
+    out.append("  read more (paths in the source repository):")
     for what, where in CONFIRM_REFERENCES:
         out.append(f"    - {what}")
         out.append(f"      {where}")
@@ -2862,7 +2862,7 @@ def _diodes_for(raw_stem: str, diode_corrected: bool):
 
 def preflight(raws, out_dir: Path, iat_file: str | None = IAT_FILE,
               diode_corrected: bool = False,
-              accept_unstamped: bool = False) -> bool:
+              accept_unstamped: bool = False, combine: bool = False) -> bool:
     """Check what the run needs before committing hours to it.
 
     Reports rather than guesses: which files are present, what is already done,
@@ -2992,6 +2992,9 @@ def preflight(raws, out_dir: Path, iat_file: str | None = IAT_FILE,
     need_gb = total_mb * 12.0 / 1000
     free_gb = shutil.disk_usage(out_dir).free / 1e9
     log(f"  {todo} file(s) to process, {total_mb:.0f} MB")
+    if todo == 0 and ok:
+        log("  nothing to do: every file already has current products in this output folder; "
+            "name a new output folder to process it again")
     log(f"  estimate {'~' if s3_known else '>='}{hours:.1f} h"
         f"   <={need_gb:.1f} GB needed (worst case)   {free_gb:.1f} GB free")
     if not s3_known:
@@ -3033,7 +3036,7 @@ def preflight(raws, out_dir: Path, iat_file: str | None = IAT_FILE,
         for line in pf.report(problems, n_checked).splitlines():
             log(f"  {line}")
         ok = False
-    log("  OK" if ok else "  NOT OK")
+    log("  OK" if (ok := _combine_names_ok(raws, combine) and ok) else "  NOT OK")
     return ok
 
 
@@ -7825,7 +7828,8 @@ def main(argv=None) -> int:
 
     ok = preflight(args.raw, args.out, args.iat_file,
                    diode_corrected=args.diode_corrected,
-                   accept_unstamped=args.accept_unstamped)
+                   accept_unstamped=args.accept_unstamped,
+                   combine="c" in str(getattr(args, "stages", "")))
     # The confirm-before-run panel is what --dry-run was always for: show the operator the
     # whole run without
     # performing it. Printed here (never asked) so the two paths cannot drift apart -- a dry run
@@ -8128,6 +8132,32 @@ def resolve_run_probe_case(name: str):
     same helper ``tune settings`` uses (``probe_cases.resolve_shipped_probe_case``), which the
     catalogued ``sizedist`` re-exports as it does the other probe-case names."""
     return _v35().module("sizedist").resolve_shipped_probe_case(name)
+
+
+def combine_stem_problems(raws) -> list[str]:
+    """Preflight lines for raw files the combine stage cannot read a date from, else [].
+
+    The combine stage takes the flight date and start time from characters 5-16 of the first
+    raw file's name (``base<YYMMDDHHMMSS>``, :func:`flight_group` and :func:`_combine_call`); a file
+    renamed to anything else used to decode, process and size, then fail at combine with an
+    ``int()`` traceback (0.2.0 cold-reader review, 2026-12-08). Refusing before the decode changes
+    no run that worked: every such name failed at combine.
+    """
+    out = []
+    for raw in raws:
+        if not re.fullmatch(r"\d{12}", Path(raw).stem[4:16]):
+            out.append(f"  NAME     {Path(raw).name}: the combine stage reads the flight date "
+                       "and start time from the file name, which must start with four "
+                       "characters and then YYMMDDHHMMSS, as the probe writes it (e.g. "
+                       "base160906064017.2DS); rename the file, or leave out stage c")
+    return out
+
+def _combine_names_ok(raws, combine: bool) -> bool:
+    """Log :func:`combine_stem_problems` when stage c will run; False if any."""
+    problems = combine_stem_problems(raws) if combine else []
+    for line in problems:
+        log(line)
+    return not problems
 
 
 if __name__ == "__main__":

@@ -101,29 +101,42 @@ explicit-argument rule above, it is the rule's file-shaped form.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import logging
 import os
 import re
 import sys
+import textwrap
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-
-from . import __version__, provenance
-from . import combine as combine_module
-from . import compare as compare_module
-from . import render as render_module
-from . import timing_closure as timing_closure_module
-from . import triage_server as triage_module
-from . import validate_by_condition as by_condition_module
+from . import __version__
 from ._v314_lazy import ABSENT_MESSAGE as _V314_ABSENT_MESSAGE
 from ._v314_lazy import engine_present as _v314_engine_present
+from ._v314_lazy import lazy_import as _lazy_import
 from ._v314_lazy import lazy_module as _lazy_module
 from .matlab_compat import MatlabIndexError
 from .profiles import profile as lookup_profile
-from .readers import dmt, pms, sea
 from .readers.tasinfo import load_tas_info
+
+# Imported on first use, so `arrayprobe --help` and a bare `arrayprobe` start without numpy or
+# netCDF4 (item 9, 0.2.0). Each name is the real module once touched; tests that patch these
+# names patch the real module (see _v314_lazy._Lazy).
+np = _lazy_import("numpy")
+provenance = _lazy_import("arrayprobe.provenance")
+combine_module = _lazy_import("arrayprobe.combine")
+compare_module = _lazy_import("arrayprobe.compare")
+render_module = _lazy_import("arrayprobe.render")
+timing_closure_module = _lazy_import("arrayprobe.timing_closure")
+triage_module = _lazy_import("arrayprobe.triage_server")
+by_condition_module = _lazy_import("arrayprobe.validate_by_condition")
+#: triage_server.REVIEWER_ENV, read while the parser is built, without importing the server.
+#: tests/test_cli_starts_light.py holds the two equal.
+_REVIEWER_ENV = "ARRAYPROBE_REVIEWER"
+dmt = _lazy_import("arrayprobe.readers.dmt")
+pms = _lazy_import("arrayprobe.readers.pms")
+sea = _lazy_import("arrayprobe.readers.sea")
 
 # v3.1.4 engine modules are absent from the public distribution: load on first use.
 imgproc_module = _lazy_module("arrayprobe.imgproc")
@@ -845,15 +858,18 @@ def _add_compare(sub: argparse._SubParsersAction) -> None:
         "compare",
         help="join two output files on particle identity, then diff by "
              "tolerance class",
-        description="Read the join block first, always. A value difference "
-                    "reported against a bad join is an artefact of the "
-                    "alignment, not a finding, and the two are "
-                    "indistinguishable once you are looking at a column of "
-                    "numbers. Exit status is 0 when the comparison is "
+        description="Compares two output files (ours vs a reference) particle by "
+                    "particle: it prints a join block (how many particles matched "
+                    "between the files), then the differences by tolerance class. "
+                    "Read the join block first: a value difference reported against "
+                    "a bad join is an artefact of the alignment, not a finding. "
+                    "Example: arrayprobe compare ours.nc ref.nc. "
+                    "Exit status is 0 when the comparison is "
                     "ACCEPTED (>=--min-join join, no failure in an asserting "
                     "tolerance class, no unclassified variable, no duplicate "
-                    "join keys) and 1 otherwise, so it can gate a run without "
-                    "anyone reading the output; 2 is a usage or file error.",
+                    "join keys), 1 when not, 2 for a usage or file error, so it "
+                    "can gate a run; --classes explains the tolerance classes "
+                    "(the files are not needed for it).",
     )
     p.add_argument("left", nargs="?", help="the file under test (usually ours)")
     p.add_argument("right", nargs="?", help="the reference file")
@@ -866,7 +882,8 @@ def _add_compare(sub: argparse._SubParsersAction) -> None:
                    help="print the tolerance classes and what each one means, "
                         "then exit")
     p.add_argument("--min-join", type=float, default=0.999,
-                   help="join fraction required for acceptance (default 0.999)")
+                   help="smallest fraction of particles that must match between the files "
+                        "for acceptance (default 0.999)")
     p.set_defaults(func=_compare)
 
 
@@ -886,7 +903,27 @@ def _gallery(args) -> int:
 
     # The decode is named from the proc file's own stamp (engine and reader together),
     # never from which file exists; no stamp reads as v3.1.4, as the triage server does.
-    proc_path = os.path.join(args.decoded_dir, f"proc.{args.flight}.nc")
+    # Either the proc file itself (one name), or the older --decoded-dir + --flight pair.
+    if args.proc is not None:
+        if args.decoded_dir is not None or args.flight is not None:
+            print("give either a proc file or --decoded-dir with --flight, not both",
+                  file=sys.stderr)
+            return 2
+        name = os.path.basename(args.proc)
+        if not (name.startswith("proc.") and name.endswith(".nc")):
+            print(f"{args.proc} is not a proc.<flight>.<channel>.nc file", file=sys.stderr)
+            return 2
+        args.decoded_dir = os.path.dirname(os.path.abspath(args.proc))
+        args.flight = name[len("proc."):-len(".nc")]
+        if args.flight.endswith(".diodecorrected"):
+            args.flight = args.flight[:-len(".diodecorrected")]
+        proc_path = args.proc
+    elif args.decoded_dir is None or args.flight is None:
+        print("give the proc file (arrayprobe gallery <dir>/proc.<flight>.nc --out DIR), "
+              "or both --decoded-dir and --flight", file=sys.stderr)
+        return 2
+    else:
+        proc_path = os.path.join(args.decoded_dir, f"proc.{args.flight}.nc")
     if not os.path.exists(proc_path):
         print(f"missing input: {proc_path}; --decoded-dir {args.decoded_dir} must hold the "
               f"decoded proc.{args.flight}.nc (pass the folder the decode wrote)",
@@ -951,8 +988,10 @@ def _add_inventory(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser(
         "inventory",
         help="list raw files with size, SHA-256 and empty/truncated flags (JSON + CSV)",
-        description="Reads raw bytes only; writes <out>.json and <out>.csv, one row per "
-                    "file. Computes no product and changes nothing.",
+        description="Lists raw files with size, SHA-256 and empty/truncated flags, one "
+                    "row per file; writes <out>.json and <out>.csv. Reads raw bytes "
+                    "only: computes no product and changes nothing. "
+                    "Example: arrayprobe inventory rawdir --out inv",
     )
     p.add_argument("dir", help="directory of raw files (or one file)")
     p.add_argument("--out", required=True,
@@ -1029,14 +1068,20 @@ def _add_gallery(sub: argparse._SubParsersAction) -> None:
                     "proc file and writes images; it computes nothing and "
                     "changes nothing.",
     )
-    p.add_argument("--decoded-dir", required=True,
-                   help="directory holding proc.<flight>.nc and its decoded image "
-                        "file: <flight>.nc from the v3.5 engine (the default, e.g. "
+    p.add_argument("proc", nargs="?", default=None,
+                   help="the proc file, e.g. out/proc.base160101000000.H.nc; the "
+                        "decoded image file beside it is found from its stamp, so "
+                        "no second name is needed (replaces --decoded-dir and "
+                        "--flight)")
+    p.add_argument("--decoded-dir", default=None,
+                   help="older form, with --flight: directory holding proc.<flight>.nc "
+                        "and its decoded image file: <flight>.nc from the v3.5 engine "
+                        "(the default, e.g. "
                         "base160101000000.H.nc)"
                         + (", <flight>.cdf from v3.1.4" if _v314_engine_present() else ""))
-    p.add_argument("--flight", required=True,
-                   help="flight stem including the channel, e.g. "
-                        "base170817073523.H")
+    p.add_argument("--flight", default=None,
+                   help="older form, with --decoded-dir: flight stem including the "
+                        "channel, e.g. base170817073523.H")
     p.add_argument("--out", required=True,
                    help="output root; a <flight>/ subdirectory is created "
                         "under it")
@@ -1213,9 +1258,9 @@ def _add_triage(sub: argparse._SubParsersAction) -> None:
     # starts and refuses every save with HTTP 400 instead. Not defaulted from
     # the OS username either -- that would attribute a label to someone who
     # never said it was theirs, which is worse than recording nothing.
-    p.add_argument("--reviewer", default=os.environ.get(triage_module.REVIEWER_ENV),
+    p.add_argument("--reviewer", default=os.environ.get(_REVIEWER_ENV),
                    help="who is labelling; REQUIRED to save labels and recorded "
-                        f"with every verdict (or set {triage_module.REVIEWER_ENV}). "
+                        f"with every verdict (or set {_REVIEWER_ENV}). "
                         "With neither, the server starts but refuses every save "
                         "(HTTP 400) -- the id is never guessed")
     p.add_argument("--met-dir", default=None,
@@ -1301,7 +1346,9 @@ def _add_provenance(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser(
         "provenance",
         help="what wrote these products, read from their .call sidecars",
-        description="Per file: the engine, profile and stage its stamp records, the stamp's "
+        description="Shows, for each output file, how it was made (engine, profile, stage), "
+                    "read from its .call sidecar. Example: arrayprobe provenance output/. "
+                    "Also printed: the stamp's "
                     "format, its link count, and its state -- stamped, unstamped, orphan-stamp "
                     "(a sidecar whose product is gone), in-flight, legacy-json or unparseable. "
                     "A directory expands to every .nc/.cdf in it plus every orphan sidecar. "
@@ -1313,8 +1360,8 @@ def _add_provenance(sub: argparse._SubParsersAction) -> None:
     )
     p.add_argument("paths", nargs="+", type=Path, help="products or directories")
     p.add_argument("--require", action="store_true",
-                   help="exit 1 unless every path is 'stamped' -- the form a script wants, and "
-                        "the form that makes 'all clear' mean something")
+                   help="exit 1 unless every path is 'stamped', i.e. has a valid stamp "
+                        "(for scripts)")
     p.set_defaults(func=_run_provenance)
 
 
@@ -1428,7 +1475,7 @@ def _add_make_demo_flight(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser(
         "make-demo-flight",
         help="write a synthetic raw .2DS file (no campaign data required)",
-        description="Builds a raw SPEC-shaped .2DS recording from nothing -- "
+        description="Writes a synthetic raw 2D-S (.2DS) file from nothing -- "
                     "the quickstart input, so the pipeline can be exercised "
                     "without any archived data or Octave. It also writes "
                     "<stem>.aircraft.cdf beside it, an aircraft airspeed "
@@ -1440,11 +1487,13 @@ def _add_make_demo_flight(sub: argparse._SubParsersAction) -> None:
                     "rest on. Name the output "
                     "base<YYMMDDhhmmss>.2DS if you intend to reach the combine "
                     "stage, which reads the flight date from the stem. "
-                    "WITHOUT --dense the flight is deliberately sparse: its one "
-                    "particle per second has an arbitrary inter-arrival time, so "
-                    "sizeDist rejects every particle as sub-6 us and the combined "
-                    "product is all fill value. Pass --dense for a run that yields "
-                    "a real size distribution.",
+                    "Pass --dense for a populated size distribution. Without it the "
+                    "flight is deliberately sparse (one particle per second with an "
+                    "arbitrary inter-arrival time), so the size-distribution stage "
+                    "rejects every particle as under 6 us and the combined product "
+                    "is all fill value. "
+                    "Example: arrayprobe make-demo-flight demo/base160101000000.2DS "
+                    "--dense --with-config",
     )
     p.add_argument("path", help="output path, e.g. base160101000000.2DS")
     p.add_argument("--seconds", type=int, default=5,
@@ -1462,14 +1511,115 @@ def _add_make_demo_flight(sub: argparse._SubParsersAction) -> None:
                         "out populated. This is the demo to run first.")
     p.add_argument("--distinct-counters", action="store_true",
                    help="give each image packet its own particle counter (default: "
-                        "the constant 7), so SODA-2's spec_index keeps every "
-                        "particle; changes the written bytes")
+                        "every packet repeats the value 7), which the SODA-2 engine "
+                        "needs to keep every particle; changes the written bytes")
     p.add_argument("--with-config", action="store_true",
-                   help="also create the output folder if needed and write a "
-                        "ready-to-run run.toml beside the flight, so `arrayprobe run "
-                        "<folder>/run.toml <flight> --yes` works from a plain "
-                        "pip install, without the repository's examples/ folder")
+                   help="also write a ready-to-run run.toml beside the flight (creating the "
+                        "folder if needed), so `arrayprobe run <folder>/run.toml "
+                        "<flight> --yes` works from a plain pip install")
     p.set_defaults(func=_make_demo_flight)
+
+
+#: The demo flight's file name: ``base<YYMMDDhhmmss>`` so the combine stage can read a
+#: flight date from it (``make-demo-flight``'s own note on the stem).
+_DEMO_STEM = "base160101000000"
+
+#: What a bare ``arrayprobe`` prints (0.2.0, item 3): the first command to try, not
+#: argparse's error and a list of every subcommand.
+START_HERE = """\
+arrayprobe {version}: processing for optical array probe (OAP) particle images
+(2D-S, HVPS, CIP and others), from the raw probe file to particle size distributions.
+
+Start here -- make a synthetic flight and process it, no data needed:
+    arrayprobe demo
+
+Every command:   arrayprobe --help
+Documentation:   https://sgupta92.github.io/arrayprobe/
+"""
+
+
+def _demo(args) -> int:
+    """``arrayprobe demo`` -- the first run in one command (0.2.0, item 3).
+
+    Writes the dense synthetic flight with its ``run.toml`` (``make-demo-flight
+    --dense --with-config``) and runs it (``run <folder>/run.toml <flight> --yes``),
+    through those commands' own code, so no processing differs from typing the two
+    commands; then says what each output file holds. Refuses a folder that already
+    holds files rather than mixing a new run into an old one.
+    """
+    from arrayprobe.tools import make_demo_flight
+
+    folder = Path(args.folder)
+    if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
+        print(f"arrayprobe demo: {folder} already exists and is not an empty folder; "
+              f"nothing was written. Name a new folder: arrayprobe demo <folder>",
+              file=sys.stderr)
+        return 2
+    raw = folder / f"{_DEMO_STEM}.2DS"
+    print(f"arrayprobe demo: step 1 of 2, writing a synthetic 2D-S flight into {folder}/")
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        rc = make_demo_flight.main([str(raw), "--dense", "--with-config",
+                                    "--seconds", str(args.seconds)])
+    if rc != 0:
+        print(said.getvalue(), end="")
+        return rc
+    print("\narrayprobe demo: step 2 of 2, processing it (UIOOPS v3.5, the default engine)")
+    rc = main(["run", str(folder / "run.toml"), str(raw), "--yes"])
+    if rc != 0:
+        return rc
+    where = folder.as_posix()
+    listed = demo_outputs()
+    outputs = "\n".join(f"  {name:<37} {what}" for name, what in listed)
+    print(f"""
+arrayprobe demo: done. What came out, in {folder.resolve().as_posix()}/:
+{outputs}
+
+The flight is synthetic: it shows the chain runs, not a measurement.
+Next:
+  look at the particles:   arrayprobe view strip {where}/{listed[3][0]} \\
+                               {where}/{listed[2][0]} --out {where}/strip.png
+  process your own data:   `arrayprobe config init` writes a starting run.toml; edit [run] for
+                           your probe and aircraft, then arrayprobe run <run.toml> <raw file>
+  documentation:           https://sgupta92.github.io/arrayprobe/""")
+    return 0
+
+
+def demo_outputs() -> tuple[tuple[str, str], ...]:
+    """The files ``arrayprobe demo`` lists, with one line each on what they hold, named
+    through ``decode_naming`` (engine 3.5, channel H); a test checks every named file
+    exists after a demo run. A function, so the names are built only when asked for."""
+    from arrayprobe_uiops.decode_naming import combined_name, decode_name
+
+    decoded = decode_name(_DEMO_STEM, "H", "3.5")
+    return (
+        (combined_name(_DEMO_STEM, "H", "2DS", "3.5"),
+         "the result: particle size distributions, one per second"),
+        (f"sd.{decoded}", "size distributions before combining"),
+        (f"proc.{decoded}", "one row per particle: size, shape, accept/reject code"),
+        (decoded, "the decoded particle images"),
+        ("*.call", "beside each file: the exact settings that wrote it"),
+    )
+
+
+def _add_demo(sub: argparse._SubParsersAction) -> None:
+    p = sub.add_parser(
+        "demo",
+        help="START HERE: make a synthetic flight and process it end to end "
+             "(no data needed)",
+        description="The first command to try. Writes a synthetic 2D-S flight and its "
+                    "run settings into FOLDER (make-demo-flight --dense --with-config), "
+                    "processes it on the default engine, UIOOPS v3.5 (run ... --yes), "
+                    "and lists what came out. The same two commands typed by hand give "
+                    "the same files. Synthetic, not validated science: it proves the "
+                    "chain runs.",
+    )
+    p.add_argument("folder", nargs="?", default="arrayprobe-demo",
+                   help="a new or empty folder for the flight and its outputs "
+                        "(default: arrayprobe-demo)")
+    p.add_argument("--seconds", type=int, default=5,
+                   help="synthetic seconds to write (default: 5, at least 2)")
+    p.set_defaults(func=_demo)
 
 
 def _make_tas_file(args) -> int:
@@ -1628,7 +1778,7 @@ def _run(args: argparse.Namespace) -> int:
         cfg = load_config(args.config)
     except FileNotFoundError:
         print(f"arrayprobe run: config file {args.config} does not exist; pass the path of a "
-              f"run configuration (a starting point: examples/start_here/run.toml)",
+              f"run configuration (`arrayprobe config init` writes a starting run.toml)",
               file=sys.stderr)
         return 2
     except ConfigError as exc:
@@ -1754,32 +1904,34 @@ _RUN_OVERRIDES = {
     "accept-preset-mismatch": "run a raw file whose extension names a different probe than "
                               "the preset (a renamed file); recorded as "
                               "accept_preset_mismatch=on in the .call stamps",
-    "accept-unstamped": "accept an input product with no .call stamp instead of refusing it",
+    "accept-unstamped": "accept an input file with no .call sidecar (the record of how it "
+                        "was made) instead of refusing it",
     "accept-flagged": "process a raw file the input inventory flags as empty instead of "
                       "refusing it; the decode .call records the inventory flags "
                       "(inventory_empty=1), not the override",
     "accept-implausible": "accept a size distribution the plausibility gate refuses; the "
                           "override is recorded in the .call stamps",
     "allow-mixed-config": "allow inputs stamped with differing configurations to be combined",
-    "libm-pow": "engine 3.1.4 only: compute S4's massBL power with libm's pow, as MATLAB "
-                "does; stamped libm_pow=on into the sd .call",
+    "libm-pow": "engine 3.1.4 only: compute the size-distribution stage's (S4) mass "
+                "power with the C library's pow, as MATLAB does; rarely needed; "
+                "stamped libm_pow=on into the sd .call",
 }
 
 #: run_flight options that take a value and that its messages tell the user to pass; forwarded
 #: only when given (default None), so run_flight's own default applies otherwise.
 #: flag -> (choices or None, help).
 _RUN_VALUE_OVERRIDES = {
-    "tas-grid": (("probe", "regular"), "the time vector the size-distribution stage gets under "
-                 "a TAS source; when not given, the flight runner picks 'probe' (the "
-                 "probe's own airspeed seconds), or 'regular' on a run with no archived "
-                 "product and an airspeed source; --protective off, or "
-                 "tas_grid_fix = false in the config, keeps 'probe'"),
+    "tas-grid": (("probe", "regular"), "the time base of the size distributions: "
+                 "'probe' = the probe's "
+                 "own airspeed seconds, 'regular' = one per second. When not given, "
+                 "the flight runner picks 'regular' on a run with no archived "
+                 "product and an airspeed source, else 'probe'; "
+                 "tas_grid_fix = false in the config keeps 'probe'"),
     "tas-ratio": (("off", "on"), "v3.5 only: write tasRatio from an aircraft airspeed source "
                   "(changes the product); off when not given"),
-    "iat-file": (None, "the inter-arrival threshold file the size-distribution stage uses to "
-                 "reject shattered particles (UIOOPS sizeDist.m's optional last input); when "
-                 "neither this nor a [shattering] section names one, engine 3.5 runs no "
-                 "inter-arrival rejection (iaThreshType 0)"),
+    "iat-file": (None, "file of inter-arrival thresholds the size-distribution stage uses to "
+                 "reject shattered particles; when neither this nor a [shattering] "
+                 "section names one, engine 3.5 runs no inter-arrival rejection"),
 }
 # Appended to a flag's help only where the v3.1.4 engine is installed; evaluated when the
 # parser is built, so docs/_build/clidoc.py's public patch reaches it.
@@ -1794,58 +1946,54 @@ def _add_run(sub: argparse._SubParsersAction) -> None:
         "run",
         help="the one line: run a whole flight from one configuration file "
              "(the [run] table in the file drives it)",
-        description="One line of code to run and one file to configure. "
-                    "Every choice -- engine, fidelity profile, campaign preset, "
-                    "output directory, which stages -- is named in the file "
-                    "(arrayprobe.config); nothing here is assumed. Without "
-                    "[run].out, output goes to an 'output' folder beside the "
-                    "config file. Runs the batch driver "
-                    "(arrayprobe.driver.run_flight) with every setting read from "
-                    "[run] -- no new pipeline logic.",
+        description="Runs a flight through the stages one TOML file selects. Every choice -- "
+                    "engine, fidelity profile, campaign preset, output directory, which "
+                    "stages -- is named in the [run] table of that file; nothing here is "
+                    "assumed. Without [run].out, products go to an 'output' folder "
+                    "beside the file. Example: arrayprobe run run.toml raw.2DS --yes",
     )
     p.add_argument("config", type=Path, help="a run configuration TOML (arrayprobe.config)")
     p.add_argument("raw", nargs="*", type=Path,
                    help="raw files; wins over [run].raw in the file")
-    p.add_argument("--dry-run", action="store_true", help="preflight only, decode nothing")
+    p.add_argument("--dry-run", action="store_true",
+                   help="check the config and input files, decode nothing, write nothing")
     p.add_argument("--yes", "-y", action="store_true",
-                   help="accept the configuration this prints without being asked. A "
-                        "config that declares [thresholds] needs no confirmation and ignores "
-                        "this; one that declares none is confirmed before the run starts, and "
-                        "where stdin is not a terminal (a detached run, CI) it refuses to start "
-                        "without this flag rather than blocking on a prompt nobody can answer.")
+                   help="skip the 'accept this configuration?' question. Needed where "
+                        "stdin is not a terminal (a detached run, CI), which refuses to start "
+                        "without it; "
+                        "a config that declares [thresholds] is never asked and ignores it.")
     p.add_argument("--jobs", type=int, default=1, metavar="N",
                    help="process N raw files at once, one worker process each (default 1). "
                         "Helps a flight recorded as many files; outputs are the same as a "
                         "one-at-a-time run.")
     p.add_argument("--enh-jobs", type=int, default=1, metavar="N",
-                   help="run the out-of-focus correction across N worker processes when "
-                        "--enhancements applies it (default 1). Separate from --jobs, which "
-                        "spreads raw files: the corrections run after every file is done. "
+                   help="worker processes for the --enhancements corrections (default 1). "
+                        "Separate from --jobs, which spreads raw files: the corrections "
+                        "run after every file is done. "
                         "The written files are the same for any N.")
     p.add_argument("--s2-jobs", type=int, default=1, metavar="N",
-                   help="decode one raw file across N worker processes (default 1). Helps a "
+                   help="split ONE large raw file over N processes (default 1). Helps a "
                         "flight recorded as one large file, where --jobs has nothing to "
                         "spread; the decoded file is byte-identical to a one-process decode. "
-                        "2D-S/HVPS (SPEC) files only: where the engine or format has no "
+                        "2D-S/HVPS files only: where the engine or format has no "
                         "parallel decoder the run refuses the flag rather than ignore it.")
     p.add_argument("--chunks", type=int, default=1, metavar="N",
-                   help="split each file's image processing (particle framing) into N "
-                        "record ranges run in parallel and merged (default 1); the merged "
+                   help="process each file's image records in N ranges run in parallel and "
+                        "merged (default 1); the merged "
                         "file is byte-identical to an unsplit run. Independent of --jobs, "
                         "which spreads files rather than one file's records.")
     p.add_argument("--jit", action="store_true",
-                   help="speed only, default off: the image-processing stage's hot kernels "
-                        "through numba "
-                        "(arrayprobe.jit_kernels); the proc file is byte-identical, "
+                   help="faster image processing through numba (needs numba installed; "
+                        "default off); the proc file is byte-identical, "
                         "which the test suite checks")
     # Parsed either way, so a stale script gets run_flight's refusal (which names the reason)
     # rather than argparse's unknown-flag error; listed in --help only with the engine present.
     p.add_argument("--port-validation", action="store_true",
-                   help=("forwarded to the batch driver: required when [run].engine is 3.1.4 "
-                         "and refused under any other engine. The v3.1.4 engine is "
-                         "the ORACLES-validation anchor only; this flag declares the run port "
-                         "validation and stamps port_validation=on into every .call it writes, "
-                         "marking the output not for quoting. Changes no computed byte. "
+                   help=("required when [run].engine is 3.1.4 and refused under any other engine. "
+                         "The v3.1.4 engine is the ORACLES-validation anchor only; this flag "
+                         "declares the run port validation and marks every output "
+                         "not for quoting (port_validation=on in its .call sidecar). "
+                         "Changes no computed byte. "
                          "Where the v3.1.4 engine is not installed, the run exits 2 saying so.")
                    if _v314_engine_present() else argparse.SUPPRESS)
     p.add_argument("--enhancements", action="store_true",
@@ -1897,7 +2045,10 @@ def _add_reprocess(sub: argparse._SubParsersAction) -> None:
         "reprocess",
         help="re-run the stage that wrote a proc/sd product, exactly as its .call stamp "
              "records, and report whether the result is identical",
-        description="Reads the product's .call sidecar, re-runs the one stage that wrote it "
+        description="Re-runs the stage that made a proc/sd file with the same settings and "
+                    "reports whether the result is identical. Example: arrayprobe "
+                    "reprocess proc.x.nc --preset NAME. "
+                    "It reads the product's .call sidecar, re-runs the one stage that wrote it "
                     "(image processing for proc.*, size distribution for sd.*; either engine, "
                     "from the stamp) under exactly that "
                     "configuration, from the input beside it, and diffs the fresh file against "
@@ -1913,9 +2064,9 @@ def _add_reprocess(sub: argparse._SubParsersAction) -> None:
                    help="a proc.*.nc (image processing) or sd.*.nc (size distribution) file "
                         "with its .call sidecar beside it")
     p.add_argument("--preset", required=True,
-                   help="the campaign preset the product was run under (the batch driver's "
-                        "PRESETS). REQUIRED: no stamp records the preset, so it is named, never "
-                        "assumed")
+                   help="the campaign preset the product was run under (as in [run].preset of its "
+                        "config). REQUIRED: no stamp records the preset, so it is named, "
+                        "never assumed")
     p.add_argument("--tas-file", type=Path, default=None,
                    help="the aircraft TAS file, for a proc.* product whose stamp names one (the "
                         "stamp records its basename only, which must match). Not needed for a "
@@ -2506,7 +2657,9 @@ def _validate_by_condition(args) -> int:
     """
     try:
         ref = args.product or by_condition_module.find_product(
-            args.combined, args.product_dir)
+            args.combined,
+            by_condition_module.DEFAULT_PRODUCTS if args.product_dir is None
+            else args.product_dir)
     except ValueError as e:  # no --product-dir and no ARRAYPROBE_PRODUCT_DIR
         print(e, file=sys.stderr)
         return 2
@@ -2688,7 +2841,8 @@ def _add_engines(sub: argparse._SubParsersAction) -> None:
                    help="also list every module and which package implements "
                         "it for that engine, and why")
     p.add_argument("--module", action="append", metavar="NAME",
-                   help="describe only this module; repeatable")
+                   help="describe only this module (names are listed by --catalogue); "
+                        "repeatable")
     p.set_defaults(func=_engines)
 
 
@@ -3079,7 +3233,7 @@ def _add_validate(sub: argparse._SubParsersAction) -> None:
     checks = p.add_subparsers(dest="check", required=True)
     tc = checks.add_parser(
         "timing-closure",
-        help="does the probe's particle clock agree with its housekeeping clock?",
+        help="check that the probe's particle clock agrees with its housekeeping clock",
         description="McFarquhar et al. (2017) ch. 11 p. 11.20. Compares the "
                     "proc file's particle-clock time span against the decoded "
                     "file's own record-clock span, which is measured by a "
@@ -3099,7 +3253,7 @@ def _add_validate(sub: argparse._SubParsersAction) -> None:
 
     bc = checks.add_parser(
         "by-condition",
-        help="per-second agreement against the archived product, split by "
+        help="compare each second against the archived product, split by "
              "how much cloud the probe was in",
         description="A single headline percentage can hide a whole regime. "
                     "The band for each second is decided by the REFERENCE's "
@@ -3112,7 +3266,7 @@ def _add_validate(sub: argparse._SubParsersAction) -> None:
                     help="the archived product; when omitted, found by date "
                          "in --product-dir")
     bc.add_argument("--product-dir",
-                    default=by_condition_module.DEFAULT_PRODUCTS)
+                    default=None)  # None: the handler uses DEFAULT_PRODUCTS
     bc.add_argument("--window", help="HHMMSS-HHMMSS, inclusive-exclusive, so a "
                                      "partially processed flight is compared "
                                      "only where its raw files are all present")
@@ -3184,14 +3338,16 @@ def _add_view(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser(
         "view",
         help="diagnostic views of files the pipeline already wrote",
-        description="Visualisation only: each view reads the port's own outputs "
-                    "and computes no pipeline number (arrayprobe.diagnostic_views). "
+        description="Pictures of files the pipeline already wrote; each view reads "
+                    "existing outputs and computes no pipeline number. "
+                    "strip = image records, second = one second bin by bin, "
+                    "hollow = the effect of 'H' (hollow) particles. "
                     "The triage server serves the record strip at /strip/<flight>.",
     )
     views = p.add_subparsers(dest="view", required=True)
     s = views.add_parser(
         "strip",
-        help="whole image records with their particles in place (HydroViewer's view)",
+        help="whole image records with their particles in place",
         description="Consecutive 1700-slice records stacked one above the next, "
                     "boundary slices marked, each particle's shadow coloured by its "
                     "reject code or habit, and every fifth particle ticked in red.",
@@ -3289,6 +3445,87 @@ class _OneLineVersion(argparse._VersionAction):
         parser.exit()
 
 
+#: The top-level help groups every subcommand under one heading. One table:
+#: ``tests/test_cli_help_groups.py`` asserts its keys equal the subcommands
+#: ``build_parser`` registers, so a new subcommand cannot be left out.
+_COMMAND_GROUP_ORDER = (
+    "First run",
+    "Look at results",
+    "Process step by step, and validation",
+    "Inputs",
+    "Other engines and tuning",
+)
+_COMMAND_GROUPS = {
+    "demo": "First run",
+    "run": "First run",
+    "make-demo-flight": "First run",
+    "config": "First run",
+    "view": "Look at results",
+    "gallery": "Look at results",
+    "triage": "Look at results",
+    "triage-recheck": "Look at results",
+    "triage-agreement": "Look at results",
+    "inventory": "Look at results",
+    "compare": "Look at results",
+    "provenance": "Look at results",
+    "attributed": "Look at results",
+    "reprocess": "Process step by step, and validation",
+    "read-binary": "Process step by step, and validation",
+    "imgproc": "Process step by step, and validation",
+    "sizedist": "Process step by step, and validation",
+    "combine": "Process step by step, and validation",
+    "validate": "Process step by step, and validation",
+    "check-counts": "Process step by step, and validation",
+    "diode-masks": "Process step by step, and validation",
+    "intarr-threshold": "Process step by step, and validation",
+    "reproduce-report": "Process step by step, and validation",
+    "make-tas-file": "Inputs",
+    "tas-from-nasa-ames": "Inputs",
+    "engines": "Other engines and tuning",
+    "tune": "Other engines and tuning",
+    "soda2": "Other engines and tuning",
+}
+
+
+class _GroupedHelpFormatter(argparse.HelpFormatter):
+    """Top-level help: the subcommand list under the headings of ``_COMMAND_GROUPS``.
+
+    Changes only how the list is laid out; every name, argument and default
+    is the parser's own. A subcommand missing from the table is listed under
+    "Other commands" rather than dropped.
+    """
+
+    def _format_action(self, action):
+        if not isinstance(action, argparse._SubParsersAction):
+            return super()._format_action(action)
+        hidden = {a.dest for a in action._choices_actions  # noqa: SLF001
+                  if a.help == argparse.SUPPRESS}
+        helps = {a.dest: (self._expand_help(a) if a.help else "")
+                 for a in action._choices_actions if a.dest not in hidden}  # noqa: SLF001
+        # The listed subcommands, in registration order: _choices_actions, not choices, so a
+        # command dropped from the listing (_hide_unlisted) stays out of the groups too.
+        names = [a.dest for a in action._choices_actions  # noqa: SLF001
+                 if a.dest not in hidden]
+        groups = [(g, [n for n in names if _COMMAND_GROUPS.get(n) == g])
+                  for g in _COMMAND_GROUP_ORDER]
+        rest = [n for n in names if n not in _COMMAND_GROUPS]
+        if rest:
+            groups.append(("Other commands", rest))
+        width = max(len(n) for n in names) + 2
+        wrap = max(self._width - 4 - width, 20)
+        out = []
+        for title, members in groups:
+            if not members:
+                continue
+            out.append("  " + title + ":\n")
+            for n in members:
+                lines = textwrap.wrap(helps.get(n, ""), wrap) or [""]
+                out.append("    " + n.ljust(width) + lines[0] + "\n")
+                out.extend(" " * (4 + width) + ln + "\n" for ln in lines[1:])
+            out.append("\n")
+        return "".join(out)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The whole command surface: one subcommand per pipeline stage.
 
@@ -3306,13 +3543,11 @@ def build_parser() -> argparse.ArgumentParser:
     """
     p = argparse.ArgumentParser(
         prog="arrayprobe",
-        description="Start with `arrayprobe make-demo-flight`, which writes a small "
-                    "synthetic raw file, then process a flight with `arrayprobe run "
-                    "<config.toml>`: it runs every stage on the engine the file names "
-                    "([run].engine, required; use \"3.5\", UIOOPS v3.5, for new data, "
-                    "UIOOPS being the University of Illinois/Oklahoma Optical Array "
-                    "Probe Processing Software, its repository spelled UIOPS; "
-                    "examples/configs/ has configs). "
+        formatter_class=_GroupedHelpFormatter,
+        description="Start here: `arrayprobe demo` makes a synthetic flight and "
+                    "processes it, no data needed. Then process your own flight with "
+                    "`arrayprobe run <run.toml> <raw file>`; examples/configs/ has "
+                    "configuration files to copy. "
                     + _stage_commands_sentence()
                     + "`arrayprobe engines` says which engine does what.",
     )
@@ -3348,7 +3583,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--verbose", action="store_true",
         help="show DEBUG-level library logging in addition to the default "
              "INFO/WARNING messages.")
-    sub = p.add_subparsers(dest="command", required=True)
+    sub = p.add_subparsers(dest="command", required=True, metavar="command",
+                           title="commands")
+    _add_demo(sub)
     _add_run(sub)
     _add_reprocess(sub)
     if _v314_engine_present():
@@ -3376,6 +3613,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_tune(sub)
     _add_soda2(sub)
     _add_reproduce_report(sub)
+    _add_config(sub)
     return p
 
 
@@ -3418,7 +3656,7 @@ def _refuse_unwired_engine(args: argparse.Namespace) -> int | None:
     # has no bearing on it, so it is exempt like ``run``.
     # ``reprocess`` reads its engine from the product's stamp and checks a disagreeing
     # ``--uiops-version`` itself (``_reprocess``), as ``run`` does against ``[run].engine``.
-    if getattr(args, "command", None) in ("engines", "run", "reprocess", "soda2", "tune"):
+    if getattr(args, "command", None) in ("engines", "run", "reprocess", "soda2", "tune", "config"):
         return None
     wanted = getattr(args, "uiops_version", "3.1.4")
     # read-binary, sizedist and combine carry their own --engine (review item 2). Given, it
@@ -3495,6 +3733,12 @@ def main(argv=None) -> int:
     is accepted explicitly so tests drive the real parser instead of patching
     ``sys.argv``.
     """
+    if not (sys.argv[1:] if argv is None else argv):
+        # A bare `arrayprobe` (0.2.0, item 3): the first command to try, exit 0, instead
+        # of argparse's "required: command" error and exit 2. Before the parser is built,
+        # so its required-subcommand contract is unchanged for every other call.
+        print(START_HERE.format(version=__version__), end="")
+        return 0
     parser = _hide_unlisted(build_parser())
     if not _v314_engine_present():
         # The three v3.1.4-only stage commands are unregistered without the engine; a stale script
@@ -3533,6 +3777,41 @@ def main(argv=None) -> int:
         what = f"{exc.strerror}: {exc.filename}" if exc.filename else str(exc)
         print(f"arrayprobe {getattr(args, 'command', '')}: {what}", file=sys.stderr)
         return 2
+
+
+def _add_config(sub: argparse._SubParsersAction) -> None:
+    """``arrayprobe config init [PATH] [--force]``: write a commented starting run.toml."""
+    p = sub.add_parser(
+        "config", help="write a starting run configuration (run.toml)",
+        description="Write a commented run configuration to start from. "
+                    "`arrayprobe config init` writes run.toml in this folder.")
+    verbs = p.add_subparsers(dest="verb", required=True)
+    i = verbs.add_parser(
+        "init", help="write a commented run.toml for the default engine (UIOOPS v3.5)",
+        description="Write a commented run.toml for the default engine (UIOOPS v3.5). "
+                    "Each setting has a note saying what it does; the lines to change "
+                    "for your own data say \"change this\". An existing file is never "
+                    "replaced unless you add --force.")
+    i.add_argument("path", nargs="?", type=Path, default=Path("run.toml"),
+                   help="where to write the file (default: run.toml in this folder)")
+    i.add_argument("--force", action="store_true",
+                   help="replace the file if it already exists")
+    i.set_defaults(func=_config_init)
+
+
+def _config_init(args: argparse.Namespace) -> int:
+    from arrayprobe.config_init import write_run_toml
+    try:
+        written = write_run_toml(args.path, force=args.force)
+    except FileExistsError:
+        print(f"arrayprobe config init: {args.path} already exists, so nothing was written. "
+              f"Name another file (arrayprobe config init other.toml), or add --force "
+              f"to replace it.", file=sys.stderr)
+        return 2
+    print(f"wrote {written}")
+    print("next: open it, change the lines marked \"change this\", then check it with")
+    print(f"  arrayprobe run {written.as_posix()} <your raw file> --dry-run")
+    return 0
 
 
 if __name__ == "__main__":

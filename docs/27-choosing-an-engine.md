@@ -3,7 +3,7 @@
 
 The engines are not alternatives picked by taste: each answers a different question. The
 side-by-side comparison — validation layers, output formats, thresholds, configuration — is
-in [the developer documentation](developer/); this page is the decision.
+in [Two UIOOPS engines](developer/TWO_ENGINES.md); this page is the decision.
 
 **See also** [Why reproduce the original first](26-why-reproduce-first.md) · [Which enhancements apply to which engine](23-enhancements-by-engine.md) · [Configuration](06-configuration.md)
 
@@ -55,9 +55,11 @@ arrayprobe run demo/run.toml demo/base160101000000.2DS --yes
 ```
 
 - **v3.5, whole flight:** `arrayprobe run <config.toml>` with `[run].engine = "3.5"` and
-  `[fidelity].profile = "stock-v3.5"`. The configuration above is the tracked demo reference's and
-  the one a new user should start from: nothing in it is campaign-specific.
-- **One stage at a time:** `[run].stages` names the stages a run performs, on v3.5.
+  `[fidelity].profile = "stock-v3.5"`. The `demo/run.toml` that `make-demo-flight --with-config`
+  writes above is the file to start from: nothing in it is campaign-specific.
+- **One stage at a time:** `[run].stages` names the stages a run performs, on v3.5: `"2"` decode,
+  `"3"` image processing, `"4"` size distribution, `"c"` combine, so `"34"` reruns the middle two
+  ([Configuration](06-configuration.md), Step 4).
 - **Enhancements:** `arrayprobe run --enhancements <config.toml> <raw>` (needs
   `pip install arrayprobe-uiops-enhancements`, which also installs an equivalent
   `arrayprobe run --enhancements`) runs the chosen engine, then
@@ -70,24 +72,26 @@ arrayprobe run demo/run.toml demo/base160101000000.2DS --yes
 <!-- default-on:begin -->
 | Engine | Correction | On by default for | Turn it off |
 |---|---|---|---|
-| 3.5 | `stray_pixel_fix` | every probe on engine 3.5, 2D-S/HVPS included | `--stray-pixel off`, or `[enhancements] stray_pixel_fix = false` |
-| 3.5 | `ncar_2dc_timing_fix` | 2DC/2DP | `--ncar-2dc-timing off`, or `[enhancements] ncar_2dc_timing_fix = false` |
-| 3.5 | `bin_table_fix` | a 2D-S that falls to v3.5's HVPS bin table, when the run names no `--probe-case` | `--protective off`, or `[enhancements] bin_table_fix = false` |
-| 3.5 | particle-clock offset (no key; the stamp records `particle_clock_fix=<+N>s`) | probes whose particle clock is off the airspeed clock by an unambiguous offset (CIP/PIP) | `--protective off` |
-| 3.5 | repeated second in the time grid, and `NaN` instead of infinity for a zero-sample-volume second (no key) | every probe on engine 3.5 | `--protective off` |
-| 3.5 | `particle_time_glitch_fix` (drops the affected particles) | CIP/PIP | `--protective off`, or `[enhancements] particle_time_glitch_fix = false` |
-| 3.5 | `particle_time_int8_fix` | 2DC/2DP, Fast2DC | `--protective off`, or `[enhancements] particle_time_int8_fix = false` |
-| 3.5 | `tas_grid_fix` | 2DC/2DP, CIP/PIP, Fast2DC | `--protective off`, or `[enhancements] tas_grid_fix = false` |
+| 3.5 | `stray_pixel_fix` | every probe on engine 3.5, 2D-S/HVPS included | `[enhancements] stray_pixel_fix = false` |
+| 3.5 | `ncar_2dc_timing_fix` | 2DC/2DP | `[enhancements] ncar_2dc_timing_fix = false` |
+| 3.5 | `bin_table_fix` | a 2D-S that falls to v3.5's HVPS bin table, when the run names no `--probe-case` | `[enhancements] bin_table_fix = false`, or `protective = false` |
+| 3.5 | particle-clock offset (no key; the stamp records `particle_clock_fix=<+N>s`) | probes whose particle clock is off the airspeed clock by an unambiguous offset (CIP/PIP) | `[enhancements] protective = false` |
+| 3.5 | repeated second in the time grid, and `NaN` instead of infinity for a zero-sample-volume second (no key) | every probe on engine 3.5 | `[enhancements] protective = false` |
+| 3.5 | `particle_time_glitch_fix` (drops the affected particles) | CIP/PIP | `[enhancements] particle_time_glitch_fix = false`, or `protective = false` |
+| 3.5 | `particle_time_int8_fix` | 2DC/2DP, Fast2DC | `[enhancements] particle_time_int8_fix = false`, or `protective = false` |
+| 3.5 | `tas_grid_fix` | 2DC/2DP, CIP/PIP, Fast2DC | `[enhancements] tas_grid_fix = false`, or `protective = false` |
 | SODA-2 | `no_stuck_diode_fix`, `last_buffer_index_fix`, `same_time_buffer_fix`, `pbp_rejectionflag_ubyte`, `dilation_clamp_fix` | every probe | `[enhancements] <key> = false` |
 <!-- default-on:end -->
 
 Off on the ORACLES 2D-S/HVPS lineage, which reproduces an archived product. The empty-size-distribution refusal (`--accept-implausible`) changes no number and is not a correction.
 
-Each correction is recorded in the stage's `.call` stamp. Detail, stamps and the reasoning behind
-each are in [the developer documentation](developer/).
+Each off-switch is a key in the run file's `[enhancements]` table, which `arrayprobe run` reads;
+`protective = false` turns off every correction in the table except `stray_pixel_fix` and
+`ncar_2dc_timing_fix`. Each correction is recorded in the stage's `.call` stamp. Detail, stamps and
+the reasoning behind each are in [the developer documentation](developer/README.md).
 
 A 2D-S with no archived product defaults to `--tas-grid regular` when the run has
-a `--tas-source` chain; `--tas-grid probe`, `--protective off` or `tas_grid_fix = false` keeps the
+a `--tas-source` chain; `--tas-grid probe`, `protective = false` or `tas_grid_fix = false` keeps the
 probe's own grid.
 
 ## Enhancements are per engine, and the resolver enforces it

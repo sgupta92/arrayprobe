@@ -87,7 +87,7 @@ The suite needs no MATLAB, no Octave and no campaign data: most Octave reference
 
 **Ten minutes, not two.** 589 s measured for the *default* run, which gates out ~51 tests whose cost is their own subject (stall-timer watchdogs, subprocess-driven notebook and paper-build checks). `ARRAYPROBE_SLOW=1` runs those too, a further ~119 s, as CI does; the number of tests executed (collected minus skipped) matches the project's only with that variable set. A full run of the shipped suite collects 4,728 tests on this release.
 
-Then process a flight. `arrayprobe run` takes raw `.2DS` files through decode, particle framing, size distributions and the combine, with every choice — engine, campaign preset, profile, output folder, stages — named in one run file. Copy `examples/start_here/run.toml`, set its preset, airspeed source and `out` for your campaign; a campaign the package does not ship is declared in a file you own ([Configuration](06-configuration.md)):
+Then process a flight. `arrayprobe run` takes raw `.2DS` files through decode, particle framing, size distributions and the combine, with every choice — engine, campaign preset, profile, output folder, stages — named in one run file. Run `arrayprobe config init` to write a commented starting `run.toml` in your current folder, then set its preset, airspeed source and `out` for your campaign; a campaign the package does not ship is declared in a file you own ([Configuration](06-configuration.md)):
 
 ```bash
 .venv/Scripts/python.exe -m arrayprobe run my_run.toml raw/base*.2DS --yes --chunks 8 --s2-jobs 8

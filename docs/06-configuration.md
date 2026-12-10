@@ -43,7 +43,8 @@ Before writing anything, answer three questions:
 
 ### The aircraft TAS file: what is in it, and how to make one
 
-Stock `imgProc_sm.m:183-185` takes this file as `varargin{1}` and builds every particle's
+Stock UIOOPS's image-processing step (`imgProc_sm.m:183-185`) takes this file as an optional
+argument and builds every particle's
 `Time_in_seconds` from it. The port reads exactly two variables, by these exact names
 (two bare `ncread` calls):
 
@@ -133,6 +134,11 @@ of the v3.5 gate, deliberately.
 
 ## Step 4 — write the file
 
+**The quickest working file.** `arrayprobe make-demo-flight --dense --with-config demo/base160101000000.2DS`
+writes a synthetic flight and a commented `demo/run.toml` beside it; `arrayprobe run demo/run.toml
+demo/base160101000000.2DS --yes` runs it. Copy that file and change the preset, paths and TAS file
+for your own data.
+
 **Producing new science (engine 3.5, the package default):**
 
 ```toml
@@ -147,6 +153,10 @@ tas_file = "./aircraft/<flight>.cdf"   # v3.5's imgProc_sm always takes the airc
 [combine]
 borrowed = true                  # a campaign fork's combine, borrowed and labelled; no stock v3.5 has one
 ```
+
+`stages` names the steps a run performs: `2` decodes the raw file, `3` frames and measures each
+particle, `4` builds the one-second size distributions, and `c` combines a flight's files into one
+product. `"234c"` runs all four; `"34"` starts from an existing decode.
 
 The shipped presets are one field campaign's calls and a synthetic demo, so new data needs a preset of its
 own: declare it in a presets file (**Advanced: a campaign the driver does not ship**, below) and
@@ -474,9 +484,9 @@ default set excludes `outoffocus` (opt-in by name only): measured on v3.5 runs, 
 changes no diameter there — v3.5 already divides every `'H'`-rejected particle by its size factor —
 only `image_area` on 0.2-0.4% of particles, for about 94% of an enhancement pass's time.
 
-**`stray_pixel_fix` and `ncar_2dc_timing_fix`** (the full default-on list is in [Choosing an engine](27-choosing-an-engine.md#corrections-engine-35-applies-by-default)). `stray_pixel_fix` is not an enhancement module but a correction inside engine 3.5, and absent means on. UIOOPS sizes an image as a whole, so one real particle plus a few far-off stray pixels is sized as a much larger particle. Every `--engine 3.5` run removes pixel groups of at most 2 pixels lying more than 8 empty diodes from a single main piece of at least 9 pixels, then sizes and tests the main piece alone; each image's removed count is written to `image_stray_pixels_removed`. Turn it off with `--stray-pixel off` or `[enhancements] stray_pixel_fix = false` (the command line wins); the `.call` stamp records `stray_pixel=on:g8,n2,m9` or `stray_pixel=off`. Worked examples: `examples/5_data_quality/04_stray_pixel_images.ipynb`.
+**`stray_pixel_fix` and `ncar_2dc_timing_fix`** (the full default-on list is in [Choosing an engine](27-choosing-an-engine.md#corrections-engine-35-applies-by-default)). `stray_pixel_fix` is not an enhancement module but a correction inside engine 3.5, and absent means on. UIOOPS sizes an image as a whole, so one real particle plus a few far-off stray pixels is sized as a much larger particle. Every `--engine 3.5` run removes pixel groups of at most 2 pixels lying more than 8 empty diodes from a single main piece of at least 9 pixels, then sizes and tests the main piece alone; each image's removed count is written to `image_stray_pixels_removed`. Turn it off with `[enhancements] stray_pixel_fix = false` in the run file; the `.call` stamp records `stray_pixel=on:g8,n2,m9` or `stray_pixel=off`. Worked examples: `examples/5_data_quality/04_stray_pixel_images.ipynb`.
 
-`ncar_2dc_timing_fix` is likewise a correction inside engine 3.5, absent means on, and it reaches 2DC and 2DP data only. NCAR's 2DC records mark particle boundaries with timing/sync words UIOOPS does not recognise, so `imgProc_sm.m:754`, which frames on the 0x55 boundary, frames no particles at all. The correction converts those words to the 0x55 form before framing. Turn it off with `--ncar-2dc-timing off` or `[enhancements] ncar_2dc_timing_fix = false` (the command line wins); a 2DC/2DP `.call` stamp records `ncar_2dc_timing=on:fix2dimage` or `ncar_2dc_timing=off`.
+`ncar_2dc_timing_fix` is likewise a correction inside engine 3.5, absent means on, and it reaches 2DC and 2DP data only. NCAR's 2DC records mark particle boundaries with timing/sync words UIOOPS does not recognise, so `imgProc_sm.m:754`, which frames on the 0x55 boundary, frames no particles at all. The correction converts those words to the 0x55 form before framing. Turn it off with `[enhancements] ncar_2dc_timing_fix = false` in the run file; a 2DC/2DP `.call` stamp records `ncar_2dc_timing=on:fix2dimage` or `ncar_2dc_timing=off`.
 
 `arrayprobe enhancements` lists every module a config may name.
 

@@ -25,7 +25,7 @@ class TestMissingInputsAreActionable(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("missing.toml", msg)
         self.assertIn("does not exist", msg)
-        self.assertIn("examples/start_here/run.toml", msg)
+        self.assertIn("arrayprobe config init", msg)
         self.assertNotIn("Errno", msg)
         self.assertNotIn("Traceback", msg)
         self.assertEqual(len(msg.strip().splitlines()), 1)

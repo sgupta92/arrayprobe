@@ -1,122 +1,80 @@
 # Start here
-> One notebook: process a probe file and look at the output, no Python or OAP background assumed.
+> Install the package, run the demo, look at what it wrote, then point it at your own file. No Python or probe-processing background assumed.
 
 One raw probe file goes in. Out come pictures of every particle the probe recorded, a verdict on
 each particle (kept or rejected, and why), and the number of particles at each size, second by
-second. You need no knowledge of Python or of probe processing: you copy commands and run cells
-in order.
+second. You copy the commands below and run them in order. New to optical array probes?
+[Read this first](49-optical-array-probes.md).
 
-The file processed is a synthetic, made-up 5-second flight the package writes for you; its
-output shows what the processing writes, not a measurement. A real flight uses the same command.
+![Left: eight real particle images recorded by a 2D-S probe, drawn on one common scale with a scale bar; right: the particle size distribution arrayprobe computed from the same flight](figures/real_result_ace_ena_20180215.png)
 
-## 1. Get the repository and install once
+*Figure 1. Raw probe images in, size distribution out: eight accepted particle images (151-1016 µm) from a
+2D-S probe, and the mean in-cloud size distribution of the same flight, processed by arrayprobe's default
+UIOOPS v3.5 engine. Data: the 2D-S on the U.S. Department of Energy Atmospheric Radiation Measurement (ARM)
+aircraft, flight of 2018-02-15. Figure: S. Gupta, made with arrayprobe.*
 
-The notebook and its settings file are in the repository, not in a `pip install`. Installed
-with `pip` and want only a first run? The Quickstart in the [README](../README.md) needs no
-clone: two commands in an empty folder. For this page, clone the repository and move into it:
+## 1. Install
 
-```
-git clone https://github.com/sgupta92/arrayprobe.git
-cd arrayprobe
-```
+You need Python 3.12 or newer. Make a virtual environment, so the package does not touch the
+rest of your system, then install into it.
 
-Then follow [Installation](01-installation.md) from "From a clone", including its last section,
-"To run the example notebooks", which adds `xarray`, `matplotlib` and `jupyter`. Every command
-here runs from the top-level `arrayprobe` folder the clone made. Commands start with the
-installation's Python, whose path depends on the system:
+On Windows (PowerShell):
 
-- Windows: `.venv/Scripts/python.exe`
-- Linux or macOS: `.venv/bin/python`
-
-## 2. Open the notebook
-
-Start Jupyter from the repository root, with the installation's virtual environment activated:
-
-```
-python -m jupyter notebook examples/
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install arrayprobe
 ```
 
-Open
-[`1_getting_started/01_start_here.ipynb`](https://github.com/sgupta92/arrayprobe/blob/main/examples/1_getting_started/01_start_here.ipynb),
-the first notebook in the list, and run each cell in order with Shift+Enter. It walks through
-four steps:
+On Linux or macOS:
 
-1. **A file to process.** It writes the synthetic raw 2D-S file and a record of the aircraft's
-   airspeed, which the processing needs to turn counts into concentrations.
-2. **Run it.** One command does the whole processing, with its settings in a text file,
-   `examples/start_here/run.toml`, that carries a comment on every line.
-3. **What was written.** Four cells look at the results: the particle pictures, how many
-   particles were kept and rejected, the size distribution, and the total concentration over
-   time.
-4. **Your own file.** What to change to process a flight of your own.
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install arrayprobe
+```
 
-## Without a notebook: three commands
+More detail, and the optional corrections packages: [Installation](01-installation.md).
 
-The same run, typed in a terminal. The folder
-[`examples/start_here/`](https://github.com/sgupta92/arrayprobe/tree/main/examples/start_here)
-holds the settings file and these commands with more explanation. Use the first line of each
-pair on Windows, the second on Linux or macOS.
+## 2. Run the demo
 
-1. Make the folder the results go into:
+```bash
+arrayprobe demo
+```
 
-   ```
-   mkdir -p examples/start_here/output     # Linux, macOS (safe to re-run)
-   New-Item -ItemType Directory -Force examples/start_here/output     # Windows PowerShell (safe to re-run)
-   ```
+This writes a synthetic, made-up 5-second 2D-S flight and processes it end to end, into a new
+folder `arrayprobe-demo` (name a folder after `demo` to write elsewhere). The flight shows what
+the processing writes; it is not a measurement. A real flight uses the same command.
 
-2. Write the synthetic probe file and the airspeed record into that folder:
+## 3. What came out
 
-   ```
-   .venv/Scripts/python.exe -m arrayprobe make-demo-flight --dense examples/start_here/output/base160101000000.2DS
-   .venv/bin/python -m arrayprobe make-demo-flight --dense examples/start_here/output/base160101000000.2DS
-   ```
+In `arrayprobe-demo`:
 
-3. Process it:
-
-   ```
-   .venv/Scripts/python.exe -m arrayprobe run examples/start_here/run.toml examples/start_here/output/base160101000000.2DS --yes
-   .venv/bin/python -m arrayprobe run examples/start_here/run.toml examples/start_here/output/base160101000000.2DS --yes
-   ```
-
-   The run prints a summary of its settings, then one line per step, and ends with `ALL DONE`.
-   Adding `--dry-run` prints the summary and stops without processing anything.
-
-## What comes out
-
-Everything lands in `examples/start_here/output/` (untracked). The four files to know:
-
-| File | What it holds |
+| File | What it is |
 |---|---|
-| `base160101000000.H.nc` | the pictures: every particle's shadow, as the probe recorded it |
-| `proc.base160101000000.H.nc` | one row per particle: its size, shape, and whether it was kept or rejected |
-| `sd.base160101000000.H.nc` | one row per second and size range: how many particles per cubic centimetre of air, per size bin |
-| `base160101000000.combined.H.2DS.cdf` | the flight's final product, one file |
+| `base160101000000.combined.H.2DS.cdf` | the result: particle size distributions, one per second |
+| `sd.base160101000000.H.nc` | size distributions before combining |
+| `proc.base160101000000.H.nc` | one row per particle: size, shape, and whether it was kept or rejected |
+| `base160101000000.H.nc` | the decoded particle images |
+| `run.toml` | the settings the demo ran with; copy it for your own flight (step 5) |
+| `*.call` | beside each file: the exact settings that wrote it |
 
-The other files beside them record how each step was run.
+## 4. Look at the particles
 
-## Your own file
+```bash
+arrayprobe view strip arrayprobe-demo/base160101000000.H.nc arrayprobe-demo/proc.base160101000000.H.nc --out arrayprobe-demo/strip.png
+```
 
-Copy `run.toml` and change what describes your data:
+Open `arrayprobe-demo/strip.png`: each particle's shadow as the probe recorded it, with its
+verdict. [Visualisation and triage](03-visualisation.md) shows the other views.
 
-1. **The probe and its settings.** The demo's settings fit only the synthetic file. Your flight
-   needs a presets file naming the probe (`2DS` or `HVPS`), its channel (`H` or `V`), a project
-   name, and the flight's mean air pressure and temperature from the aircraft's data. A
-   settings file like `run.toml` can name only the shipped presets, so a run with your own
-   presets file goes through `scripts/run_flight.py --presets <your file>`; see
-   [Configuration](06-configuration.md).
-2. **The airspeed.** Make an airspeed file from the aircraft's data with
-   `arrayprobe make-tas-file` and name it in `tas_file`, or use the airspeed the probe records
-   itself (`[tas] source = "probe"`).
-3. **The raw file.** Name your own file on the command line in place of the demo's.
+## 5. Your own file
 
-CIP and PIP probes are read differently: run them with `arrayprobe run <config.toml>`, `[run].engine = "3.5"` and the probe's format in the config (`examples/configs/cip_uiops/cip_run.toml` is a template).
+Copy `arrayprobe-demo/run.toml` and change what describes your data: the probe and its settings,
+the aircraft's airspeed, and your raw file on the command line.
+[Your first real flight](45-your-first-real-flight.md) walks through each change and the run.
 
-## Read next
+**Next:** [Your first real flight](45-your-first-real-flight.md).
 
-- [Tutorial](02a-tutorial.md): the same demo flight, explained section by section.
-- [Glossary](11-glossary.md): the words the output files use.
-- [User guide](02-user-guide.md): the four stages, the command line and the records each run
-  leaves.
-- [Scientist's guide](00a-scientists-guide.md): which engine to use, what has been validated, and
-  what the files contain.
-- The notebook `1_getting_started/06_read_products.ipynb` explains every variable in the output files.
+Prefer notebooks? The same steps, with plots, are in the
+[Notebook gallery](46-notebook-gallery.md), starting from `1_getting_started/01_start_here.ipynb`.

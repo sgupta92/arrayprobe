@@ -10,6 +10,7 @@ Cite SODA-2 as: Aaron Bansemer. (2026). abansemer/soda2: v2.26.0 (Version v2.26.
 | **Worst** | 2017-08-17, 99.63 % (268 / 269 — one open cell, not yet root-caused) |
 | **Differing cells, 2016** | 48 — and **none** has both products holding a disagreeing count |
 | **Headline denominator** | non-zero cells in bins 6+ |
+| **Pass criterion** | a flight passes when at least 99.5 % of its headline cells agree; every flight above passes, and a differing cell within that margin is still traced to its cause or listed as open |
 | **What "exactly" covers** | two variables of the combined 2D-S product, `Counts` and `Size Distribution cm-3`, in size bins 6 and above, over every second both products hold. A cell is counted when either product holds a non-zero value there, and *exactly* means every counted cell is equal, with no tolerance. Outside the claim: bins 1-5, seconds only one product holds (reported per flight as uncovered), and the product's other variables |
 
 **See also** [Glossary](11-glossary.md) — what a cell, a bin and the four denominators are; the numbers above are meaningless without it.
@@ -99,7 +100,7 @@ Validation needs no MATLAB. It is three layers:
 3. **Documented semantics with pinned tests** where neither reaches.
 
 These describe the earlier v3.1.4 translation, which every per-flight figure on this page measures.
-The two engines shipped here ([Index](00-index.md#the-two-engines)), one UIOOPS engine and one
+The two engines shipped here ([Index](48-at-a-glance.md#the-two-engines)), one UIOOPS engine and one
 SODA-2 engine, stand on fewer. **The v3.5 port has no layer 1 and never will**, because no archived campaign product
 was produced by v3.5, so its results are asserted against Octave runs of v3.5's own sources —
 deliberately **not** against the v3.1.4 port's output, which would be circular: both ports come

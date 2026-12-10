@@ -583,8 +583,13 @@ def _read_toml(path) -> dict:
     try:
         return tomllib.loads(raw.decode("utf-8"))
     except UnicodeDecodeError as exc:
+        # A raw probe file given where the run settings go is the usual cause (0.2.0
+        # cold-reader review, 2026-12-08): say which argument comes first.
+        hint = ("" if path.suffix.lower() == ".toml" else
+                "; if this is a raw probe file, give the run settings first: "
+                "arrayprobe run <run.toml> <raw file>")
         raise ConfigError(f"{path} is not UTF-8 text ({exc.reason} at byte {exc.start}); "
-                          f"TOML must be UTF-8") from exc
+                          f"TOML must be UTF-8{hint}") from exc
     except tomllib.TOMLDecodeError as exc:
         raise ConfigDecodeError(f"{path} is not valid TOML: {exc}") from exc
 

@@ -24,10 +24,16 @@ file — as a single image, a contact sheet or a self-contained HTML gallery.
 import netCDF4
 from arrayprobe.render import reconstruct_particle_image
 
-with netCDF4.Dataset("base160906064403.H.cdf") as img, \
-     netCDF4.Dataset("proc.base160906064403.H.nc") as proc:
-    silhouette = reconstruct_particle_image(img, proc, particle_index=1234)
+out = "arrayprobe-demo/"   # the folder `arrayprobe demo` wrote
+with netCDF4.Dataset(out + "base160101000000.H.nc") as img, \
+     netCDF4.Dataset(out + "proc.base160101000000.H.nc") as proc:
+    silhouette = reconstruct_particle_image(img, proc, particle_index=0)
+
+print(silhouette.shape)   # (slices, diodes); True where a diode was shadowed
 ```
+
+`particle_index` counts from 0 along the `proc` file's particle axis. For a CIP image pass
+`probe="CIP"`; the default draws a 2D-S image.
 
 ## Make a gallery
 
@@ -110,7 +116,7 @@ then export the labels:
 ```
 
 A worked result is the Same Image, Two Verdicts comparison.
-The full protocol is in `docs/developer/LABELLING_PROTOCOL.md`.
+The full protocol is in [the labelling protocol](developer/LABELLING_PROTOCOL.md).
 
 ## Plot a size distribution
 

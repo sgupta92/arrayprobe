@@ -131,7 +131,8 @@ ask:
   `resolve_protective` (`src/arrayprobe/driver/run_flight.py:2380`) applies the
   corrections for data-destroying upstream defects by default on probes with no archived product
   (and the bin-table fix on engine 3.5), as separate `enh` products recorded in the `.call` stamp;
-  `--protective off` skips them. Importing either engine as a library applies no correction
+  `[enhancements] protective = false` in the run file skips them (`--protective off` on the batch
+  driver). Importing either engine as a library applies no correction
   unless you name one.
 
 **The practical rule for a new user:** the package applies the UIOOPS developers' own upstream
@@ -243,7 +244,7 @@ table shape it cannot find is a reported problem, never a silent pass).
    labels say none were real — where a size distribution is most densely populated. Executed by
    `tests/test_examples_execute.py`, stored output written by
    `scripts/execute_example_notebooks.py`, listed in `examples/README.md`.
-2. **Done — the corrections A/B notebook**, `examples/2_processing/09_enhancement_ab.ipynb`: the `outoffocus`
+2. **Done — the corrections A/B notebook**, `examples/2_processing/08_opt_ins.ipynb`: the `outoffocus`
    enhancement A/B on the tracked synthetic `demo_flight_dense_raw.2DS`, both engines, ending in
    §6 with a config-file run through `arrayprobe-enhanced run` (`pipeline.apply_enhancements`).
 3. **Done — this page's numbers are wired to a build-time check**:

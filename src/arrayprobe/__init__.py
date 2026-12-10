@@ -87,10 +87,6 @@ from __future__ import annotations
 
 import logging
 
-from .combine import combine_sizedist
-from .compare import ComparisonReport, compare_files, format_report
-from .config import ConfigError, RunConfig, load_config
-from .products import open_product
 from .profiles import (
     ORACLES_2016,
     ORACLES_PRODUCTION,
@@ -100,13 +96,34 @@ from .profiles import (
     profile,
     register_profile,
 )
-from .readers.dmt import read_binary_DMT
-from .readers.pms import read_binary_PMS
-from .readers.sea import read_binary_SEA
-from .readers.tasinfo import load_tas_info
-from .selector import DEFAULT_ENGINE, ENGINES, Engine, UnknownEngine, engine
-from .timing_closure import ClosureResult, check_closure
-from .validation_report import CellAgreement, ProductComparisonReport, compare_to_product
+
+#: Public names imported on first access (PEP 562), so ``import arrayprobe`` and
+#: ``arrayprobe --help`` load neither numpy nor netCDF4 (item 9, 0.2.0). Each resolves to the
+#: very object its module defines; tests/test_cli_starts_light.py checks every one.
+_LAZY_NAMES = {
+    "combine_sizedist": (".combine", "combine_sizedist"),
+    "ComparisonReport": (".compare", "ComparisonReport"),
+    "compare_files": (".compare", "compare_files"),
+    "format_report": (".compare", "format_report"),
+    "ConfigError": (".config", "ConfigError"),
+    "RunConfig": (".config", "RunConfig"),
+    "load_config": (".config", "load_config"),
+    "open_product": (".products", "open_product"),
+    "read_binary_DMT": (".readers.dmt", "read_binary_DMT"),
+    "read_binary_PMS": (".readers.pms", "read_binary_PMS"),
+    "read_binary_SEA": (".readers.sea", "read_binary_SEA"),
+    "load_tas_info": (".readers.tasinfo", "load_tas_info"),
+    "DEFAULT_ENGINE": (".selector", "DEFAULT_ENGINE"),
+    "ENGINES": (".selector", "ENGINES"),
+    "Engine": (".selector", "Engine"),
+    "UnknownEngine": (".selector", "UnknownEngine"),
+    "engine": (".selector", "engine"),
+    "ClosureResult": (".timing_closure", "ClosureResult"),
+    "check_closure": (".timing_closure", "check_closure"),
+    "CellAgreement": (".validation_report", "CellAgreement"),
+    "ProductComparisonReport": (".validation_report", "ProductComparisonReport"),
+    "compare_to_product": (".validation_report", "compare_to_product"),
+}
 
 # The v3.1.4 validation engine is not part of the public distribution
 #: its top-level names load on first access (PEP 562).
@@ -120,10 +137,16 @@ from arrayprobe_uiops.engine_absence import ABSENT_MESSAGE as _V314_ABSENT  # no
 
 
 def __getattr__(name: str):
+    import importlib
+
+    lazy = _LAZY_NAMES.get(name)
+    if lazy is not None:
+        value = getattr(importlib.import_module(lazy[0], __name__), lazy[1])
+        globals()[name] = value
+        return value
     spec = _V314_NAMES.get(name)
     if spec is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    import importlib
 
     modname, attr = spec
     try:
@@ -138,7 +161,7 @@ def __getattr__(name: str):
 
 
 def __dir__() -> list[str]:
-    return sorted(set(globals()) | set(_V314_NAMES))
+    return sorted(set(globals()) | set(_V314_NAMES) | set(_LAZY_NAMES))
 
 
 #: The first release, ``0.1.0``: usable, open and still in development.
@@ -152,7 +175,7 @@ def __dir__() -> list[str]:
 #: ``pyproject.toml``'s ``version`` carries the same string, and
 #: ``tests/test_version.py`` reads the two from different places so they
 #: cannot drift.
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 # 2026-09-15: the library never configures its own handler --
 # a bare ``import arrayprobe`` must stay silent for a notebook, a pipeline

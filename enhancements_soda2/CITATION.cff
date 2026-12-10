@@ -10,9 +10,9 @@ message: >-
   the author's direction; the author reviewed and is responsible for the
   result.
 type: software
-version: 0.1.1
+version: 0.2.0
 doi: 10.5281/zenodo.23574623
-date-released: '2026-12-02'
+date-released: '2026-12-09'
 authors:
   - family-names: Gupta
     given-names: Siddhant

@@ -20,7 +20,7 @@ the machine's other processes and load; none of these has one yet.
 | change (commit) | speeds | space and proof | turn it on | measured with load recorded |
 |---|---|---|---|---|
 | Vectorised v3.5 prefix scan (`ea7d7a7`) | the serial scan that primes each `--chunks` chunk on 2D-S/HVPS | the port, byte-identical: `tests/test_v35_prefix_scan_fast.py` against the reference scan | automatic under `--chunks --engine 3.5` | no; the prototype factor (2026-09-30) has no load record |
-| `position` stored in `[1024, 2]` blocks (`c07d4d2`, `90e7f1b`) | reading `position` back from a v3.5 proc file | the port's writer layout: values unchanged, file not byte-identical (`tests/test_v35_position_chunking.py`) | default for every v3.5 proc file | no (the 2026-10-01 measurement is a diagnosis, not a benchmark) |
+| `position` stored in `[1024, 2]` blocks (`c07d4d2`, `90e7f1b`) | reading `position` back from a v3.5 proc file | the port's writer layout: values unchanged, file not byte-identical (`tests/test_v35_position_chunking.py`) | default for every v3.5 proc file | yes, for `position` alone: one file, load recorded clean (below) |
 | Stray-pixel variables carried through the chunk merge (`beaed49`) | keeps `--chunks` output equal to serial with the default-on stray-pixel correction, so chunking stays usable with it | the port, byte-identical with the correction on and off: `tests/test_v35_imgproc_merge_chunks.py` (`test_chunked_equals_serial_with_the_stray_pixel_correction_on`, `_off`) | automatic under `--chunks --engine 3.5` | no |
 | `--enh-jobs N` on `arrayprobe run` and `run_flight.py` (`e8cbec6`) | the out-of-focus correction pass after every file is done | `enhancements_uiops/`: the parallel loop equals the serial one in the out-of-focus tests of the enhancement package's own suite (not included in this release); forwarding in `tests/test_cli_run_enh_jobs.py`, `tests/test_run_flight_enh_jobs.py` | `--enh-jobs N` (default 1) | no |
 | Out-of-focus pool deadline (`9bce974`) | bounds a stalled or dead worker pool instead of waiting forever | `enhancements_uiops/`, same written files, checked by the enhancement package's own out-of-focus tests (not included in this release) | automatic with `--enh-jobs N` above 1 | not a speed figure |
@@ -127,9 +127,12 @@ particle on 100,000-particle slices (1.3–3.2 s warm, up to 9.5 s cold), roughl
 the whole variable in one process, and netCDF read-cache settings made no difference. That is an
 order-of-magnitude diagnosis on a loaded machine (a full test suite running, load about 45 %), not
 a benchmark; so is the 194 s wall clock of `arrayprobe tune diodes` on that file with 8 worker
-processes. **No read-time figure on a new-layout file is quotable yet**: the measurement that
-would make one quotable is the three arms `[1, 2]`, `[1024, 2]` and `[2048, 2]` on the same file,
-with a load record.
+processes. **Measured with a clean load record, 2026-12-07**, on the same flight's v3.5 proc
+file (17,815,784 particles; `position` written and read alone, each read straight after its
+write, so the cache may be warm): a full read of `position` takes 9,845 s with the old `[1, 2]`
+chunks, 2.84 s with the `[1024, 2]` default and 1.53 s with `[2048, 2]`; writing it takes
+3,285 s, 3.60 s and 1.90 s. Every arm's values are identical to the source's (`array_equal` and
+sha256).
 
 **Runs this project launches are checked for width — space: tooling, no computed number.** A width check, run by `launch_detached.sh` before every launch,
 refuses a `run_flight.py` or `arrayprobe soda2 run` command (typed directly or inside a `.sh`

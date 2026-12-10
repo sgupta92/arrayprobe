@@ -81,12 +81,22 @@ def _section(title: str) -> str:
     return sec if end < 0 else sec[:end]
 
 
-def _readme_quickstart() -> list[list[str]]:
-    """The Quickstart's bash block, one split command per line."""
+def _readme_quickstart_blocks() -> list[list[list[str]]]:
+    """Every bash block in the Quickstart, each as one split command per line."""
     sec = _section("## Quickstart")
-    block = sec[sec.index("```bash\n") + 8:]
-    block = block[:block.index("```")]
-    return [ln.split() for ln in block.splitlines() if ln.strip()]
+    blocks = []
+    for chunk in sec.split("```bash\n")[1:]:
+        block = chunk[:chunk.index("```")]
+        blocks.append([ln.split() for ln in block.splitlines() if ln.strip()])
+    return blocks
+
+
+def _readme_quickstart() -> list[list[str]]:
+    """The Quickstart's two-command block (the one that builds the demo flight), split."""
+    found = [b for b in _readme_quickstart_blocks()
+             if any(c[1:2] == ["make-demo-flight"] for c in b)]
+    assert len(found) == 1, f"expected one Quickstart block with make-demo-flight, found {found}"
+    return found[0]
 
 
 def _readme_v35_first_run() -> list[str]:
@@ -156,6 +166,16 @@ class TheReadmeInstallAndFirstRunAreRunnableAsWritten(unittest.TestCase):
                          f"PATH: {args}")
         make = _readme_make_demo()
         self.assertEqual(make[0], "arrayprobe", make)
+
+    # The one-command first run leads the Quickstart (0.2.0, first-time readers): its first block
+    # is exactly `arrayprobe demo`, and `demo` is a command the installed CLI really has.
+    @repo_only
+    def test_the_quickstart_leads_with_the_one_command_demo(self):
+        first = _readme_quickstart_blocks()[0]
+        self.assertEqual(first, [["arrayprobe", "demo"]], first)
+        from arrayprobe import cli
+        sub = next(a for a in cli.build_parser()._actions if a.dest == "command")
+        self.assertIn("demo", sub.choices)
 
     # Replaces "paths resolve from the repository root": the Quickstart runs from an empty
     # folder, so every path the run names must be one the make-demo-flight line creates.

@@ -42,6 +42,12 @@ branch on it; each subcommand's own handler returns 0 for success. ``argv``
 is accepted explicitly so tests drive the real parser instead of patching
 ``sys.argv``.
 
+## `arrayprobe.config_init`
+
+``arrayprobe config init``: write a commented starting ``run.toml``.
+
+*No public API declared (`__all__` empty or absent).*
+
 ## `arrayprobe.__main__`
 
 ``python -m arrayprobe`` -- the same front door as the ``arrayprobe`` console script.

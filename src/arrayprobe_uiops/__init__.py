@@ -37,7 +37,7 @@ import logging
 
 __all__: list[str] = []
 
-__version__ = "0.1.1"  # the distribution's version; tests/test_version.py
+__version__ = "0.2.0"  # the distribution's version; tests/test_version.py
 
 # Since 2026-09-15: NullHandler by default, matching ``arrayprobe``'s
 # own package logger -- importing this package must never print anything;

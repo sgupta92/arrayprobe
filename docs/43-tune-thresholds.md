@@ -27,7 +27,7 @@ re-run, and look again.
   5. re-run                         then repeat 2-3 on the new output and compare
 ```
 
-Everything here is for the default engine, UIOOPS v3.5. The `tune` commands read a `proc` file a run
+Everything here is for the default engine, UIOOPS v3.5 (the MATLAB package arrayprobe ports). The `tune` commands read a `proc` file a run
 already wrote (`proc.<flight>.H.nc`); labelling also needs the decode beside it, as described under
 [The triage server](03-visualisation.md#the-triage-server). None of them changes a computed number.
 
@@ -156,7 +156,7 @@ Change one at a time, so a difference in the output has one cause.
 Repeat your first run's command with the changed setting (for example `--area-ratio-z`), the
 stages it acts on, and a new `--out` directory, so the first run stays to compare against. A stage
 reads its input from `--out`, so copy the earlier stages' outputs there or start from decode. The
-stages to re-run follow from where the setting acts: `4c` (size distributions and combine) for
+stages to re-run follow from where the setting acts (letters as in the run file's `stages`: `3` framing, `4` size distributions, `c` combine): `4c` for
 the area-ratio gate and shattering, `34c` for a reject threshold, which is decided when particles are
 framed and written into the `proc` file. Then:
 

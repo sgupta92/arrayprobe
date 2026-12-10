@@ -75,4 +75,4 @@ files to know:
 The other files beside them are small records of how each step was run.
 
 To look at the output as pictures and plots, open [`../1_getting_started/01_start_here.ipynb`](../1_getting_started/01_start_here.ipynb).
-To process your own probe file, read its "Step 4".
+To process your own probe file, read its "Step 4", or the page [Add a campaign](../../docs/44-add-a-campaign.md).

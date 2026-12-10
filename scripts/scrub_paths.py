@@ -69,6 +69,9 @@ _MKDTEMP_CHILD = r"(?:[\\/]+tmp[A-Za-z0-9_]+)?"
 #: ``/var/folders/.../T``, each optionally followed by a mkdtemp child.
 _GENERIC_TMP = re.compile(
     r"(?:~[\\/]+AppData[\\/]+Local[\\/]+Temp"
+    # xarray cuts a long attribute to ``~\AppData\L...`` before the text is
+    # scrubbed, so no full temp spelling is left to match; keep the ``...``.
+    r"|~[\\/]+AppData(?:[\\/]+[^\s\"'\\/.]*)*(?=\.\.\.)"
     r"|(?<![\w.~])/tmp"
     r"|(?<![\w.~])/(?:private/)?var/folders/[^\s\\/]+/[^\s\\/]+/T)"
     + _MKDTEMP_CHILD)

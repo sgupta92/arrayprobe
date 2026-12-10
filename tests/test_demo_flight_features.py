@@ -63,6 +63,10 @@ class EachFeatureIsInTheDecodedOutput(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        # First, and a class cleanup: the copy installed in sys.modules below and its silenced
+        # log are undone even when this setUpClass raises (tests/_driver_state.py).
+        from tests._driver_state import keep_driver_state_for_class
+        keep_driver_state_for_class(cls)
         rf = importlib.util.module_from_spec(_RF_SPEC)
         sys.modules[_RF_SPEC.name] = rf
         _RF_SPEC.loader.exec_module(rf)

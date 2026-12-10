@@ -208,7 +208,8 @@ PAGE_GROUPS: list[tuple[str, str, str, list[str]]] = [
     ]),
     ("arrayprobe", "18-api-cli-tools.md",
      "API reference: the CLI and visualisation tool", [
-        "cli.py", "__main__.py", "triage_server.py", "triage_context.py", "run_page.py",
+        "cli.py", "config_init.py", "__main__.py", "triage_server.py", "triage_context.py",
+        "run_page.py",
         "diagnostic_views.py",
         "review_sampling.py", "review_agreement.py",
         "tools/__init__.py", "tools/make_demo_flight.py", "tools/make_tas_file.py",

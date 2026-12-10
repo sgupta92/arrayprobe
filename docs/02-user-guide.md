@@ -12,7 +12,7 @@
 
 ![The four stages and the file each writes](figures/pipeline_stages.svg)
 
-From Python (the entry point is documented in [the selector API](24-api-selector.md)), `arrayprobe.engine()` returns v3.5 and `arrayprobe.engine("soda2")` the SODA-2 port;
+From Python (the entry point is documented in [the selector API](24-api-selector.md)), `arrayprobe.engine()` returns v3.5 and `arrayprobe.engine("soda2")` the SODA-2 port.
 An earlier translation of UIOOPS v3.1.4 reproduced archived products and is not part of this package ([Choosing an engine](27-choosing-an-engine.md)).
 `arrayprobe engines --catalogue` lists which package implements each module. `run_flight.py`
 requires the engine and the preset; a v3.5 2D-S run also needs an aircraft file (`--tas-file`) and
@@ -45,8 +45,8 @@ are relative to the TOML.
   engine 3.5 counts **48 into used bins**. Without it, the four particles land in the first bin.
 - **The demo 2D-S is sized on the 2D-S 128-bin ladder.** Stock v3.5's `sizeDist.m` has no case for
   the `DEMO` project and would fall to the HVPS table (28 bins, 0.2–30 mm). Engine 3.5 corrects
-  this by default and records it in the stamp (`bins=2ds-ladder(...)`); `--protective off` keeps
-  the stock table.
+  this by default and records it in the stamp (`bins=2ds-ladder(...)`); `bin_table_fix = false`
+  in the run file's `[enhancements]` table keeps the stock table.
 - **The file is large and mostly NaN, faithfully.** About 68 MB;
   its `time` dimension is **22,004 seconds**, four with data: the stem's summary time (00:00:00) predates the records
   (06:06:40), and combine pads the gap with NaN, as `combine_sizedist.m` does. Naming the file
@@ -71,9 +71,7 @@ tar -xzf uiops-v3.5.tar.gz --wildcards --strip-components=1 -C UIOPS-v3.5/joefin
     '*/ImagefileExamplePECAN'
 ```
 
-Then decode it:
-
-copy the run-file template
+Then decode it. Copy the run-file template
 [`examples/configs/cip_uiops/cip_run.toml`](../examples/configs/cip_uiops/cip_run.toml) to
 `pecan_run.toml`, keep `[run].engine = "3.5"`, set `[run].stages = "2"` (decode only) and name
 the DMT format for this file, then run it from the repository root:
@@ -90,9 +88,10 @@ own flight, write it with `arrayprobe make-tas-file` and run `arrayprobe run <co
 
 ## Process a flight
 
-`arrayprobe run <config.toml>` runs four internal stages, chosen with `[run].stages`: decode
-reads a raw file, image processing frames particles out of it, size distribution computes
-one-second distributions, and combine stitches a flight's files into one product. SPEC,
+`arrayprobe run <config.toml>` runs four internal stages, chosen with `[run].stages` by the
+code in brackets: decode (`2`) reads a raw file, image processing (`3`) frames particles out of
+it, size distribution (`4`) computes one-second distributions, and combine (`c`) stitches a
+flight's files into one product. `"34"` runs image processing and size distribution only. SPEC,
 DMT, PMS and SEA raw formats are supported; a new campaign is a configuration row, not a code
 change ([Conventions](09-conventions.md)).
 
@@ -122,8 +121,9 @@ cd arrayprobe   # the repository root
 ```
 
 This runs the v3.5 engine on 2D-S files with the shipped demo preset (`DEMO_2DS_H`); name your own campaign's preset instead; `--tas-source auto` supplies the aircraft airspeed a v3.5 2D-S run needs. For your own data, see [Pick an engine](#pick-an-engine).
-The driver decodes each raw file, runs `imgProc_sm` and `sizeDist`, combines, and writes a `.call`
-sidecar per output recording how it was invoked. `--stages 34` skips decoding; `--diode-corrected`
+The driver decodes each raw file, runs image processing (UIOOPS's `imgProc_sm`) and the size
+distribution (`sizeDist`), combines, and writes a `.call`
+sidecar per output recording how it was invoked. `--stages 34` skips decoding (stage codes as above); `--diode-corrected`
 writes a confirmed stuck-diode mask to a separate file. `--jobs 2` runs two files at once;
 `--s2-jobs 6` splits one large file's decode (a dense 157 MB file: 498 s → 153 s). Both default to
 serial and live in the **port**, not the [enhancements](05-enhancements.md), because they move no
@@ -131,7 +131,15 @@ written byte. `--tas-ratio on` (engine 3.5, needs `--tas-source` or `--tas-file`
 `--s2-jobs` and equals the serial decode. The driver checks every input is readable before stage 2
 (exit 1 if not).
 
-**Stray-pixel correction (engine 3.5, on by default).** UIOOPS sizes an image as a whole, so a particle plus a few far-off stray pixels is sized too large. Engine 3.5 removes groups of at most 2 pixels lying more than 8 empty diodes from a single main piece of at least 9 pixels, sizes the main piece alone and writes each image's removed count to `image_stray_pixels_removed`. Turn it off with `--stray-pixel off` or `[enhancements] stray_pixel_fix = false` (the command line wins); the `.call` stamp records `stray_pixel=on:g8,n2,m9` or `stray_pixel=off`. Worked examples: `examples/5_data_quality/04_stray_pixel_images.ipynb`.
+**Stray-pixel correction (engine 3.5, on by default).** UIOOPS sizes an image as a whole, so a
+particle plus a few far-off stray pixels is sized too large.
+
+- **What it does:** removes groups of at most 2 pixels lying more than 8 empty diodes from a
+  single main piece of at least 9 pixels, and sizes the main piece alone.
+- **Where it shows:** each image's removed count is in `image_stray_pixels_removed`; the `.call`
+  stamp records `stray_pixel=on:g8,n2,m9` or `stray_pixel=off`.
+- **Turn it off:** `[enhancements] stray_pixel_fix = false` in the run file.
+- **Worked examples:** `examples/5_data_quality/04_stray_pixel_images.ipynb`.
 
 ## Process a flight with SODA-2
 
@@ -167,13 +175,13 @@ python -m arrayprobe.cli combine sd.H.nc base160906064017.combined.H.2DS.cdf --f
 - The chunking and the `d_choice` and `sa_method` choices (**they change the science**, [Configuration](06-configuration.md)) come from the preset the run names.
 - `combine`: `--summary-time` is the summary file's `YY_MM_DD_HH_MM_SS` basename; on `--engine 3.5`,
   `--borrowed-combine` is required.
-- `intarr-threshold` turns a `proc` file into the optional inter-arrival threshold file `sizedist`
-  takes as its twelfth argument.
+- `intarr-threshold` turns a `proc` file into the optional inter-arrival threshold file, the
+  input the size distribution uses to remove shattered fragments (`sizeDist`'s twelfth argument).
 
 Which enhancements act where: [Enhancements by stage](25-enhancements-by-stage.md). Arguments
 that matter more than they look:
 
-- **The twelfth `sizeDist` argument.** Any threshold file — *even one that does not exist* —
+- **The inter-arrival threshold file (`sizeDist`'s twelfth argument).** Any threshold file — *even one that does not exist* —
   enables shattering removal on the per-probe default; none skips it and accepts ~58 % more
   particles. The `.call` sidecar records which.
 - **`ia_thresh_type`**: `0` per-probe default, `1` the file's per-second values, `2` its

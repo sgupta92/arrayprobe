@@ -18,7 +18,7 @@ cd arrayprobe   # the repository root
 Before running it, edit the five fields that name a file or a time: `fn` (your
 `.2DS` raw file), `pth` (your 1 Hz true-airspeed file, or remove it and set
 `fixedtas`), `date`, `starttime` and `stoptime`. The getting-started notebooks
-`03_choosing_an_engine` and `04_soda2_end_to_end` read this file and replace
+`03_choosing_an_engine` reads this file and replace
 exactly those fields, so what they run is this configuration.
 
 A config file selects; it never describes a threshold. Everything that changes a

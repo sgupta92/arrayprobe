@@ -7,7 +7,7 @@
 
 <!-- argparse help as printed by Python 3.12; clidoc.py --check compares on that version -->
 
-Start with `arrayprobe make-demo-flight`, which writes a small synthetic raw file, then process a flight with `arrayprobe run <config.toml>`: it runs every stage on the engine the file names ([run].engine, required; use "3.5", UIOOPS v3.5, for new data, UIOOPS being the University of Illinois/Oklahoma Optical Array Probe Processing Software, its repository spelled UIOPS; examples/configs/ has configs). To run one stage at a time, use `arrayprobe run` with [run].stages. `arrayprobe engines` says which engine does what.
+Start here: `arrayprobe demo` makes a synthetic flight and processes it, no data needed. Then process your own flight with `arrayprobe run <run.toml> <raw file>`; examples/configs/ has configuration files to copy. To run one stage at a time, use `arrayprobe run` with [run].stages. `arrayprobe engines` says which engine does what.
 
 ## Commands at a glance
 
@@ -52,12 +52,14 @@ Start with `arrayprobe make-demo-flight`, which writes a small synthetic raw fil
 
 | Command | What it does |
 |---|---|
+| `demo` | START HERE: make a synthetic flight and process it end to end (no data needed) |
 | `inventory` | list raw files with size, SHA-256 and empty/truncated flags (JSON + CSV) |
 | `check-counts` | reconcile a size-distribution file's binned counts with its particle file, second by second, naming the cause of every excluded particle |
 | `triage-recheck` | write a blind re-check queue of particles a person already labelled |
 | `triage-agreement` | report label agreement (Cohen's kappa) between first and re-check labels |
 | `tune` | what a user can change for the default engine, and whether it has any effect |
 | `reproduce-report` | compare a product with an archived product, listing every differing cell |
+| `config` | write a starting run configuration (run.toml) |
 
 ## How to read this page
 
@@ -73,6 +75,26 @@ Each command below is shown exactly as `arrayprobe <command> --help` prints it. 
 
 **positional arguments** are given in order with no flag in front; **options** start with `-` or `--`. A flag with no text after it has no further explanation in the parser. "Default off" means the run is unchanged unless you pass the flag.
 
+## `demo`
+
+```
+usage: arrayprobe demo [-h] [--seconds SECONDS] [folder]
+
+The first command to try. Writes a synthetic 2D-S flight and its run settings
+into FOLDER (make-demo-flight --dense --with-config), processes it on the
+default engine, UIOOPS v3.5 (run ... --yes), and lists what came out. The same
+two commands typed by hand give the same files. Synthetic, not validated
+science: it proves the chain runs.
+
+positional arguments:
+  folder             a new or empty folder for the flight and its outputs
+                     (default: arrayprobe-demo)
+
+options:
+  -h, --help         show this help message and exit
+  --seconds SECONDS  synthetic seconds to write (default: 5, at least 2)
+```
+
 ## `run`
 
 ```
@@ -84,12 +106,11 @@ usage: arrayprobe run [-h] [--dry-run] [--yes] [--jobs N] [--enh-jobs N]
                       [--tas-ratio {off,on}] [--iat-file IAT_FILE]
                       config [raw ...]
 
-One line of code to run and one file to configure. Every choice -- engine,
-fidelity profile, campaign preset, output directory, which stages -- is named
-in the file (arrayprobe.config); nothing here is assumed. Without [run].out,
-output goes to an 'output' folder beside the config file. Runs the batch
-driver (arrayprobe.driver.run_flight) with every setting read from [run] -- no
-new pipeline logic.
+Runs a flight through the stages one TOML file selects. Every choice --
+engine, fidelity profile, campaign preset, output directory, which stages --
+is named in the [run] table of that file; nothing here is assumed. Without
+[run].out, products go to an 'output' folder beside the file. Example:
+arrayprobe run run.toml raw.2DS --yes
 
 positional arguments:
   config                a run configuration TOML (arrayprobe.config)
@@ -97,38 +118,34 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --dry-run             preflight only, decode nothing
-  --yes, -y             accept the configuration this prints without being
-                        asked. A config that declares [thresholds] needs no
-                        confirmation and ignores this; one that declares none
-                        is confirmed before the run starts, and where stdin is
-                        not a terminal (a detached run, CI) it refuses to
-                        start without this flag rather than blocking on a
-                        prompt nobody can answer.
+  --dry-run             check the config and input files, decode nothing,
+                        write nothing
+  --yes, -y             skip the 'accept this configuration?' question. Needed
+                        where stdin is not a terminal (a detached run, CI),
+                        which refuses to start without it; a config that
+                        declares [thresholds] is never asked and ignores it.
   --jobs N              process N raw files at once, one worker process each
                         (default 1). Helps a flight recorded as many files;
                         outputs are the same as a one-at-a-time run.
-  --enh-jobs N          run the out-of-focus correction across N worker
-                        processes when --enhancements applies it (default 1).
-                        Separate from --jobs, which spreads raw files: the
-                        corrections run after every file is done. The written
-                        files are the same for any N.
-  --s2-jobs N           decode one raw file across N worker processes (default
-                        1). Helps a flight recorded as one large file, where
+  --enh-jobs N          worker processes for the --enhancements corrections
+                        (default 1). Separate from --jobs, which spreads raw
+                        files: the corrections run after every file is done.
+                        The written files are the same for any N.
+  --s2-jobs N           split ONE large raw file over N processes (default 1).
+                        Helps a flight recorded as one large file, where
                         --jobs has nothing to spread; the decoded file is
                         byte-identical to a one-process decode. 2D-S/HVPS
-                        (SPEC) files only: where the engine or format has no
-                        parallel decoder the run refuses the flag rather than
-                        ignore it.
-  --chunks N            split each file's image processing (particle framing)
-                        into N record ranges run in parallel and merged
-                        (default 1); the merged file is byte-identical to an
-                        unsplit run. Independent of --jobs, which spreads
-                        files rather than one file's records.
-  --jit                 speed only, default off: the image-processing stage's
-                        hot kernels through numba (arrayprobe.jit_kernels);
-                        the proc file is byte-identical, which the test suite
-                        checks
+                        files only: where the engine or format has no parallel
+                        decoder the run refuses the flag rather than ignore
+                        it.
+  --chunks N            process each file's image records in N ranges run in
+                        parallel and merged (default 1); the merged file is
+                        byte-identical to an unsplit run. Independent of
+                        --jobs, which spreads files rather than one file's
+                        records.
+  --jit                 faster image processing through numba (needs numba
+                        installed; default off); the proc file is byte-
+                        identical, which the test suite checks
   --enhancements        default off: after the stages finish, apply the
                         corrections this config's [enhancements] table names
                         to the products the run wrote, each into its own
@@ -143,8 +160,8 @@ options:
                         preset (a renamed file); recorded as
                         accept_preset_mismatch=on in the .call stamps
   --accept-unstamped    default off, forwarded to the batch driver: accept an
-                        input product with no .call stamp instead of refusing
-                        it
+                        input file with no .call sidecar (the record of how it
+                        was made) instead of refusing it
   --accept-flagged      default off, forwarded to the batch driver: process a
                         raw file the input inventory flags as empty instead of
                         refusing it; the decode .call records the inventory
@@ -157,21 +174,20 @@ options:
                         combined
   --tas-grid {probe,regular}
                         forwarded to the batch driver only when given: the
-                        time vector the size-distribution stage gets under a
-                        TAS source; when not given, the flight runner picks
-                        'probe' (the probe's own airspeed seconds), or
+                        time base of the size distributions: 'probe' = the
+                        probe's own airspeed seconds, 'regular' = one per
+                        second. When not given, the flight runner picks
                         'regular' on a run with no archived product and an
-                        airspeed source; --protective off, or tas_grid_fix =
-                        false in the config, keeps 'probe'
+                        airspeed source, else 'probe'; tas_grid_fix = false in
+                        the config keeps 'probe'
   --tas-ratio {off,on}  forwarded to the batch driver only when given: v3.5
                         only: write tasRatio from an aircraft airspeed source
                         (changes the product); off when not given
-  --iat-file IAT_FILE   forwarded to the batch driver only when given: the
-                        inter-arrival threshold file the size-distribution
-                        stage uses to reject shattered particles (UIOOPS
-                        sizeDist.m's optional last input); when neither this
+  --iat-file IAT_FILE   forwarded to the batch driver only when given: file of
+                        inter-arrival thresholds the size-distribution stage
+                        uses to reject shattered particles; when neither this
                         nor a [shattering] section names one, engine 3.5 runs
-                        no inter-arrival rejection (iaThreshType 0)
+                        no inter-arrival rejection
 ```
 
 ## `reprocess`
@@ -179,16 +195,19 @@ options:
 ```
 usage: arrayprobe reprocess [-h] --preset PRESET [--tas-file TAS_FILE] product
 
-Reads the product's .call sidecar, re-runs the one stage that wrote it (image
-processing for proc.*, size distribution for sd.*; either engine, from the
-stamp) under exactly that configuration, from the input beside it, and diffs
-the fresh file against the product. Refuses -- exit 2, nothing run -- unless
-the batch driver's own label function regenerates the recorded stamp character
-for character, and unless the stage's input carries the matching stamp. Exit 0
-identical (Creation Time skipped, source paths compared by basename), 1
-differs. The fresh file is written to a temporary directory and discarded; the
-product is never modified. Decode and combine products are refused: their
-stamps do not record the raw file or the combine call.
+Re-runs the stage that made a proc/sd file with the same settings and reports
+whether the result is identical. Example: arrayprobe reprocess proc.x.nc
+--preset NAME. It reads the product's .call sidecar, re-runs the one stage
+that wrote it (image processing for proc.*, size distribution for sd.*; either
+engine, from the stamp) under exactly that configuration, from the input
+beside it, and diffs the fresh file against the product. Refuses -- exit 2,
+nothing run -- unless the batch driver's own label function regenerates the
+recorded stamp character for character, and unless the stage's input carries
+the matching stamp. Exit 0 identical (Creation Time skipped, source paths
+compared by basename), 1 differs. The fresh file is written to a temporary
+directory and discarded; the product is never modified. Decode and combine
+products are refused: their stamps do not record the raw file or the combine
+call.
 
 positional arguments:
   product              a proc.*.nc (image processing) or sd.*.nc (size
@@ -196,9 +215,9 @@ positional arguments:
 
 options:
   -h, --help           show this help message and exit
-  --preset PRESET      the campaign preset the product was run under (the
-                       batch driver's PRESETS). REQUIRED: no stamp records the
-                       preset, so it is named, never assumed
+  --preset PRESET      the campaign preset the product was run under (as in
+                       [run].preset of its config). REQUIRED: no stamp records
+                       the preset, so it is named, never assumed
   --tas-file TAS_FILE  the aircraft TAS file, for a proc.* product whose stamp
                        names one (the stamp records its basename only, which
                        must match). Not needed for a product made under a TAS
@@ -241,13 +260,15 @@ usage: arrayprobe compare [-h] [-v] [--var NAME] [--classes]
                           [--min-join MIN_JOIN]
                           [left] [right]
 
-Read the join block first, always. A value difference reported against a bad
-join is an artefact of the alignment, not a finding, and the two are
-indistinguishable once you are looking at a column of numbers. Exit status is
-0 when the comparison is ACCEPTED (>=--min-join join, no failure in an
-asserting tolerance class, no unclassified variable, no duplicate join keys)
-and 1 otherwise, so it can gate a run without anyone reading the output; 2 is
-a usage or file error.
+Compares two output files (ours vs a reference) particle by particle: it
+prints a join block (how many particles matched between the files), then the
+differences by tolerance class. Read the join block first: a value difference
+reported against a bad join is an artefact of the alignment, not a finding.
+Example: arrayprobe compare ours.nc ref.nc. Exit status is 0 when the
+comparison is ACCEPTED (>=--min-join join, no failure in an asserting
+tolerance class, no unclassified variable, no duplicate join keys), 1 when
+not, 2 for a usage or file error, so it can gate a run; --classes explains the
+tolerance classes (the files are not needed for it).
 
 positional arguments:
   left                 the file under test (usually ours)
@@ -261,29 +282,38 @@ options:
                        (repeatable); the join is always computed in full
   --classes            print the tolerance classes and what each one means,
                        then exit
-  --min-join MIN_JOIN  join fraction required for acceptance (default 0.999)
+  --min-join MIN_JOIN  smallest fraction of particles that must match between
+                       the files for acceptance (default 0.999)
 ```
 
 ## `gallery`
 
 ```
-usage: arrayprobe gallery [-h] --decoded-dir DECODED_DIR --flight FLIGHT --out
-                          OUT
+usage: arrayprobe gallery [-h] [--decoded-dir DECODED_DIR] [--flight FLIGHT]
+                          --out OUT
                           [--classes {accepted,rejected,unsure} [{accepted,rejected,unsure} ...]]
                           [--scale SCALE] [--no-crop] [--limit LIMIT]
                           [--no-index]
+                          [proc]
 
 Visualisation only -- it reads a decoded file and its proc file and writes
 images; it computes nothing and changes nothing.
 
+positional arguments:
+  proc                  the proc file, e.g. out/proc.base160101000000.H.nc;
+                        the decoded image file beside it is found from its
+                        stamp, so no second name is needed (replaces
+                        --decoded-dir and --flight)
+
 options:
   -h, --help            show this help message and exit
   --decoded-dir DECODED_DIR
-                        directory holding proc.<flight>.nc and its decoded
-                        image file: <flight>.nc from the v3.5 engine (the
-                        default, e.g. base160101000000.H.nc)
-  --flight FLIGHT       flight stem including the channel, e.g.
-                        base170817073523.H
+                        older form, with --flight: directory holding
+                        proc.<flight>.nc and its decoded image file:
+                        <flight>.nc from the v3.5 engine (the default, e.g.
+                        base160101000000.H.nc)
+  --flight FLIGHT       older form, with --decoded-dir: flight stem including
+                        the channel, e.g. base170817073523.H
   --out OUT             output root; a <flight>/ subdirectory is created under
                         it
   --classes {accepted,rejected,unsure} [{accepted,rejected,unsure} ...]
@@ -303,8 +333,9 @@ options:
 ```
 usage: arrayprobe inventory [-h] --out OUT [--format {spec,dmt,pms_2d}] dir
 
-Reads raw bytes only; writes <out>.json and <out>.csv, one row per file.
-Computes no product and changes nothing.
+Lists raw files with size, SHA-256 and empty/truncated flags, one row per
+file; writes <out>.json and <out>.csv. Reads raw bytes only: computes no
+product and changes nothing. Example: arrayprobe inventory rawdir --out inv
 
 positional arguments:
   dir                   directory of raw files (or one file)
@@ -437,22 +468,24 @@ options:
 ```
 usage: arrayprobe provenance [-h] [--require] paths [paths ...]
 
-Per file: the engine, profile and stage its stamp records, the stamp's format,
-its link count, and its state -- stamped, unstamped, orphan-stamp (a sidecar
-whose product is gone), in-flight, legacy-json or unparseable. A directory
-expands to every .nc/.cdf in it plus every orphan sidecar. Nothing here infers
-an engine from a date, a filename or a neighbouring file: a product whose
-stamp does not name one is reported as unrecorded, which is the true answer.
-The git revision printed at the end is THIS CHECKOUT's, not the product's --
-no stamp records the revision that wrote it.
+Shows, for each output file, how it was made (engine, profile, stage), read
+from its .call sidecar. Example: arrayprobe provenance output/. Also printed:
+the stamp's format, its link count, and its state -- stamped, unstamped,
+orphan-stamp (a sidecar whose product is gone), in-flight, legacy-json or
+unparseable. A directory expands to every .nc/.cdf in it plus every orphan
+sidecar. Nothing here infers an engine from a date, a filename or a
+neighbouring file: a product whose stamp does not name one is reported as
+unrecorded, which is the true answer. The git revision printed at the end is
+THIS CHECKOUT's, not the product's -- no stamp records the revision that wrote
+it.
 
 positional arguments:
   paths       products or directories
 
 options:
   -h, --help  show this help message and exit
-  --require   exit 1 unless every path is 'stamped' -- the form a script
-              wants, and the form that makes 'all clear' mean something
+  --require   exit 1 unless every path is 'stamped', i.e. has a valid stamp
+              (for scripts)
 ```
 
 ## `diode-masks`
@@ -502,9 +535,9 @@ tolerance.
 
 positional arguments:
   {timing-closure,by-condition}
-    timing-closure      does the probe's particle clock agree with its
-                        housekeeping clock?
-    by-condition        per-second agreement against the archived product,
+    timing-closure      check that the probe's particle clock agrees with its
+                        housekeeping clock
+    by-condition        compare each second against the archived product,
                         split by how much cloud the probe was in
 
 options:
@@ -570,14 +603,14 @@ options:
 ```
 usage: arrayprobe view [-h] {strip,second,hollow} ...
 
-Visualisation only: each view reads the port's own outputs and computes no
-pipeline number (arrayprobe.diagnostic_views). The triage server serves the
-record strip at /strip/<flight>.
+Pictures of files the pipeline already wrote; each view reads existing outputs
+and computes no pipeline number. strip = image records, second = one second
+bin by bin, hollow = the effect of 'H' (hollow) particles. The triage server
+serves the record strip at /strip/<flight>.
 
 positional arguments:
   {strip,second,hollow}
     strip               whole image records with their particles in place
-                        (HydroViewer's view)
     second              one second of two sd files bin by bin, with the
                         particles behind the differing cells
     hollow              how much of a between-engine difference hollow ('H')
@@ -765,18 +798,19 @@ usage: arrayprobe make-demo-flight [-h] [--seconds SECONDS]
                                    [--distinct-counters] [--with-config]
                                    path
 
-Builds a raw SPEC-shaped .2DS recording from nothing -- the quickstart input,
+Writes a synthetic raw 2D-S (.2DS) file from nothing -- the quickstart input,
 so the pipeline can be exercised without any archived data or Octave. It also
 writes <stem>.aircraft.cdf beside it, an aircraft airspeed (TAS) series that
 the default v3.5 engine needs. Synthetic, not validated science: it proves the
 chain runs and writes valid files, and is not a stand-in for the comparisons
 against archived products and the original MATLAB code that the package's
 accuracy claims rest on. Name the output base<YYMMDDhhmmss>.2DS if you intend
-to reach the combine stage, which reads the flight date from the stem. WITHOUT
---dense the flight is deliberately sparse: its one particle per second has an
-arbitrary inter-arrival time, so sizeDist rejects every particle as sub-6 us
-and the combined product is all fill value. Pass --dense for a run that yields
-a real size distribution.
+to reach the combine stage, which reads the flight date from the stem. Pass
+--dense for a populated size distribution. Without it the flight is
+deliberately sparse (one particle per second with an arbitrary inter-arrival
+time), so the size-distribution stage rejects every particle as under 6 us and
+the combined product is all fill value. Example: arrayprobe make-demo-flight
+demo/base160101000000.2DS --dense --with-config
 
 positional arguments:
   path                 output path, e.g. base160101000000.2DS
@@ -790,13 +824,13 @@ options:
                        distribution comes out populated. This is the demo to
                        run first.
   --distinct-counters  give each image packet its own particle counter
-                       (default: the constant 7), so SODA-2's spec_index keeps
-                       every particle; changes the written bytes
-  --with-config        also create the output folder if needed and write a
-                       ready-to-run run.toml beside the flight, so `arrayprobe
-                       run <folder>/run.toml <flight> --yes` works from a
-                       plain pip install, without the repository's examples/
-                       folder
+                       (default: every packet repeats the value 7), which the
+                       SODA-2 engine needs to keep every particle; changes the
+                       written bytes
+  --with-config        also write a ready-to-run run.toml beside the flight
+                       (creating the folder if needed), so `arrayprobe run
+                       <folder>/run.toml <flight> --yes` works from a plain
+                       pip install
 ```
 
 ## `make-tas-file`
@@ -931,7 +965,8 @@ options:
   -h, --help     show this help message and exit
   --catalogue    also list every module and which package implements it for
                  that engine, and why
-  --module NAME  describe only this module; repeatable
+  --module NAME  describe only this module (names are listed by --catalogue);
+                 repeatable
 ```
 
 ## `tune`
@@ -1269,4 +1304,37 @@ options:
   -h, --help   show this help message and exit
   --out OUT    write the Markdown report here (default: stdout)
   --json JSON  also write the report as JSON here
+```
+
+## `config`
+
+```
+usage: arrayprobe config [-h] {init} ...
+
+Write a commented run configuration to start from. `arrayprobe config init`
+writes run.toml in this folder.
+
+positional arguments:
+  {init}
+    init      write a commented run.toml for the default engine (UIOOPS v3.5)
+
+options:
+  -h, --help  show this help message and exit
+```
+
+### `config init`
+
+```
+usage: arrayprobe config init [-h] [--force] [path]
+
+Write a commented run.toml for the default engine (UIOOPS v3.5). Each setting
+has a note saying what it does; the lines to change for your own data say
+"change this". An existing file is never replaced unless you add --force.
+
+positional arguments:
+  path        where to write the file (default: run.toml in this folder)
+
+options:
+  -h, --help  show this help message and exit
+  --force     replace the file if it already exists
 ```

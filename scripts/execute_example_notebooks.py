@@ -120,8 +120,10 @@ def _scrub_outputs(nb: dict) -> int:
             slots = []
             if "text" in output:
                 slots.append((output, "text"))
-            if "text/plain" in output.get("data", {}):
-                slots.append((output["data"], "text/plain"))
+            # text/html too: an xarray Dataset's HTML repr carries the same attributes.
+            for mime in ("text/plain", "text/html"):
+                if mime in output.get("data", {}):
+                    slots.append((output["data"], mime))
             for holder, key in slots:
                 value = holder[key]
                 lines = value if isinstance(value, list) else [value]

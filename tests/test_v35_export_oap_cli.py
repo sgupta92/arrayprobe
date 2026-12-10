@@ -92,6 +92,34 @@ class TestExportOapEntryPoint(unittest.TestCase):
         _, _, got = read_oap_2ds(out, probe_id=b"SV")
         self.assertEqual(len(got), 5)
 
+    def _with_unshaded(self) -> tuple[Path, list[tuple[np.ndarray, int]]]:
+        # The v3.5 decode writes a timing-only H particle (NH = 2) as zero columns before its
+        # boundary (read_binary_SPEC.m:297-355); here one in each record, between shaded ones.
+        records = [list(rec) for rec in self.records]
+        records[0].insert(1, (np.zeros((3, 128), dtype=np.uint8), 4242))
+        records[1].append((np.zeros((2, 128), dtype=np.uint8), 4343))
+        dec = self.dir / "unshaded.H.nc"
+        _write_decode(dec, records)
+        return dec, [p for rec in records for p in rec]
+
+    def test_unshaded_particles_are_kept_by_default(self) -> None:
+        dec, every = self._with_unshaded()
+        out = self.dir / "default.2d"
+        self._run(str(dec), str(out), "--probe", "2DS", "--timing-convention", "own")
+        _, _, got = read_oap_2ds(out, probe_id=b"SH")
+        self.assertEqual([g.timing for g in got], [t for _, t in every])
+
+    def test_skip_unshaded_drops_particles_with_no_shaded_pixel(self) -> None:
+        dec, every = self._with_unshaded()
+        out = self.dir / "skip.2d"
+        self._run(str(dec), str(out), "--probe", "2DS", "--timing-convention", "own",
+                  "--skip-unshaded")
+        _, _, got = read_oap_2ds(out, probe_id=b"SH")
+        kept = [(img, t) for img, t in every if img.any()]
+        self.assertEqual([g.timing for g in got], [t for _, t in kept])
+        for (img, _), g in zip(kept, got, strict=True):
+            self.assertTrue(np.array_equal(g.shaded, img))
+
     def test_non_2ds_refused(self) -> None:
         dec = self.dir / "flight.H.nc"
         _write_decode(dec, self.records)

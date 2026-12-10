@@ -56,6 +56,12 @@ PROVENANCE_IMPORTS = ("arrayprobe.provenance", "provenance")
 #: The work package that introduced this check
 #: owns only the parser and these two tests, so nothing below is edited by it.
 EXEMPT: dict[str, str] = {
+    "src/arrayprobe/cli.py":
+        "Uses arrayprobe.provenance for every stamp it writes or reads (provenance.write, "
+        "provenance.report, provenance.engine_of), but through a stand-in, provenance = "
+        "_lazy_import('arrayprobe.provenance'), so that `arrayprobe --help` does not load it; "
+        "the import walk sees no import statement. The '*.call' literal is help text naming "
+        "the sidecar. tests/test_cli_starts_light.py holds the stand-in to the real module.",
     "src/arrayprobe/run_page.py":
         "Lists the .call files a launched run wrote (by suffix and mtime) so the Run page can "
         "link them; it opens none of them and derives no engine from any, so an absent stamp "

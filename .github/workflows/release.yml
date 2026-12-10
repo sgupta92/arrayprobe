@@ -135,7 +135,7 @@ jobs:
 
       - name: Install the three wheels into a clean environment
         # From the built wheels, not the checkout and not editable. Naming all three on one
-        # command line lets pip satisfy the enhancements' `arrayprobe>=0.1.0,<0.2` from the
+        # command line lets pip satisfy the enhancements' `arrayprobe>=0.1.0,<0.3` from the
         # wheel built here rather than from the index; third-party dependencies come from
         # PyPI as a user's install would.
         run: |
@@ -184,7 +184,7 @@ jobs:
           path: dist/
 
       - name: Install the three distributions from their sdists into a clean environment
-        # One command line, so pip satisfies the enhancements' `arrayprobe>=0.1.0,<0.2` from the
+        # One command line, so pip satisfies the enhancements' `arrayprobe>=0.1.0,<0.3` from the
         # sdist built here rather than from the index; --no-binary forces each sdist over the
         # wheel beside it.
         run: |

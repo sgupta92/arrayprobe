@@ -23,7 +23,7 @@ package ([Validation](04-validation.md)).
 | regenerate or audit a product UIOOPS already wrote, such as an archived campaign file | not possible with this package | those products were written by an earlier UIOOPS release, which this package does not translate |
 | compare against a different processing lineage | the **SODA-2 chain** | NCAR's IDL processing, ported separately; a cross-check, never a reference for UIOOPS |
 
-`arrayprobe run` runs the engine the configuration file names (`[run].engine = "3.5"`; see [Configuration](06-configuration.md)), and `[run].stages` selects which stages it runs; there is
+`arrayprobe run` runs the engine the configuration file names (`[run].engine = "3.5"`; see [Configuration](06-configuration.md)), and `[run].stages` selects which stages it runs (`arrayprobe config init` writes a commented starting `run.toml` to edit); there is
 no separate per-stage subcommand. An engine this package does not ship is refused with a usage error. From Python, `uiops.engine()` returns the v3.5 engine; `arrayprobe.engine()` reaches v3.5 and `"soda2"`. To list the engines
 (`--catalogue` adds which package implements each module):
 
@@ -72,7 +72,8 @@ gaps](10-known-gaps.md) lists each.
 
 The corrections live in their own package, `arrayprobe-uiops-enhancements`, which the port never
 depends on. **On engine 3.5 a batch run corrects data-destroying upstream defects by default
-(`--protective off` opts out; stray-pixel removal has its own `--stray-pixel off`), and probes
+(`[enhancements] protective = false` in the run file opts out; stray-pixel removal has its own
+`stray_pixel_fix = false`), and probes
 with no archived product get further corrections; the full list is in
 [Choosing an engine](27-choosing-an-engine.md#corrections-engine-35-applies-by-default).** Any
 other correction the configuration file does not name is off. To turn one on, name it
@@ -91,8 +92,8 @@ form). It writes corrected copies as
 correction was applied or skipped, and why.
 
 One of the defaults is not in that package: the v3.5 engine's stray-pixel correction. When an image is one particle plus a few far-off stray pixels, it keeps the particle
-and sizes it alone. Turn it off with `--stray-pixel off` or `stray_pixel_fix = false` in the
-configuration (the command line wins); the `.call` stamp records it (`stray_pixel=on:g8,n2,m9`),
+and sizes it alone. Turn it off with `stray_pixel_fix = false` in the configuration's
+`[enhancements]` table; the `.call` stamp records it (`stray_pixel=on:g8,n2,m9`),
 and the output's `image_stray_pixels_removed` says which images it changed. Worked example: `examples/5_data_quality/04_stray_pixel_images.ipynb`.
 
 Where the developers fixed a defect in v3.5, its correction is refused on v3.5, since applying it

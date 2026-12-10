@@ -191,6 +191,8 @@ CATALOGUE: dict[str, Entry] = {
     "driver._load_record": _t("records the machine's other load while a timing runs"),
     "compare": _t("diff-triage between two output files"),
     "config": _t("run-configuration loading; selection only"),
+    "config_init": _t("writes the starter run file `arrayprobe config init` prints; selects, "
+                      "computes nothing"),
     "constants": _t("probe and project tables"),
     "diagnostic_views": _t("the record strip and one-second comparison views"),
     "diode_report": _t("per-diode occupancy reporting"),

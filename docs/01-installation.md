@@ -1,19 +1,11 @@
 # Installation
 > Python 3.12 or newer, one dependency set, no compiler and no licensed software.
 
-**In short:** `pip install arrayprobe`, plus `pip install arrayprobe-uiops-enhancements arrayprobe-soda2-enhancements` for the optional corrections packages. To run the suite or work on the code, the editable install is described in [CONTRIBUTING](../CONTRIBUTING.md). Nothing else is required; `[pinned]` installs every pinned dependency (numpy, netCDF4, scipy, matplotlib, numba, psutil, the optional zarr, xarray and pyarrow writers, and the test, lint and build tools); the two corrections packages are separate installs, and the suite needs them.
+**In short:** make a virtual environment from Python 3.12 or newer and `pip install arrayprobe`
+into it (below). The two corrections packages are optional. To work on the code or run the test
+suite, use the clone route further down, or [CONTRIBUTING](../CONTRIBUTING.md).
 
-**The speed comes with this package's base install, and costs nothing in fidelity.** Both engines take
-**opt-in parallelism proven byte-identical to the serial path by test — default serial, no accuracy
-traded** — with no extra dependency: `--chunks` and `--jobs` are stdlib `multiprocessing`. Measured on CIP: v3.5 stage 3 **2.5–2.6×** (`--chunks 8`, 269.5 s → 103.0 s = 2.62×; a repeat read
-2.48×; a contended run read 5.57× and is discarded, all 40
-netCDF variables byte-equal) and the SODA-2 buffer loop **3.70×** (`--jobs 12`, 413.1 s → 111.7 s,
-all 35 arrays byte-equal), on 12 logical cores. Both are CIP, one stage, one file — not a
-package-wide multiplier. Only `--jit` needs anything more (numba). Every figure, its scope and
-every case where a parallel run is **refused** rather than returning a fast wrong answer:
-[Processing speed](32-processing-speed.md).
-
-**See also** [User guide](02-user-guide.md) for what to run next · [Known gaps](10-known-gaps.md) for what is not implemented.
+**Next:** [Start here](00b-start-here.md), to run the demo and see what it wrote.
 
 ## From PyPI
 
@@ -32,6 +24,11 @@ python -m pip install arrayprobe-uiops-enhancements arrayprobe-soda2-enhancement
 `arrayprobe` is enough to process data. `arrayprobe-uiops-enhancements` carries the opt-in
 corrections for the UIOOPS engines and `arrayprobe-soda2-enhancements` those for the SODA-2 engine;
 each depends on `arrayprobe` and is never imported by it.
+
+Then `arrayprobe demo` makes a synthetic flight and processes it; [Start here](00b-start-here.md) says what it wrote.
+
+**That is all most readers need.** The rest of this page is for developers, packagers and anyone
+running the test suite.
 
 ## From a clone
 
@@ -74,8 +71,10 @@ python -m arrayprobe --help
 # or the console script: arrayprobe --help
 ```
 
+Success: the first line printed begins `usage: arrayprobe`.
+
 From a clone, confirm the install by running the suite — **a run collects 4,728 tests on this release, no MATLAB, no Octave, no reference
-data required** (the shipped source holds 5252 test methods; modules that need the undistributed upstream source trees skip as a whole, so a run counts fewer. How many of the collected tests skip is given below). The upstream sources (UIOOPS v3.5, SODA-2, and UIOOPS v3.1.4, kept only as the provenance record of an earlier translation used to validate the port and not shipped as an engine) are not redistributed; `scripts/upstream/` holds one SHA-256 manifest per source tree, listing the pinned upstream files, and `python scripts/fetch_upstream.py --dest <dir>` downloads them at the pinned commit, checks every hash and prints the environment-variable lines the skipped modules read. Most differential-oracle reference outputs are committed and run on a fresh clone.
+data required** (the shipped source holds 5311 test methods; modules that need the undistributed upstream source trees skip as a whole, so a run counts fewer. How many of the collected tests skip is given below). The upstream sources (UIOOPS v3.5, SODA-2, and UIOOPS v3.1.4, kept only as the provenance record of an earlier translation used to validate the port and not shipped as an engine) are not redistributed; `scripts/upstream/` holds one SHA-256 manifest per source tree, listing the pinned upstream files, and `python scripts/fetch_upstream.py --dest <dir>` downloads them at the pinned commit, checks every hash and prints the environment-variable lines the skipped modules read. Most differential-oracle reference outputs are committed and run on a fresh clone.
 Reference outputs cut from real campaign data are not distributed, so the checks that need them (among them the v3.5 sizeDist and combine drivers, the CIP/PIP/2DC/Fast2DC paths and the SODA-2 real-file runs) report as skipped, with the reason; those checks were run against Octave during development.
 
 ```bash
@@ -114,7 +113,7 @@ do not ship.
 
 ## Verifying a download
 
-`SHA256SUMS` is not in the source tree: it is attached to the GitHub Release of each version (for this one, the [v0.1.1 GitHub Release](https://github.com/sgupta92/arrayprobe/releases/tag/v0.1.1)), one `<sha256>  <path>` line for every file of the source, sorted by path. Download it from that release page into the root of the unpacked source (the zip or tar.gz GitHub offers for the tag, or a clone with LF line endings), then run the check from that root.
+`SHA256SUMS` is not in the source tree: it is attached to the GitHub Release of each version (for this one, the [v0.2.0 GitHub Release](https://github.com/sgupta92/arrayprobe/releases/tag/v0.2.0)), one `<sha256>  <path>` line for every file of the source, sorted by path. Download it from that release page into the root of the unpacked source (the zip or tar.gz GitHub offers for the tag, or a clone with LF line endings), then run the check from that root.
 
 ```bash
 sha256sum -c SHA256SUMS          # Linux; on macOS: shasum -a 256 -c SHA256SUMS

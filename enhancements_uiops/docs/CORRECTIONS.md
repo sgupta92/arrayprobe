@@ -2173,7 +2173,7 @@ therefore untouched — it already carries the fix.
 * **Python** — `reaccept_every_event_fix.run_sizedist(sizedist.run, <the engine's own
   arguments>, reaccept_every_event=True)` (default `False`), or `with
   reaccept_every_event_fix.bracketed_reacceptance(): sizedist.run(...)`. Either engine.
-  Demonstrated in `examples/7_analysis_and_outputs/08_enhancements_on_a_product.ipynb`.
+  Demonstrated in `examples/2_processing/08_opt_ins.ipynb`.
 * **Config file** — `[enhancements]` `reaccept_every_event_fix = true` resolves it ON. The
   `arrayprobe-enhanced run` driver has **no adapter** for it yet and records a named skip: re-running
   `sizeDist` needs the run's pressure and threshold file, which the `.call` stamp does not carry —

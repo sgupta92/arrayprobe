@@ -4,10 +4,9 @@
 This page runs the whole chain once on the built-in demo flight, before you point it at your own
 raw SPEC 2D-S file.
 
-**The demo flight is synthetic** (five seconds, 60 particles, a flat 130 m/s airspeed; the size distribution has 4 seconds, not 5:
-the reader never decodes a raw file's last record, here the fifth second's housekeeping packet, so
-the 1 Hz grid ends at the fourth second): it proves
-the chain runs, and its numbers are not cloud physics.
+**The demo flight is synthetic**: five seconds, 60 particles, a flat 130 m/s airspeed. It proves
+the chain runs; its numbers are not cloud physics. Its size distribution has 4 seconds, not 5: the
+reader never decodes a raw file's last record (here the fifth second's housekeeping packet).
 
 Every command runs from one working directory, which section 1 makes; no clone of the repository is needed. On Windows use `.venv\Scripts\python.exe` for
 `.venv/bin/python` and `.venv\Scripts\arrayprobe.exe` for `.venv/bin/arrayprobe`.
@@ -32,7 +31,7 @@ python3.12 -m venv .venv                                   # Windows: py -3.12 -
 and netCDF4.
 
 ```
-arrayprobe 0.1.1 (engines: UIOOPS v3.5 default; SODA-2 v2.26.0)
+arrayprobe 0.2.0 (engines: UIOOPS v3.5 default; SODA-2 v2.26.0)
 ```
 
 `arrayprobe run` uses the engine its configuration file names, v3.5 in the run below.
@@ -147,7 +146,7 @@ myflight/_decoded/
   base160101000000.tas.csv                   the probe's own per-second housekeeping: HHMMSS, TAS, ...
   base160101000000.NV.csv                    per image record: HHMMSS and the V channel's slice-count word
   proc.base160101000000.H.nc                 one row per particle: size, area, habit, reject code  (+ .call)
-  sd.base160101000000.H.nc                   one row per second x 28 size bins                  (+ .call, .tasqc.json)
+  sd.base160101000000.H.nc                   one row per second x 128 size bins                 (+ .call, .tasqc.json)
   base160101000000.combined.H.2DS.cdf      the flight product on a full-day time axis         (+ .call, .tasqc.json)
   base160101000000.load.json                 what else the machine was doing while this ran
 ```
@@ -158,8 +157,12 @@ Each output's **`.call` sidecar** records how it was made. The `sd` one:
 engine=3.5 iat_file=<none> profile=stock-v3.5 reject=(rej_zero_area=True,rej_split=True,rej_hollow=True,
 shadowed_area=25,max_edge_img_ar=6,max_comp_img_ar=5) shadow_diode=none tas_file=base160101000000.aircraft.cdf
 call=(iRectEllipse=0,iCalcAllDiodeStats=0,iQC=0,iNewHabit=0,tas_ratio=off) software=UIOOPS_v3.5
-sizedist=(iaThreshType=0,iCreateAspectRatio=0,iCreateBad=0,iSaveIntArrSV=0)
+stray_pixel=on:g8,n2,m9 sizedist=(iaThreshType=0,iCreateAspectRatio=0,iCreateBad=0,iSaveIntArrSV=0)
+bins=2ds-ladder(V11-fix) time_sv_fix=on zero_sv_seconds=0 time_grid_fix=0 time_grid_unresolved=0
+plausibility=(sec=4,pos=1.0000,nonfinite=0,dup=0,bins=128,accepted=60,ok)
 ```
+
+The stamp is one line, wrapped here.
 
 The combined product's stamp records the borrowed combine
 (`engine=3.5 combine=borrowed-oracles-fork:combine_sizedist.m opt_in=borrowed_combine=True`), the
@@ -173,7 +176,7 @@ itself does not ship with this package.
 ## 7. The variables that matter
 
 `sd.<stem>.H.nc` is per second (`time`, HHMMSS) by size bin (`bin_min`, `bin_mid`, `bin_max`,
-`bin_dD`, all mm; 28 bins from 10 µm), and every variable carries `units`. What each moment means
+`bin_dD`, all mm; 128 bins from 5 µm), and every variable carries `units`. What each moment means
 physically and where it is used in cloud science is in the
 [microphysics moments notebook](../examples/6_science/01_microphysics_moments.ipynb).
 
@@ -195,7 +198,7 @@ combine wrote none and the file reproduces it. Its time axis runs from the stem'
 last record: 22,004 s here, 4 with data, the rest fill. Naming the file from the true start time
 (`base160101060640.2DS`) removes the padding.
 
-On the demo: 4 seconds, 15 accepted particles in 2 of 28 bins.
+On the demo: 4 seconds, 48 counted particles in 10 of 128 bins.
 
 ## 8. Check the run reproduces itself
 
@@ -215,8 +218,9 @@ though its stamp names the file.
 
 ## 9. Turn an enhancement on, and off
 
-On engine 3.5 a batch run corrects data-destroying upstream defects by default (`--protective off`
-opts out; stray-pixel removal has its own `--stray-pixel off`), and probes with no archived product
+On engine 3.5 a batch run corrects data-destroying upstream defects by default
+(`[enhancements] protective = false` in the run file opts out; stray-pixel removal has its own
+`stray_pixel_fix = false`), and probes with no archived product
 get further corrections; the full list is in
 [Choosing an engine](27-choosing-an-engine.md#corrections-engine-35-applies-by-default). Other
 corrections are named in the config, applied only with `--enhancements`, and written to
@@ -276,10 +280,10 @@ print(f"{conc.shape[0]} seconds, {int(np.count_nonzero(mean > 0))} of {len(d_mm)
 ```
 
 ```
-4 seconds, 2 of 28 bins populated; total N = 0.0003577 cm-3; wrote myflight/sd_first_look.png
+4 seconds, 10 of 128 bins populated; total N = 0.001527 cm-3; wrote myflight/sd_first_look.png
 ```
 
-Two populated bins is expected from 60 synthetic particles; the plot checks axes and units.
+Ten populated bins is expected from 60 synthetic particles; the plot checks axes and units.
 
 ## 11. Common errors
 
@@ -294,6 +298,7 @@ Two populated bins is expected from 60 synthetic particles; the plot checks axes
 | `reprocess: REFUSED -- --tas-file given, but S4 never reads the aircraft file` | 2 | Drop `--tas-file` when reprocessing an `sd` product |
 | `No matching distribution found for numpy==2.5.3` (pip) | 1 | The venv is on Python older than 3.12; recreate it |
 | `LOAD RECORD: UNRECORDED -- psutil not importable` | 0 | Informational: `psutil` (in the `extra` extra) adds the machine-load record beside timings |
+| `LOAD RECORD: CONTAMINATED -- <process> averaged 0.8 core` | 0 | Informational: another program was busy during the run, so a printed run time is not a clean timing; the outputs are unaffected |
 
 Next: [User guide](02-user-guide.md) for real flights,
 [Configuration](06-configuration.md) for every TOML key, [Choosing an engine](27-choosing-an-engine.md).

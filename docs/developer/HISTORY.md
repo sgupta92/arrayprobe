@@ -8,9 +8,48 @@ change their numbers. Design reasoning lives under `docs/developer/`.
 **Does it change my numbers?** Each entry says so. Unless an entry says otherwise, no default
 run and no validated flight is affected.
 
-The current release is 0.1.1; the first public release was 0.1.0.
+The current release is 0.2.0; the first public release was 0.1.0.
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-09
+
+### Release summary — **0.2.0**
+
+0.2.0 makes the first run easier: one command to try it, a starter configuration, and shorter,
+grouped help and docs. **Does it change my numbers?** No: no default run and no validated flight is
+affected. One export changes: see Fixed.
+
+### Added
+
+- `arrayprobe demo` builds a synthetic flight, processes it and tells you where the output is, in
+  one command.
+- `arrayprobe config init [PATH]` writes a commented starter `run.toml` for the default engine. It
+  will not overwrite a file unless you pass `--force`.
+- `export_oap --skip-unshaded` (opt-in, off by default) leaves out particles with no shaded pixel,
+  as NCAR's Process2D does.
+- `arrayprobe gallery` accepts the processed (`proc`) file.
+- New pages: "New to optical array probes? Read this first", "Your first real flight", "At a
+  glance", the notebook gallery and "Export to NCAR OAP".
+
+### Changed
+
+- `arrayprobe --help` is grouped by task and opens with three plain lines. `import arrayprobe` and
+  `--help` start faster: heavy modules load on first use.
+- A raw file whose name does not carry the flight date and start time is refused before
+  processing starts, with a message saying why, instead of failing at the combine step.
+- Giving the raw file before the run settings now tells you the argument order:
+  `arrayprobe run <run.toml> <raw file>`.
+- The documentation has a grouped side panel, a short landing page, one Start here path and a
+  shorter README with a real-result figure. Every example notebook says what you will learn and
+  which data it uses, and ends with what to try next.
+- The enhancement packages accept arrayprobe 0.2.
+
+### Fixed
+
+- `export_oap` no longer writes a particle that has no image in the exported channel. Process2D
+  read such a particle as empty and counted it as a reject. This changes the exported file only;
+  size distributions are unaffected.
 
 ## [0.1.1] - 2026-12-02
 

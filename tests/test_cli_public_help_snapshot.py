@@ -21,15 +21,13 @@ import unittest
 
 from arrayprobe import cli
 
-COMMANDS = ["run", "reprocess", "combine", "compare", "gallery", "inventory", "triage",
+COMMANDS = ["demo", "run", "reprocess", "combine", "compare", "gallery", "inventory", "triage",
             "provenance", "diode-masks", "validate", "view", "intarr-threshold",
             "make-demo-flight", "make-tas-file", "tas-from-nasa-ames", "engines", "tune", "soda2"]
 OPTIONS = ["-h", "--version", "--quiet", "--verbose"]
-OPENING = ("Start with `arrayprobe make-demo-flight`, which writes a small synthetic raw file, "
-           "then process a flight with `arrayprobe run <config.toml>`: it runs every stage on "
-           "the engine the file names ([run].engine, required; use \"3.5\", UIOOPS v3.5, for "
-           "new data, UIOOPS being the University of Illinois/Oklahoma Optical Array Probe "
-           "Processing Software, its repository spelled UIOPS; examples/configs/ has configs). "
+OPENING = ("Start here: `arrayprobe demo` makes a synthetic flight and processes it, no data "
+           "needed. Then process your own flight with `arrayprobe run <run.toml> <raw file>`; "
+           "examples/configs/ has configuration files to copy. "
            "To run one stage at a time, use `arrayprobe run` with [run].stages. "
            "`arrayprobe engines` says which engine does what.")
 
@@ -48,7 +46,9 @@ def parse(text: str) -> tuple[list[str], list[str], str]:
     commands = m.group(1).split(",") if m else []
     options = re.findall(r"\[(-[-a-z]+)", usage.split("{")[0])
     options += re.findall(r"\|\s*(--[a-z-]+)", usage.split("{")[0])
-    opening = " ".join(rest.split("positional arguments:")[0].split())
+    # the opening ends where argparse's first section starts ("options:" on Python 3.10+)
+    opening = " ".join(re.split(r"\n(?:options|optional arguments|positional arguments):",
+                                rest)[0].split())
     return commands, options, opening
 
 
@@ -70,7 +70,7 @@ class TestPublicHelpSnapshot(unittest.TestCase):
                 self.assertIn(f"usage: arrayprobe {name}", out.getvalue())
 
     def test_the_check_fires_on_an_added_command(self):
-        text = public_help().replace("{run,", "{run,secret-tool,", 1)
+        text = public_help().replace("{demo,", "{demo,secret-tool,", 1)
         self.assertNotEqual(parse(text)[0], COMMANDS)
 
 

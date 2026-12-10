@@ -121,6 +121,30 @@ class TestCanvasSplit(unittest.TestCase):
             self.assertTrue(np.array_equal(g.shaded, img))
             self.assertEqual(g.timing, t)
 
+    def test_a_header_directly_after_a_boundary_emits_no_particle(self) -> None:
+        # A boundary + header pair with no image columns before it is a particle with no image
+        # in this channel. Exporting it writes a sync slice with no image slices, which process2d
+        # sizes as an empty particle and counts as a reject (process2d.cpp findsize and
+        # reject_particle), and which translate2ds never writes (UCAR_Writer.h, an empty buffer
+        # writes nothing).
+        rng = np.random.default_rng(12)
+        img = (rng.random((4, 128)) < 0.4).astype(np.uint8)
+        boundary = np.full(8, BOUNDARY_WORD, dtype=np.int64)
+
+        def header(t: int) -> np.ndarray:
+            h = np.zeros(8, dtype=np.int64)
+            h[6], h[7] = t >> 16, t & 0xFFFF
+            return h
+
+        cols = [boundary, header(100)]                                   # empty, first column
+        cols += [self._pack(row) for row in img] + [boundary, header(200)]
+        cols += [boundary, header(300)]                                  # empty, mid-canvas
+        canvas = np.zeros((8, 1700), dtype=np.int64)
+        canvas[:, : len(cols)] = np.column_stack(cols)
+        split = particles_from_canvas(canvas)
+        self.assertEqual([t for _, t in split], [200])
+        self.assertTrue(np.array_equal(split[0][0], img))
+
 
 if __name__ == "__main__":
     unittest.main()

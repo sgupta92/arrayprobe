@@ -356,6 +356,9 @@ nav.side li a{display:block;padding:.34rem .55rem;border-radius:6px;text-decorat
 color:var(--ink);font-size:.9rem}
 nav.side li a:hover{background:var(--accent-soft)}
 nav.side li a.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav.side summary{cursor:pointer;font-weight:600;font-size:.82rem;text-transform:uppercase;
+letter-spacing:.04em;color:var(--muted);padding:.5rem .55rem .25rem}
+nav.side details>ul{margin-bottom:.4rem}
 nav.side .sub{margin-left:.6rem;border-left:1px solid var(--line);padding-left:.4rem}
 nav.side .sub a{font-size:.82rem;color:var(--muted);padding:.2rem .5rem}
 main{padding:2.4rem 2.4rem 6rem;max-width:900px}
@@ -490,12 +493,55 @@ DEV_PATH = re.compile(r"\b(?:archive|project)/[\w./#-]+")
 KEEP = frozenset({"developer"})
 
 
+# Left-panel sections: the one table mapping every page (by slug) to a group, in panel order;
+# within a group, pages appear in the order listed. build() raises if a page is in no group or
+# in two, or if a slug here names no page. The group holding the current page renders open.
+NAV_GROUPS: list[tuple[str, list[str]]] = [
+    ("Get started", ["index", "installation", "start-here", "optical-array-probes",
+                     "your-first-real-flight", "visualisation"]),
+    ("Guides", ["glossary", "tutorial", "user-guide", "configuration", "choosing-an-engine",
+                "how-a-size-distribution-is-built", "tune-thresholds", "add-a-campaign",
+                "processing-speed", "export-to-ncar-oap", "notebook-gallery"]),
+    ("Probes", ["probes", "probe-2ds", "probe-hvps", "probe-cip", "probe-pip", "probe-2dc",
+                "probe-2dp", "probe-fast2dc"]),
+    ("Coming from UIOOPS or SODA-2", ["orientation", "scientists-guide", "migrating-from-uiops",
+                                      "migrating-from-soda2", "from-a-soda2-batch-script"]),
+    ("Enhancements", ["enhancements", "enhancements-by-engine", "enhancements-by-stage",
+                      "all-on-sets"]),
+    ("Validation and limits", ["at-a-glance", "validation", "why-reproduce-first", "known-gaps",
+                               "what-1-0-promises", "findings"]),
+    ("Reference", ["reference", "cli-reference", "conventions", "api-friendly", "api-selector",
+                   "api-readers", "api-io-compat", "api-geometry-particle", "api-pipeline",
+                   "api-cli-tools", "api-v35-geometry", "api-v35-pipeline", "api-soda2"]),
+]
+# Open on every page: the first group. Every other group opens only on its own pages.
+NAV_ALWAYS_OPEN = "Get started"
+
+
+def _nav_group_of(pages: list[dict]) -> dict[str, str]:
+    slugs = [p["slug"] for p in pages]
+    seen: dict[str, str] = {}
+    for group, members in NAV_GROUPS:
+        for m in members:
+            if m in seen:
+                raise ValueError(f"nav: page {m!r} is in two groups ({seen[m]!r}, {group!r})")
+            if m not in slugs:
+                raise ValueError(f"nav: group {group!r} names {m!r}, which is no page")
+            seen[m] = group
+    missing = [x for x in slugs if x not in seen]
+    if missing:
+        raise ValueError(f"nav: pages in no NAV_GROUPS group: {missing}")
+    return seen
+
+
 def build(out: Path) -> None:
     if out.resolve() == PAGES.resolve() or PAGES.resolve() in out.resolve().parents:
         raise SystemExit(f"refusing to build into {out}: it holds the page sources "
                          "(to refresh the built pages committed there, run "
                          "docs/_build/build.py --refresh-docs)")
     pages = read_pages()
+    group_of = _nav_group_of(pages)
+    by_slug = {p["slug"]: p for p in pages}
     # `docs/developer/` holds the hand-written developer notes since the 2026-10-08
     # move to the repository root; the site is generated around it, never over it.
     if out.exists():
@@ -526,15 +572,21 @@ def build(out: Path) -> None:
     for page in pages:
         body, toc = render(page["md"])
         nav = []
-        for other in pages:
-            active = ' class="active"' if other is page else ""
-            nav.append(f'<li><a href="{other["href"]}"{active}>{html.escape(other["title"])}</a>')
-            if other is page and toc:
-                nav.append('<ul class="sub">')
-                nav += [f'<li><a href="#{a}">{html.escape(t)}</a></li>'
-                        for lvl, t, a in toc if lvl == 2]
-                nav.append("</ul>")
-            nav.append("</li>")
+        for group, members in NAV_GROUPS:
+            is_open = " open" if group in (group_of[page["slug"]], NAV_ALWAYS_OPEN) else ""
+            nav.append(f'<li class="grp"><details{is_open}>'
+                       f'<summary>{html.escape(group)}</summary><ul>')
+            for other in (by_slug[m] for m in members):
+                active = ' class="active"' if other is page else ""
+                title = html.escape(other["title"])
+                nav.append(f'<li><a href="{other["href"]}"{active}>{title}</a>')
+                if other is page and toc:
+                    nav.append('<ul class="sub">')
+                    nav += [f'<li><a href="#{a}">{html.escape(t)}</a></li>'
+                            for lvl, t, a in toc if lvl == 2]
+                    nav.append("</ul>")
+                nav.append("</li>")
+            nav.append("</ul></details></li>")
         doc = f"""<!doctype html>
 <html lang="en">
 <head>

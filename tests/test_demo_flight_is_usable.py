@@ -192,7 +192,7 @@ class TheReadmeViewerCommandsNameAFlightAReaderHas(unittest.TestCase):
         runs = [c.split() for c in commands if c.split()[:2] == ["arrayprobe", "run"]]
         self.assertTrue(runs, "no `arrayprobe run` line in the README's Quickstart")
         out_dir = str(Path(runs[0][2]).parent)
-        self.assertEqual(out_dir, "demo", runs[0])
+        self.assertEqual(out_dir, "arrayprobe-demo", runs[0])  # `arrayprobe demo` writes here
         viewers = [m.group(1) for c in commands
                    for m in [re.search(r"--decoded-dir\s+(\S+)", c)] if m]
         self.assertTrue(viewers, "no --decoded-dir example left in the README")

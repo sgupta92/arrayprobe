@@ -34,6 +34,7 @@ from pathlib import Path
 
 import netCDF4
 import numpy as np
+from tests._driver_state import keep_driver_state_for_class
 from tests._repo import needs_v314_engine  # noqa: E402
 
 from arrayprobe import diagnostic_views as views
@@ -128,7 +129,9 @@ class TheStripOnADenseFlight(unittest.TestCase):
         from arrayprobe.tools.make_demo_flight import build_dense_demo_flight
 
         rf = _run_flight()
-        cls._real_log = rf.log
+        # A class cleanup, not tearDownClass: it runs even when this setUpClass raises, which
+        # left the shared driver's log silenced for every later module on CI, 2026-12-08.
+        keep_driver_state_for_class(cls)
         rf.log = lambda *a, **kw: None
         cls._tmp = tempfile.TemporaryDirectory()
         out = Path(cls._tmp.name)
@@ -144,7 +147,6 @@ class TheStripOnADenseFlight(unittest.TestCase):
     def tearDownClass(cls):
         cls.im.close()
         cls.pr.close()
-        _run_flight().log = cls._real_log
         cls._tmp.cleanup()
 
     def test_the_flight_has_several_particles_a_record_and_two_classes(self):

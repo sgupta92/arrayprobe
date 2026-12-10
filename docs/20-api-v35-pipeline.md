@@ -843,6 +843,12 @@ Columns after the last header column (the zero fill of the canvas) are
 ignored. An image column that is itself all-alternating would be read as a
 boundary; the header column that must follow is not checked further.
 
+A boundary with no image columns before it (a particle with no image in
+this channel) is skipped, not emitted: written out it would be a sync slice
+with no image slices, which process2d sizes as an empty particle and counts
+as a reject, and which translate2ds never writes (an empty image buffer
+writes nothing, ``UCAR_Writer.h``).
+
 ### `main`
 
 ```python
@@ -856,7 +862,7 @@ Opt-in: writes ``OUT`` and nothing else, and changes no product.
 ### `particles_from_decode`
 
 ```python
-def particles_from_decode(path: str | Path) -> tuple[bytes, list[ExportParticle]]
+def particles_from_decode(path: str | Path, *, skip_unshaded: bool=False) -> tuple[bytes, list[ExportParticle]]
 ```
 
 Read a v3.5 S2 decode (``<flight>.H.nc`` / ``.V.nc``) into export particles.
@@ -866,6 +872,16 @@ Returns the channel's probe id (``SH`` / ``SV``, from the file's
 stamped with its record's time, millisecond and TAS (rounded to a uint16
 word; a missing or negative TAS is written as 0). Raises ``ValueError`` on a
 file that is not a v3.5 SPEC decode, or that names another probe.
+
+``skip_unshaded`` (default off, so the default output is unchanged) drops
+every particle with no shaded pixel. The decode holds such particles
+faithfully: ``read_binary_SPEC.m:297-355`` decodes no image from a header
+whose NH carries only the two timing words, and the H and V images share
+one column counter, so the particle is the zero columns a V particle left in
+the H canvas, then its boundary and header. translate2ds writes no particle
+without image words, so the option gives parity with it when the export
+feeds process2d, which would otherwise size each such particle as empty and
+count it as a reject.
 
 ### `write_oap_2ds`
 

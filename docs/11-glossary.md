@@ -10,6 +10,25 @@ Two terms are easy to confuse in a way that changes a headline: the share of *ce
 files record zero and the share of *particles* in the excluded bins are different quantities over
 different populations, and both land near the same number.
 
+## Probe and microphysics terms
+
+Definitions as used in [How a size distribution is built](22-how-a-size-distribution-is-built.md).
+
+| Term | Definition |
+|---|---|
+| **optical array probe** | An airborne instrument that records particle shadows on a row of photodiodes across the airflow; its raw file holds images, not sizes or concentrations. |
+| **diode** | One photodiode in the probe's array; the number of diodes times the resolution is the width the array images ([Probes](33-probes.md)). |
+| **slice** | One clock of the array: the record of which diodes were shadowed at that instant. A particle passing through becomes a stack of slices. |
+| **habit** | A particle's shape class, assigned after Holroyd (1987) and written per particle to the `proc` file. |
+| **reject code** | The per-particle code that decides whether a particle is accepted into the size distribution. |
+| **inter-arrival time** | The time between one particle and the next; the shattering test and the live time are both built from it. |
+| **hollow** | A particle image whose middle is empty, as an out-of-focus drop gives; with the reject switch `rej_hollow` on, the reject step removes them. |
+| **shattering** | An ice crystal striking the probe tips breaks into fragments that arrive in a burst; particles whose inter-arrival time is shorter than a threshold are removed as fragments. |
+| **sample area** | The effective area over which a particle of a given size is counted, set by `sa_method`: *centre-in*, *entire-in*, or the reconstruction correction that widens the array. |
+| **true air speed (TAS)** | The aircraft's speed through the air, from the probe's own record in the decode's `.tas.csv` sidecar. |
+| **live time** | The part of each second the probe could record: the sum of inter-arrival times less the time lost to overloads; written as `sum_IntArr`. |
+| **sample volume** | Sample area × true air speed × live time, per bin; it turns a count into a concentration and is written as `sample_vol`. |
+
 ## The grid
 
 A **flight product** is a two-dimensional grid of numbers, plus its axes.
@@ -75,7 +94,7 @@ populations, each measured on its own.
 | **`proc` file** | Per-particle output of stage 3 (framing): one row per particle, ~40 variables. |
 | **`sd` file** | Per-second size distribution, stage 4: one file per raw file. |
 | **combined product** | The combine stage: one flight's `sd` files stitched into the single product a paper cites, and what validation compares. |
-| **`.call` sidecar** | A text file beside every output recording exactly how the stage was invoked, because no UIOOPS output records which call produced it and two reachable calls give a 58 % difference in accepted particles. |
+| **`.call` sidecar** | A text file beside every output recording exactly how the stage was invoked, because the output file itself does not record which call produced it, and two possible calls give a 58 % difference in accepted particles. |
 
 ## Pipeline stages and test terms
 
@@ -83,6 +102,10 @@ populations, each measured on its own.
 |---|---|
 | **golden** | A stored file of expected output, written by running the original's own code on a fixed input — the UIOOPS `.m` sources under GNU Octave, or SODA-2's IDL `.pro` sources under GDL — that a test compares the port's output against. Most are committed and run on a fresh clone; goldens cut from real campaign data are not distributed, so the checks that need them report as skipped. Octave and GDL are needed only to regenerate goldens ([Installation](01-installation.md)). |
 | **`iQC`** | A v3.5 `imgProc_sm` switch, default `0`. `iQC=1` runs a denoise pass on each particle image (`imgProc_sm.m:801-846`, ported as `arrayprobe_uiops.qc.qc_image`) before any measurement is taken from it, and adds the `subparticle_num` and `subparticle_mindist` variables to the `proc` file. The value is recorded in the `.call` sidecar; the v3.5 engine refuses `--chunks` when it is `1`. |
+| **engine** | Which translated codebase runs: `3.5` (the default) or another named in [Choosing an engine](27-choosing-an-engine.md). |
+| **profile** | The variant of an engine's behaviour and reject thresholds a run follows, such as `stock-v3.5`; chosen explicitly, never a tuning knob ([Configuration](06-configuration.md#step-3--choose-the-engine-and-profile)). |
+| **preset** | A named set of one campaign's settings for one probe (probe, channel, project, sizing method, sample-area method, pressure and temperature), chosen with `--preset` or `[run].preset`. |
+| **regime** | A named set of eight thresholds for a cloud type (`liquid-warm`, `ice`, `mixed`), chosen with `--regime` ([what a regime carries](06-configuration.md#what-a-regime-carries)). |
 | **S2** | The decode stage (`2` in the `stages` setting of `arrayprobe run`): turns a raw probe file into a decoded image file plus its `.tas.csv` true-air-speed sidecar. The driver's log lines for it begin `S2`. |
 | **S3** | The framing stage (`3` in `stages`): frames particles out of the decoded images and writes the per-particle `proc` file. |
 | **S4** | The size-distribution stage (`4` in `stages`): computes one-second size distributions and writes the `sd` file. The combine step that follows is `c` in `stages` and has no S number. |
@@ -95,21 +118,3 @@ populations, each measured on its own.
 | **differential oracle** | The original's own `.m` files run unmodified under Octave. Reaches configurations no product covers, including inputs that crash the original. |
 | **documented semantics** | The weakest layer: a reading of the source plus a pinned test, labelled as such wherever it carries a claim, because both sides come from the same reading. |
 | **measured / derived / read** | How a finding was established. *Measured*: run on real data; *derived*: computed from measured quantities; *read*: established by reading the source and flagged for the reader's own check, never asserted. |
-
-## Probe and microphysics terms
-
-Definitions as used in [How a size distribution is built](22-how-a-size-distribution-is-built.md).
-
-| Term | Definition |
-|---|---|
-| **optical array probe** | An airborne instrument that records particle shadows on a row of photodiodes across the airflow; its raw file holds images, not sizes or concentrations. |
-| **diode** | One photodiode in the probe's array; the number of diodes times the resolution is the width the array images ([Probes](33-probes.md)). |
-| **slice** | One clock of the array: the record of which diodes were shadowed at that instant. A particle passing through becomes a stack of slices. |
-| **habit** | A particle's shape class, assigned after Holroyd (1987) and written per particle to the `proc` file. |
-| **reject code** | The per-particle code that decides whether a particle is accepted into the size distribution. |
-| **inter-arrival time** | The time between one particle and the next; the shattering test and the live time are both built from it. |
-| **shattering** | An ice crystal striking the probe tips breaks into fragments that arrive in a burst; particles whose inter-arrival time is shorter than a threshold are removed as fragments. |
-| **sample area** | The effective area over which a particle of a given size is counted, set by `sa_method`: *centre-in*, *entire-in*, or the reconstruction correction that widens the array. |
-| **true air speed (TAS)** | The aircraft's speed through the air, from the probe's own record in the decode's `.tas.csv` sidecar. |
-| **live time** | The part of each second the probe could record: the sum of inter-arrival times less the time lost to overloads; written as `sum_IntArr`. |
-| **sample volume** | Sample area × true air speed × live time, per bin; it turns a count into a concentration and is written as `sample_vol`. |

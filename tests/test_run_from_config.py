@@ -17,6 +17,7 @@ flights live in.
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import io
 import shutil
@@ -91,10 +92,14 @@ class _RunFlightStateIsolated(unittest.TestCase):
 
 class RunIsRegisteredFirst(unittest.TestCase):
     def test_run_is_registered_first(self):
-        # `run` first; what follows it is not this test's subject (Z16 registered `reprocess`
-        # second on 2026-09-14, which the earlier "{run,read-binary" literal failed on).
-        help_text = cli.build_parser().format_help()
-        self.assertIn("{run,", help_text)
+        # `run` is the first processing command, after `demo` (0.2.0 item 3, author
+        # 2026-12-04: the first run is one command). What follows `run` is not this test's
+        # subject (Z16 registered `reprocess` second on 2026-09-14). Read from the parser's
+        # choices, not the help text: since 0.2.0 item 10 the help groups the commands and
+        # no longer prints the {run,...} list.
+        sub = next(a for a in cli.build_parser()._actions
+                   if isinstance(a, argparse._SubParsersAction))
+        self.assertEqual(list(sub.choices)[:2], ["demo", "run"])
 
 
 class OneDriverModule(unittest.TestCase):

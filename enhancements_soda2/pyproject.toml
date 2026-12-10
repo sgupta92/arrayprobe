@@ -9,7 +9,7 @@ name = "arrayprobe-soda2-enhancements"
 # Held equal to the core version and to the sibling enhancement suite: they are
 # released together. These modules are not part of the reproduction claim and
 # their API can still move; 0.x says so.
-version = "0.1.1"
+version = "0.2.0"
 description = "Opt-in corrections and extensions that consume arrayprobe_soda2's output -- never part of the faithful SODA-2 port itself"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -29,7 +29,7 @@ authors = [{ name = "Siddhant Gupta" }]
 keywords = ["optical array probe", "OAP", "cloud microphysics", "SODA-2", "enhancements"]
 
 dependencies = [
-    "arrayprobe>=0.1.0,<0.2",
+    "arrayprobe>=0.1.0,<0.3",
     "numpy>=2.0",
     "netCDF4>=1.7.2",  # first netCDF4 with wheels on every supported Python (as the core)
 ]
