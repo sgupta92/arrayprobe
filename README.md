@@ -18,6 +18,9 @@ Two processing engines ship, each a Python translation of an established process
 checked against that original running unmodified: **UIOOPS v3.5** (the default; its repository is
 spelled UIOPS), from the McFarquhar group's MATLAB, and **SODA-2**, from NCAR's IDL.
 
+**New here?** Start with the [Start here notebook](examples/1_getting_started/01_start_here.ipynb):
+a synthetic flight processed end to end, with no data needed.
+
 ![What a user runs: a raw probe file goes to the UIOOPS engine (v3.5, default) or the SODA-2 engine, both on their latest releases, with opt-in enhancements beside them, to a combined flight product; set apart below, the earlier v3.1.4 port that reproduced archived products is not part of the package and only gives confidence in the engines](docs/figures/package_overview.svg)
 
 ## Install

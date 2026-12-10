@@ -17,7 +17,13 @@ def _subcommands() -> list[str]:
 
 class TestHelpGroups(unittest.TestCase):
     def test_table_keys_equal_the_subcommands(self):
-        self.assertEqual(set(cli._COMMAND_GROUPS), set(_subcommands()))
+        # The v3.1.4 stage commands are registered only where that engine is installed; the
+        # public distribution has no v3.1.4 engine, so there the table's keys for them are spare
+        # (the rc-0.2.0 tests run of 2026-12-10 failed on every public install for this reason).
+        keys = set(cli._COMMAND_GROUPS)  # noqa: SLF001
+        if not cli._v314_engine_present():  # noqa: SLF001
+            keys -= set(cli._V314_ONLY_SUBCOMMANDS)  # noqa: SLF001
+        self.assertEqual(keys, set(_subcommands()))
 
     def test_every_group_is_named_in_the_order(self):
         self.assertEqual(set(cli._COMMAND_GROUPS.values()), set(cli._COMMAND_GROUP_ORDER))

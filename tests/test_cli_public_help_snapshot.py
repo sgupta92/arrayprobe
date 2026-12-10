@@ -23,7 +23,8 @@ from arrayprobe import cli
 
 COMMANDS = ["demo", "run", "reprocess", "combine", "compare", "gallery", "inventory", "triage",
             "provenance", "diode-masks", "validate", "view", "intarr-threshold",
-            "make-demo-flight", "make-tas-file", "tas-from-nasa-ames", "engines", "tune", "soda2"]
+            "make-demo-flight", "make-tas-file", "tas-from-nasa-ames", "engines", "tune", "soda2",
+            "config"]
 OPTIONS = ["-h", "--version", "--quiet", "--verbose"]
 OPENING = ("Start here: `arrayprobe demo` makes a synthetic flight and processes it, no data "
            "needed. Then process your own flight with `arrayprobe run <run.toml> <raw file>`; "

@@ -157,13 +157,18 @@ class SpeedClaimsNameTheirSpace(unittest.TestCase):
         self.assertEqual(offenders, [], "\n".join(offenders))
 
     def test_the_check_is_exercised_by_a_real_claim(self):
-        """README's 'Running it faster' section is a speed claim; the check must SEE it."""
-        text = (REPO / "README.md").read_text(encoding="utf-8")
+        """At least one outward surface carries a measured speed claim; the check must SEE it.
+
+        The README held one ("Running it faster") until 0.2.0 shortened it; the claims now sit in
+        the docs (docs/32-processing-speed.md among them), so the check looks across SURFACES.
+        """
         seen = [
-            p for _h, paras in sections(text) for p in paras
+            p for path in SURFACES if path.exists()
+            for _h, paras in sections(path.read_text(encoding="utf-8")) for p in paras
             if MECHANISM.search(p) and MEASURED.search(p)
         ]
-        self.assertTrue(seen, "no measured speed claim found in README.md -- the check is blind")
+        self.assertTrue(
+            seen, "no measured speed claim found on any outward surface -- the check is blind")
 
 
 @hygiene
