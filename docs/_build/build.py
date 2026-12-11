@@ -362,6 +362,7 @@ nav.side details>ul{margin-bottom:.4rem}
 nav.side .sub{margin-left:.6rem;border-left:1px solid var(--line);padding-left:.4rem}
 nav.side .sub a{font-size:.82rem;color:var(--muted);padding:.2rem .5rem}
 main{padding:2.4rem 2.4rem 6rem;max-width:900px}
+main img{max-width:100%;height:auto;max-height:80vh;object-fit:contain}
 main h1{font-size:2rem;letter-spacing:-.02em;margin:0 0 .3rem;text-wrap:balance}
 main .standfirst{color:var(--muted);font-size:1.05rem;margin:0 0 2rem}
 main h2{font-size:1.35rem;margin:2.6rem 0 .7rem;padding-bottom:.35rem;

@@ -65,7 +65,7 @@ cd arrayprobe   # the repository root
 
 Open `http://127.0.0.1:8765/`, click the flight, then a particle.
 
-![The triage viewer's flight page, on the synthetic demo flight](../examples/figures/triage_flight_page.png)
+![The triage viewer's flight page, on the synthetic demo flight](figures/triage_flight_page.png)
 
 - **Label** each particle `artifact`, `real`, `mixed` (more than one thing in the image) or
   `unsure`, by mouse or keyboard: `a`/`r`/`t`/`u`, `p`/`n` or the arrow keys to move, `Esc` to
