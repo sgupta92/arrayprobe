@@ -2,6 +2,7 @@
   <!-- source: README.md "What runs underneath", "Choosing an engine", "What comes out", "Enhancements on the v3.5 engine" -->
   <title id="t">What a user runs</title>
   <desc id="d">A raw SPEC, DMT, PMS or SEA probe file goes to one of the two shipped engines, each tracking its latest upstream release: the UIOPS engine, a port of UIOPS v3.5 and the default, checked against its own sources under Octave; and the SODA-2 engine, a port of NCAR's SODA-2, checked against its own sources under GDL. Opt-in enhancements sit above the UIOPS engine, off unless named in a run. Each engine writes a combined flight product: particle images, particle properties and size distributions, with a .call record per stage.</desc>
+  <rect x="0" y="0" width="994" height="424" rx="14" fill="#E6EAF0"/>
   <defs>
     <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
       <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0B1B2B" flood-opacity="0.22"/>
