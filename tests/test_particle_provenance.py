@@ -59,7 +59,7 @@ class TestRejectPathBits(unittest.TestCase):
 
     @staticmethod
     def _cfg(rej_zero_area):
-        from arrayprobe.reject import RejectConfig
+        from arrayprobe_uiops.reject_core import RejectConfig
         return RejectConfig(rej_zero_area=rej_zero_area, rej_split=True, rej_hollow=True,
                             shadowed_area=25, max_edge_img_ar=6, max_comp_img_ar=5)
 
@@ -104,9 +104,9 @@ class TestRejectPathBits(unittest.TestCase):
         self.assertEqual(r.path, pp.HOLLOW_SIDE_RECOMPUTE_RAN)
 
     def test_hollow_size_rule_override_sets_only_its_bit(self):
-        from arrayprobe.reject import RejectConfig
         from arrayprobe_uiops.hollow_size_rule import HollowSizeRule, size_um_from_minr
         from arrayprobe_uiops.measure import RecordGeometry, measure_record
+        from arrayprobe_uiops.reject_core import RejectConfig
         cfg = RejectConfig(rej_zero_area=False, rej_split=True, rej_hollow=True,
                            shadowed_area=25, max_edge_img_ar=6, max_comp_img_ar=5)
         img = np.zeros((20, 20), dtype=bool)

@@ -7,8 +7,8 @@ body:
       value: |
         This is the most valuable kind of report this project can receive: a case where
         `arrayprobe` and the original UIOOPS MATLAB produce different output on the same input.
-        See `docs/07-findings.md` for the standard this project holds its own
-        findings about the MATLAB to.
+        See `docs/developer/UPSTREAM_REVIEW.md` for how this project reviewed the
+        upstream MATLAB code.
   - type: textarea
     id: what-differs
     attributes:

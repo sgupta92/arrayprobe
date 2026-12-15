@@ -34,7 +34,7 @@ authors = [{ name = "Siddhant Gupta" }]
 keywords = ["optical array probe", "OAP", "cloud microphysics", "UIOPS", "enhancements"]
 
 dependencies = [
-    "arrayprobe>=0.1.0,<0.3",
+    "arrayprobe>=0.1.0,<0.4",
     "numpy>=2.0",
     "netCDF4>=1.7.2",  # first netCDF4 with wheels on every supported Python (as the core)
 ]

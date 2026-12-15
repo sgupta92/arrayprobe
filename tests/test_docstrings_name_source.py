@@ -17,6 +17,8 @@ import re
 import unittest
 from pathlib import Path
 
+from tests._repo import needs_source
+
 REPO = Path(__file__).resolve().parents[1]
 PKG = REPO / "src" / "arrayprobe_uiops"
 ALLOWLIST = REPO / "tests" / "data" / "docstring_source_allowlist.txt"
@@ -66,10 +68,12 @@ class DocstringsNameSource(unittest.TestCase):
         new = sorted(failing() - allowed())
         self.assertEqual(new, [], "docstring names no .m:line, .pro:line or DOI")
 
+    @needs_source
     def test_allowlist_only_shrinks(self) -> None:
         stale = sorted(allowed() - failing())
         self.assertEqual(stale, [], "now passes or gone: remove from the list")
 
+    @needs_source
     def test_every_allowlist_name_is_a_real_function(self) -> None:
         missing = []
         for entry in sorted(allowed()):

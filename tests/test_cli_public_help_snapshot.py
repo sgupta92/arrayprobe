@@ -22,7 +22,7 @@ import unittest
 from arrayprobe import cli
 
 COMMANDS = ["demo", "run", "reprocess", "combine", "compare", "gallery", "inventory", "triage",
-            "provenance", "diode-masks", "validate", "view", "intarr-threshold",
+            "gui", "provenance", "diode-masks", "validate", "view", "intarr-threshold",
             "make-demo-flight", "make-tas-file", "tas-from-nasa-ames", "engines", "tune", "soda2",
             "config"]
 OPTIONS = ["-h", "--version", "--quiet", "--verbose"]

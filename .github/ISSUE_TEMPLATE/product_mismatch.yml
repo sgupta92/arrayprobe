@@ -10,8 +10,8 @@ body:
         This is different from a general "fidelity report": you already hold both files, so the
         most useful first step is `arrayprobe validate`, which is read-only and compares files
         the pipeline already wrote without recomputing anything. See
-        `docs/07-findings.md` for the standard this project holds its own
-        findings to, and the fidelity-report template if you have a live MATLAB/UIOOPS run rather
+        `docs/developer/UPSTREAM_REVIEW.md` for how this project reviewed the
+        upstream code, and the fidelity-report template if you have a live MATLAB/UIOOPS run rather
         than an already-archived product.
   - type: textarea
     id: validate-output

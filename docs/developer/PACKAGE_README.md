@@ -62,6 +62,8 @@ arrayprobe run arrayprobe-demo/run.toml arrayprobe-demo/base160101000000.2DS --y
 The first writes a synthetic raw file and a settings file, `run.toml`, beside it; the second runs
 the whole chain and ends by printing `ALL DONE`.
 
+Prefer a browser? `arrayprobe gui` opens the same pipeline in your browser: start a run, follow it, and read the results.
+
 ### Look at the particles
 
 ```bash

@@ -16,6 +16,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from tests._repo import needs_source
+
 from arrayprobe.driver import run_flight
 
 _REAL_REPLACE = run_flight.os.replace
@@ -180,12 +182,14 @@ def _violations(root: Path, allow: set) -> list[str]:
 class TestNoBareRenameInShippedCode(unittest.TestCase):
     """A rename into a user-visible path retries on a transient lock."""
 
+    @needs_source
     def test_shipped_src_has_no_unlisted_bare_rename(self) -> None:
         bad = _violations(_SRC, RENAME_ALLOW_LIST)
         self.assertEqual(bad, [], "route these through "
                          "arrayprobe_uiops.atomic_io.replace_with_retry, or add them "
                          "to RENAME_ALLOW_LIST with a reason")
 
+    @needs_source
     def test_every_allow_list_entry_still_matches_a_rename(self) -> None:
         live = set()
         for path in _SRC.rglob("*.py"):

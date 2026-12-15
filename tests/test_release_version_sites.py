@@ -88,6 +88,7 @@ def _shipped_files():
             yield PKG_ROOT / rel
 
 
+@repo_only
 class EveryVersionSiteIsKnown(unittest.TestCase):
 
     def test_each_table_site_holds_the_current_version_the_expected_number_of_times(self):

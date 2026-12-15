@@ -77,6 +77,7 @@ without leaving the browser. The command line is unchanged and stays the full-fe
   changes.
 - The README badge and every citation name the all-versions DOI 10.5281/zenodo.23574622.
 - The findings page written for the UIOPS developers moves off the public site's navigation.
+- The README's quickstart names `arrayprobe gui`, the browser interface.
 
 ### Fixed
 
@@ -92,6 +93,11 @@ without leaving the browser. The command line is unchanged and stays the full-fe
 - One check decides whether a file is netCDF: classic, 64-bit-offset, CDF-5 and HDF5 headers
   are accepted, and an unreadable file is not. A missing or unreadable `--tas-file` is still
   reported by name before processing starts.
+- The two enhancement packages install beside arrayprobe 0.3.0: they, and the core's
+  `enhancements` extra, required versions below 0.3.
+- The first example notebook's saved output no longer shows a folder on the machine that ran it.
+- Two issue templates named a documentation page this release removes; they now point at the
+  page on the review of the upstream code.
 
 ## [0.2.0] - 2026-12-09
 

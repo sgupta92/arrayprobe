@@ -7,6 +7,8 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from tests._repo import needs_source, repo_only
+
 from arrayprobe import gallery
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +26,7 @@ class TestRegistry(unittest.TestCase):
         for i in ids:
             self.assertRegex(i, gallery.ID_RE)
 
+    @needs_source
     def test_notebooks_exist_inside_gallery_notebooks(self):
         root = (GALLERY / "notebooks").resolve()
         for e in self.entries:
@@ -53,6 +56,7 @@ class TestRegistry(unittest.TestCase):
             names = {t.id for n in tree.body if isinstance(n, ast.Assign) for t in n.targets}
             self.assertEqual(names, set(gallery.PARAM_NAMES))
 
+    @needs_source
     def test_package_data_covers_the_gallery_files(self):
         cfg = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         globs = cfg["tool"]["setuptools"]["package-data"]["arrayprobe"]
@@ -64,6 +68,7 @@ class TestRegistry(unittest.TestCase):
         for p in shipped:
             self.assertIn(p.resolve(), covered, p)
 
+    @repo_only
     def test_release_manifest_lists_the_gallery_files(self):
         rows = (ROOT / "scripts" / "release_manifest.tsv").read_text(encoding="utf-8")
         globs = {line.split("\t")[0] for line in rows.splitlines()}

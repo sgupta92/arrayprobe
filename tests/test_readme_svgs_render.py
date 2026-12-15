@@ -20,6 +20,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from tests._hygiene import hygiene
+from tests._repo import repo_only
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -204,6 +205,7 @@ class TestPlantedDefectsAreReported(unittest.TestCase):
 
 
 @hygiene
+@repo_only
 class TestReadmeSvgsRender(unittest.TestCase):
     """The figures the shipped README shows pass every render check."""
 

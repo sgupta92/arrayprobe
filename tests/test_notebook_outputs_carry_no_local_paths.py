@@ -31,7 +31,10 @@ LOCAL_PATH = re.compile(
     r"|/home/[A-Za-z0-9_.-]+"
     r"|~[\\/]"
     r"|/tmp/[A-Za-z0-9_]{4,}"
-    r"|[\\/]Temp[\\/]",
+    r"|[\\/]Temp[\\/]"
+    # Any drive-letter absolute path (2026-12-15: a truncated data-root path, C:\<folder>\...,
+    # shipped in notebook 01 from 0.2.0 on; xarray's cut defeated the repository-root scrub).
+    r"|(?<![A-Za-z0-9])[A-Za-z]:[\\/]{1,2}[A-Za-z0-9_.~-]",
     re.IGNORECASE,
 )
 
@@ -78,6 +81,7 @@ class TestGuardFires(unittest.TestCase):
             "/home/" + U + "/data/raw.2DS",
             "C:\\Users\\" + "ABC" + "~1.DEF\\x",
             "/tmp/tmpab12cd/raw.2DS",
+            "    Data_Source:      " + "D:" + "\\\\" + "field_data" + "\\\\" + "rel0...",
         ):
             with self.subTest(text=text):
                 self.assertTrue(local_path_hits(_notebook(text)))
