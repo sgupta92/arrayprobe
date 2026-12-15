@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
-"""``scripts/release.py`` rewrites the three version holders and the changelog
-heading -- exercised against a throwaway copy of the tree, never the real one.
+"""``scripts/release.py`` rewrites every version site in VERSION_SITES and the
+changelog heading -- exercised against a throwaway copy of the tree, never the real one.
 
 **Why a copy rather than mocking the module's path constants.** The script
 computes ``ROOT``, ``INIT``, ``PYPROJECT``, ``CITATION`` and ``CHANGES`` from
@@ -27,6 +27,10 @@ from tests._repo import PKG_ROOT  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE_PY = PKG_ROOT / "scripts" / "release.py"
 PY = Path(sys.executable)
+
+#: The release-summary heading release.py requires in [Unreleased], in the
+#: shape tests/test_one_version_everywhere.py reads.
+SUMMARY_100 = "### Release summary \u2014 **1.0.0**"
 
 
 def _build_tree(td: Path) -> None:
@@ -57,9 +61,24 @@ def _build_tree(td: Path) -> None:
     (td / "docs/developer/HISTORY.md").write_text(
         '# CHANGES\n\n'
         '## [Unreleased]\n\n'
+        + SUMMARY_100 + '\n\n'
         '### Added\n\n'
-        '- something\n',
+        '- something\n\n'
+        'The current release is 1.0.0rc1; the first was 0.1.0.\n',
         encoding="utf-8")
+    _copy_other_sites(td)
+
+
+def _copy_other_sites(td: Path) -> None:
+    """release.py's VERSION_SITES beyond the four fixtures above, copied from
+    the real tree: the script refuses to run with any site missing."""
+    fixtures = {"src/arrayprobe/__init__.py", "pyproject.toml", "CITATION.cff",
+                "docs/developer/HISTORY.md"}
+    text = RELEASE_PY.read_text(encoding="utf-8")
+    for rel in re.findall(r'^    \(\s*"([^"]+)",\s*r', text, re.M):
+        if rel not in fixtures:
+            (td / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(PKG_ROOT / rel, td / rel)
 
 
 def _run(td: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -148,12 +167,51 @@ class ReleaseRewritesTheThreeHolders(unittest.TestCase):
             r1 = _run(td, "--version", "1.0.0")
             self.assertEqual(r1.returncode, 0, r1.stderr)
 
+            hist = td / "docs/developer/HISTORY.md"
+            text = hist.read_text(encoding="utf-8")
+            hist.write_text(text.replace(
+                "## [Unreleased]\n",
+                "## [Unreleased]\n\n" + SUMMARY_100.replace("1.0.0", "1.0.1") + "\n", 1),
+                encoding="utf-8")
             r2 = _run(td, "--version", "1.0.1")
             self.assertEqual(r2.returncode, 0, r2.stderr)
             changes = (td / "docs/developer/HISTORY.md").read_text()
             self.assertEqual(len(re.findall(r"^## \[Unreleased\]", changes, re.M)), 1)
             self.assertIn("## [1.0.0]", changes)
             self.assertIn("## [1.0.1]", changes)
+
+    def test_a_missing_release_summary_is_refused_before_anything_is_written(self):
+        """Without a release summary for the new version in [Unreleased], the
+        rolled changelog's first summary would name the previous release and
+        tests/test_one_version_everywhere.py would fail; refuse, write nothing."""
+        for present in ("", SUMMARY_100.replace("1.0.0", "0.9.0")):
+            with self.subTest(present=present), tempfile.TemporaryDirectory() as tds:
+                td = Path(tds)
+                _build_tree(td)
+                hist = td / "docs/developer/HISTORY.md"
+                hist.write_text(hist.read_text(encoding="utf-8").replace(
+                    SUMMARY_100, present), encoding="utf-8")
+                before = {p: p.read_bytes() for p in td.rglob("*") if p.is_file()}
+
+                r = _run(td, "--version", "1.0.0")
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("Release summary", r.stderr)
+                self.assertIn("**1.0.0**", r.stderr)
+                self.assertIn("HISTORY.md", r.stderr)
+                after = {p: p.read_bytes() for p in td.rglob("*") if p.is_file()}
+                self.assertEqual(before, after, "a refused release wrote a file")
+
+    def test_a_summary_under_an_older_heading_does_not_count(self):
+        with tempfile.TemporaryDirectory() as tds:
+            td = Path(tds)
+            _build_tree(td)
+            hist = td / "docs/developer/HISTORY.md"
+            text = hist.read_text(encoding="utf-8").replace(SUMMARY_100 + "\n\n", "")
+            hist.write_text(text + "\n## [0.9.0] - 2020-01-01\n\n" + SUMMARY_100 + "\n",
+                            encoding="utf-8")
+            r = _run(td, "--version", "1.0.0")
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("**1.0.0**", r.stderr)
 
 
 _HOLDERS = {
@@ -164,7 +222,8 @@ _HOLDERS = {
     "CITATION.cff": (b"cff-version: 1.2.0", b"title: arrayprobe", b"version: 1.0.0rc1",
                      b"authors:", b"  - family-names: Test"),
     "docs/developer/HISTORY.md": (b"# CHANGES", b"", b"## [Unreleased]", b"",
-        b"### Added", b"", b"- something"),
+        SUMMARY_100.encode("utf-8"), b"",
+        b"### Added", b"", b"- something", b"", b"The current release is 1.0.0rc1;"),
 }
 #: The one line release.py may change in each version holder, by index.
 _NEW_LINES = {
@@ -184,6 +243,7 @@ def _cut_with(eol: bytes) -> tuple[dict[str, bytes], subprocess.CompletedProcess
         for rel, lines in _HOLDERS.items():
             (td / rel).parent.mkdir(parents=True, exist_ok=True)
             (td / rel).write_bytes(eol.join(lines) + eol)
+        _copy_other_sites(td)
         r = _run(td, "--version", "1.0.0")
         return {rel: (td / rel).read_bytes() for rel in _HOLDERS}, r
 
@@ -217,7 +277,9 @@ class ReleaseKeepsEachFilesBytes(unittest.TestCase):
         rolled = after["docs/developer/HISTORY.md"].split(eol)
         self.assertEqual(rolled[:4], [b"# CHANGES", b"", b"## [Unreleased]", b""])
         self.assertRegex(rolled[4], rb"^## \[1\.0\.0\] - \d{4}-\d{2}-\d{2}$")
-        self.assertEqual(rolled[5:], [b"", b"### Added", b"", b"- something", b""])
+        self.assertEqual(rolled[5:], [b"", SUMMARY_100.encode("utf-8"), b"",
+                                      b"### Added", b"", b"- something", b"",
+                                      b"The current release is 1.0.0;", b""])
 
     def test_an_lf_file_stays_lf(self):
         self._check(b"\n")

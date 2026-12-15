@@ -46,6 +46,7 @@ from .habit import HolroydNewResult, holroyd, holroyd_new, holroyd_new_hvps
 from .hollow_size_rule import HollowSizeRule, resolve_ihollow, size_um_from_minr
 from .min_circle import cgal_min_r_v35
 from .particle import shadow_mask
+from .particle_provenance import HOLLOW_SIZE_RULE_OVERRODE
 from .reject import calculate_reject_unified
 
 __all__ = [
@@ -160,6 +161,8 @@ class ParticleMeasurement:
     new_habit: HolroydNewResult | None = None
     #: ``images.diode_stats(kk, :)`` when ``iCalcAllDiodeStats``; else ``None``
     diode_stats: np.ndarray | None = None
+    #: decision-path bits (``particle_provenance`` masks); 0 when none was recorded
+    provenance_path: int = 0
 
 
 @dataclass
@@ -222,7 +225,9 @@ def _habit_call(shadow: Any, geom: RecordGeometry) -> Any:
 
 
 def measure_record(images: Any, geom: RecordGeometry, reject_config: RejectConfig,
-                   *, jit: bool = False) -> RecordMeasurements:
+                   *, jit: bool = False,
+                   hollow_window_fix: bool = False,
+                   traces: list | None = None) -> RecordMeasurements:
     """Run ``:1204-1291`` over the particles of one record, in order.
 
     Source: ``imgProc_sm.m:1204-1291`` (UIOOPS v3.5); bare line references here are into that file.
@@ -233,7 +238,17 @@ def measure_record(images: Any, geom: RecordGeometry, reject_config: RejectConfi
     -- ``diode_stats``, and the growing ``image_area``/``Perimeter`` vectors
     that ``sphericity`` reads -- lives here, which is why the unit is a record
     and not a particle.
+
+    ``traces`` (opt-in, default ``None``): a list that receives one dict per particle,
+    the reject chain's decision trace plus ``"code"``, the code it returned. Collecting
+    it changes no measurement.
     """
+    if hollow_window_fix and geom.tas_ratio != 1:
+        # ctx comes back on the TAS-ratio-scaled slice axis; undoing that scaling onto the
+        # slice index is not established, so the combination is refused, not guessed.
+        raise ValueError(
+            "hollow_window_fix=True is not supported with a TAS-ratio input "
+            f"(tas_ratio={geom.tas_ratio!r}); run with the TAS ratio off or the fix off")
     out = RecordMeasurements()
     diode_stats = np.zeros(geom.diodenum, dtype=float)          # zeros(1, diodenum)
     areas: list[float] = []
@@ -265,11 +280,14 @@ def measure_record(images: Any, geom: RecordGeometry, reject_config: RejectConfi
 
         # :1218-1236 -- the [EXPERIMENTAL] hollow override, ungated. The window
         # is MATLAB 1-based on a 0-based centre: reproduced, not corrected.
+        # ``hollow_window_fix`` (opt-in) adds the missing +1 so the window
+        # sits on the circle centre; off, the stock window is unchanged.
+        off = 1 if hollow_window_fix else 0
         x_img_max = n_slices
-        r_lo = max(1, math.floor(ctx))
-        r_hi = min(x_img_max, math.ceil(ctx))
-        c_lo = max(1, math.floor(cty))
-        c_hi = min(geom.diodenum, math.ceil(cty))
+        r_lo = max(1, math.floor(ctx) + off)
+        r_hi = min(x_img_max, math.ceil(ctx) + off)
+        c_lo = max(1, math.floor(cty) + off)
+        c_hi = min(geom.diodenum, math.ceil(cty) + off)
         if r_hi >= r_lo and c_hi >= c_lo:
             window = shadow[r_lo - 1:r_hi, c_lo - 1:c_hi]
             n_unshadowed = int((~window).sum())
@@ -291,12 +309,18 @@ def measure_record(images: Any, geom: RecordGeometry, reject_config: RejectConfi
         # threshold the hollow verdict is bypassed (off by default). `jit` routes
         # the scan pass through arrayprobe_uiops.jit_kernels (byte-identical,
         # tests/test_v35_reject_jit_identity.py; 6.33x, no run or load record named).
-        rj = calculate_reject_unified(
-            codes, habit,
-            resolve_ihollow(is_hollow,
-                            size_um_from_minr(minR, geom.diodesize),
-                            geom.hollow_size_rule),
-            reject_config, jit=jit)
+        ih = resolve_ihollow(is_hollow,
+                             size_um_from_minr(minR, geom.diodesize),
+                             geom.hollow_size_rule)
+        if traces is None:
+            rj = calculate_reject_unified(codes, habit, ih, reject_config, jit=jit)
+        else:
+            row: dict = {}
+            rj = calculate_reject_unified(codes, habit, ih, reject_config, jit=jit,
+                                          trace=row)
+            row["code"] = rj.reject_status
+            traces.append(row)
+        provenance_path = rj.path | (HOLLOW_SIZE_RULE_OVERRODE if ih != is_hollow else 0)
         is_hollow = rj.is_hollow
 
         # :1265-1269
@@ -339,6 +363,7 @@ def measure_record(images: Any, geom: RecordGeometry, reject_config: RejectConfi
             center_in=rj.center_in, AreaR=area_r, Perimeter=perimeter, sphericity=sphericity,
             axis_ratio=axis_ratio, new_habit=new_res,
             diode_stats=row_stats.copy() if geom.i_calc_all_diode_stats else None,
+            provenance_path=provenance_path,
         ))
 
     out.diode_stats_total = diode_stats

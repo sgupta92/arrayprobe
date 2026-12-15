@@ -17,7 +17,7 @@ __all__ = [
 def hhmmss_to_insec(time_hhmmss):
     """Convert an HHMMSS-formatted time (e.g. 134502) to seconds since midnight.
 
-    Direct port of hhmmss2insec.m. Values are treated as non-negative,
+    Direct port of hhmmss2insec.m (formula at hhmmss2insec.m:5). Values are treated as non-negative,
     matching the original's assumed domain (a time-of-day field). Every term is
     floored, seconds included (Octave: ``hhmmss2insec(120000.5)`` is 43200).
     """
@@ -31,7 +31,8 @@ def hhmmss_to_insec(time_hhmmss):
 def insec_to_hhmmss(insec):
     """Convert seconds-since-midnight to HHMMSS format.
 
-    Direct port of insec2hhmmss.m, every term floored (``insec2hhmmss(43200.5)``
+    Direct port of insec2hhmmss.m (formula at insec2hhmmss.m:5), every term
+    floored (``insec2hhmmss(43200.5)``
     is 120000).
     """
     s = float(insec)

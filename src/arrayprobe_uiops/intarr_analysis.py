@@ -29,7 +29,7 @@ behaviour above is unchanged byte-for-byte):**
   already skips the padding column, kept faithfully rather than "fixed" since it is not a bug.
 * The ``.mat`` workspace dump -- :func:`write_mat_workspace`, ``scipy.io`` imported lazily.
 * The two thresholds ``threshhold``/``threshhold_ww`` the source computes but never writes
-  (``:367`` writes only ``threshhold_ak``) -- already returned unconditionally by :func:`analyse`
+  (``:363`` writes only ``threshhold_ak``) -- already returned unconditionally by :func:`analyse`
   below (every key in its dict, always; nothing here is gated on an option, because returning an
   already-computed Python value writes nothing and changes no file). What is newly opt-in is
   *persisting* them anywhere: :func:`write_extra_thresholds_sidecar` writes a JSON sidecar (never
@@ -69,10 +69,10 @@ __all__ = [
 #: ``:157``, ``:186-187`` -- the value every threshold in a block takes when the fit fails.
 DEFAULT_THRESHOLD = 1.3494e-6
 
-#: ``:106`` -- 35 edges, 34 bins, log-spaced over seven decades.
+#: ``:118`` -- 35 edges, 34 bins, log-spaced over seven decades.
 HIST_BINS = np.logspace(-7, 0, 35)
 
-#: ``:107`` -- the source takes the log-width of the first bin and uses it for all of them.
+#: ``:119`` -- the source takes the log-width of the first bin and uses it for all of them.
 _WIDTH = float(np.log(HIST_BINS[1]) - np.log(HIST_BINS[0]))
 
 #: ``:220`` -- the *contour* plot's own, finer histogram: 70 edges, 69 bins, same seven-decade
@@ -85,20 +85,22 @@ CONTOUR_BINS = np.logspace(-7, 0, 70)
 #: cannot silently drop or duplicate the last level.
 CONTOUR_LEVELS = 0.005 * np.arange(1, 21)
 
-#: ``:130`` -- initial guess for (tau1, tau2, fraction).
+#: ``:133`` -- initial guess for (tau1, tau2, fraction).
 _BETA0 = (1e-2, 1e-6, 0.5)
 
-#: ``:110-111`` -- anything slower than this is zeroed rather than dropped.
+#: ``:116-117`` -- anything slower than this is zeroed rather than dropped.
 _MAX_INTER_ARRIVAL = 0.1
 
 
 def inter_arrival(time_in_seconds):
-    """``:73-75``, ``:93``, ``:105-111`` -- the source's inter-arrival vector, in its own order.
+    """``:73-75``, ``:91``, ``:105-117`` -- the source's inter-arrival vector, in its own order.
 
     The first particle gets 0, the rest are differences; then ``<= 0`` becomes NaN (which takes
     that leading 0 with it), and anything above 0.1 s is set to **0, not dropped**. The two steps
-    are ordered as the source orders them: the ``< 0 -> 0`` line at ``:110`` is a no-op once the
+    are ordered as the source orders them: the ``< 0 -> 0`` line at ``:116`` is a no-op once the
     NaN step has run, and is kept for transcription completeness.
+    Translates ``IntArrAnalysis_time.m:73-75``, ``:91`` and ``:116-117``
+    of the campaign-specific variant.
     """
     t = np.asarray(time_in_seconds, dtype=float)
     out = np.empty(t.size, dtype=float)
@@ -106,18 +108,19 @@ def inter_arrival(time_in_seconds):
         return out
     out[0] = 0.0
     out[1:] = np.diff(t)
-    out[out <= 0] = np.nan                      # :93
-    out[out < 0] = 0.0                          # :110, unreachable after the line above
-    out[out > _MAX_INTER_ARRIVAL] = 0.0         # :111
+    out[out <= 0] = np.nan                      # :91
+    out[out < 0] = 0.0                          # :116, unreachable after the line above
+    out[out > _MAX_INTER_ARRIVAL] = 0.0         # :117
     return out
 
 
 def population_size(timehhmmss, n_blocks):
-    """``:112-119`` -- how many particles go into each bimodal fit.
+    """``:121-127`` -- how many particles go into each bimodal fit.
 
     ``ceil(N / n_blocks)`` unless the most crowded second holds at least that many, in which case
     the block is that second's count rounded **up to the next quarter** of the base size. Coarse
     by design; reproduced as written.
+    Translates ``IntArrAnalysis_time.m:122-127`` of the campaign-specific variant.
     """
     t = np.asarray(timehhmmss)
     n = t.size
@@ -137,7 +140,8 @@ def block_thresholds(counts, *, beta0=_BETA0):
 
     ``counts`` is the raw histogram of the block's inter-arrival times over :data:`HIST_BINS`.
     All three of the source's thresholds are returned; only ``threshold_ak`` is written to the
-    output file, as the source writes it (``:367``).
+    output file, as the source writes it (``:363``).
+    Translates ``IntArrAnalysis_time.m:152-190`` of the campaign-specific variant.
     """
     centres = HIST_BINS[:-1] + np.diff(HIST_BINS) / 2
     h = np.asarray(counts, dtype=float)
@@ -149,11 +153,11 @@ def block_thresholds(counts, *, beta0=_BETA0):
         return DEFAULT_THRESHOLD, DEFAULT_THRESHOLD, DEFAULT_THRESHOLD, tau
 
     threshold = float(np.min(tau[:2]) * 2)                      # :159
-    hi, lo = float(np.max(tau[:2])), float(np.min(tau[:2]))     # :170
+    hi, lo = float(np.max(tau[:2])), float(np.min(tau[:2]))     # :171
     fitted = bimodal_model(tau, centres)
-    between = (centres < hi) & (centres > lo)                   # :171
+    between = (centres < hi) & (centres > lo)                   # :172
 
-    if not between.any():                                       # :173-177, Finlon's guard
+    if not between.any():                                       # :174-177, Finlon's guard
         left = np.flatnonzero(centres < hi)
         right = np.flatnonzero(centres > lo)
         if left.size == 0 or right.size == 0:                   # :183-188
@@ -176,21 +180,23 @@ def analyse(int_arr, timehhmmss, *, n_blocks=5, beta0=_BETA0, collect_histograms
     Keys: ``threshold``, ``threshold_ww``, ``threshold_ak`` (each one value per particle, constant
     within a block), ``tau`` (one row per block), ``population_size``, ``block_starts``. All
     three thresholds are always returned -- the source itself computes all three and writes only
-    ``threshold_ak`` (``:367``); returning the other two here writes nothing and changes no file,
+    ``threshold_ak`` (``:363``); returning the other two here writes nothing and changes no file,
     so it needs no opt-in (see the module docstring's note on the remaining inter-arrival work).
 
     ``collect_histograms=False`` (default) leaves this function's return value byte-for-byte
     identical to a call without the option: no extra key appears and nothing above is computed
     differently. ``collect_histograms=True`` additionally returns ``hist2dc``
-    -- ``:106,148`` -- the raw 34-bin histogram counts per block (one row per block), needed only by
+    -- ``:118,148`` -- the raw 34-bin histogram counts per block (one row per block), needed only by
     :func:`write_mat_workspace`.
+    Translates the population loop ``IntArrAnalysis_time.m:139-191``
+    of the campaign-specific variant.
     """
     arr = np.asarray(int_arr, dtype=float)
     n = arr.size
     size = population_size(timehhmmss, n_blocks)
     out = {k: np.empty(n, dtype=float) for k in ("threshold", "threshold_ww", "threshold_ak")}
     taus, starts, hists = [], [], []
-    for start in range(0, n, size):                             # :139
+    for start in range(0, n, size):                             # :140
         end = min(start + size, n)
         block = arr[start:end]
         counts, _ = np.histogram(block[~np.isnan(block)], bins=HIST_BINS)
@@ -206,7 +212,7 @@ def analyse(int_arr, timehhmmss, *, n_blocks=5, beta0=_BETA0, collect_histograms
     out["block_starts"] = np.asarray(starts, dtype=int)
     out["population_size"] = size
     if collect_histograms:
-        out["hist2dc"] = np.asarray(hists, dtype=float)          # :106,148
+        out["hist2dc"] = np.asarray(hists, dtype=float)          # :118,148
     return out
 
 
@@ -216,6 +222,7 @@ def write_threshold_file(filename, timehhmmss, threshold, *, probename, flight_d
 
     Attribute names, order, units and variable names follow the source exactly; ``Creation Time``
     is overridable so two runs can be compared byte for byte.
+    Translates ``IntArrAnalysis_time.m:336-365`` of the campaign-specific variant.
     """
     times = np.asarray(timehhmmss, dtype=float)
     values = np.asarray(threshold, dtype=float)
@@ -257,9 +264,9 @@ def write_threshold_file(filename, timehhmmss, threshold, *, probename, flight_d
 # --------------------------------------------------------------------------
 
 def _intarr_pre_clip(time_in_seconds):
-    """The source's own ``intarr`` variable's *final* value (``:73-75``, ``:93`` only).
+    """The source's own ``intarr`` variable's *final* value (``:73-75``, ``:91`` only).
 
-    Unlike ``int_arr`` -- which goes on to receive the ``:110-111`` clipping and is what
+    Unlike ``int_arr`` -- which goes on to receive the ``:116-117`` clipping and is what
     :func:`inter_arrival` returns -- the source never touches ``intarr`` again after the
     ``<=0 -> NaN`` step at ``:91``, so what ends up in the workspace under that name is the
     NaN-only-clipped inter-arrival vector, without the later ``>0.1 -> 0`` zeroing. Needed only
@@ -285,6 +292,7 @@ def contour_data(int_arr, timehhmmss, date, size):
     Returns ``(hist2dc_contour, new_time2dc, new_date2dc)``. ``:235-236`` overwrites the *last*
     block's own recorded start time/date with the sequence's very last particle's time/date --
     reproduced here exactly, including on a single-block input.
+    Translates ``IntArrAnalysis_time.m:220-236`` of the campaign-specific variant.
     """
     arr = np.asarray(int_arr, dtype=float)
     t = np.asarray(timehhmmss, dtype=float)
@@ -361,6 +369,7 @@ def overlay_time_axis(timehhmmss, date, *, fix_b8=False):
     ``< 100000`` branch reads that pad as the hour digit -- ``str2double`` of a blank is NaN.
     ``fix_b8=True`` computes the same value directly from the integer,
     never touching a string.
+    Translates ``IntArrAnalysis_time.m:243-250`` of the campaign-specific variant.
     """
     t = np.asarray(timehhmmss, dtype=float)
     d = np.asarray(date, dtype=float)
@@ -400,6 +409,7 @@ def contour_time_axis(new_time2dc, new_date2dc):
     the same fixed columns, so the width-6 case correctly reads column 2 (a single digit) as the
     hour rather than column 1 (the padding space). Kept faithfully rather than "fixed", since it
     is not a bug -- the source got this one right.
+    Translates ``IntArrAnalysis_time.m:258-269`` of the campaign-specific variant.
     """
     t = np.asarray(new_time2dc, dtype=float)
     d = np.asarray(new_date2dc, dtype=float)
@@ -438,6 +448,7 @@ def expand_tau_per_particle(tau_blocks, block_starts, population_size, n):
     The inner ``for j`` loop runs unconditionally (both the NaN and non-NaN branches reach it),
     so a block whose fit failed still broadcasts its ``[NaN, NaN, NaN]`` row to every one of its
     particles, exactly like a successful block broadcasts its real ``tau``.
+    Translates ``IntArrAnalysis_time.m:162-164`` of the campaign-specific variant.
     """
     tau_blocks = np.asarray(tau_blocks, dtype=float)
     out = np.empty((n, 3), dtype=float)
@@ -458,6 +469,8 @@ def write_extra_thresholds_sidecar(filename, timehhmmss, threshold, threshold_ww
     (see the module docstring), so this function only decides where the extra two get
     *persisted*, and the fidelity doctrine's "an enhancement writes a variable MATLAB never
     wrote" line draws that boundary at the ``.cdf`` file specifically, not at "on disk at all".
+    The values come from ``IntArrAnalysis_time.m:159`` and ``:189``; the source writes only
+    ``threshhold_ak`` (``IntArrAnalysis_time.m:363``).
     """
     times = np.asarray(timehhmmss, dtype=float)
     thr = np.asarray(threshold, dtype=float)
@@ -512,6 +525,7 @@ def write_mat_workspace(filename, *, timehhmmss, date, time_in_seconds, dmax, pr
     touched again), ``num_particles``, ``numparticles``, ``timehhmmss``, ``date``, ``int_arr``,
     ``intarr``, ``Dmax``, ``n`` (the *contour* loop's final counter, since ``:224`` resets it),
     ``dateString``, ``probeName``, ``infile``.
+    Translates the ``save`` at ``IntArrAnalysis_time.m:331`` of the campaign-specific variant.
     """
     import scipy.io
 

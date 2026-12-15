@@ -122,6 +122,7 @@ def min_area_rectangle(points: Any) -> Any:
     """The minimum-area bounding rectangle of an integer point set, exact.
 
     Source: stands in for ``CGAL::min_rectangle_2`` in ``CGAL_RectSize.cpp:96`` (UIOOPS v3.1.4).
+    Reached through the call at ``imgProc_sm.m:1294`` (UIOOPS v3.5).
 
     Returns ``(along_dx, along_dy, along_len, perp_len)``: ``along_dx``/
     ``along_dy`` is the (unnormalized) direction of the winning orientation,
@@ -174,6 +175,8 @@ def min_area_rectangle(points: Any) -> Any:
 
 def cgal_rect_size(c: Any) -> tuple[float, float, float]:
     """``CGAL_RectSize(c)`` -- ``(length, width, angle)``, diode units / radians.
+
+    Source: the call at ``imgProc_sm.m:1294`` (UIOOPS v3.5).
 
     ``length >= width`` always; ``angle`` is the direction of whichever of
     the two actual rectangle edges is the longer one -- computed directly

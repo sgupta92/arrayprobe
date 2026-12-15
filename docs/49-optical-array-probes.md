@@ -1,4 +1,4 @@
-# New to optical array probes? Read this first
+# OAP Guide for new users
 > What the instrument records, what the words on the other pages mean, and what arrayprobe does with a raw file. No probe or Python background assumed.
 
 ## What an optical array probe is

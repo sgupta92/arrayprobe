@@ -174,6 +174,7 @@ format = "NETCDF4"                 # validated and recorded only: no writer read
 
 [enhancements]                      # opt-in, both drivers: absent = off, except stray_pixel_fix and ncar_2dc_timing_fix (below)
 tas_grid_fix = true                 # name the ones you want; everything unnamed stays off
+# hollow_window_fix = true          # engine 3.5, off by default: corrects the hollow test's window (below)
 # zero_image_recovery is held back from this release (needs the v3.1.4 validation engine): naming it refuses the run
 
 [outputs]                           # which artefacts the run owes; absent section = today's run
@@ -234,7 +235,7 @@ Which runs are asked, and which are not:
 | The run | What happens |
 |---|---|
 | `[thresholds]` declared in the config file | starts — the policy is written down, which is the confirmation |
-| `--regime`, `--area-ratio-z` or `--default-int-arr-thresh` on the command line | starts — same reason |
+| `--regime`, `--area-ratio-z` or `--default-int-arr-thresh` on the batch driver's command line | starts — same reason |
 | nothing stated, **terminal** | prints the block and asks `[y/N]`; anything but `y` runs nothing |
 | nothing stated, **no terminal** (detached, CI, a script) | prints the block and **refuses**, exit 2 |
 | `--yes` | starts, having printed the block |
@@ -254,7 +255,7 @@ or the raw values, is the answer; being asked is the reminder that there is a qu
 
 ### What a regime carries
 
-A regime (`--regime ice|liquid-warm|mixed`, or `[thresholds].regime`; a fork registers its own
+A regime (the batch driver's `--regime ice|liquid-warm|mixed`, or `[thresholds].regime`; a fork registers its own
 from Python with `register_regime()`) works on both engines and carries eight thresholds:
 
 | Threshold | Stage | In a regime |
@@ -286,7 +287,7 @@ supply the missing input itself. Neither has a default.
 
 | Key (command line) | Needed by | What it supplies |
 |---|---|---|
-| `[thresholds].tas_max` (`--tas-max`) | the 2DP, whose `sizeDist.m` case assigns no `tasMax` in any release | the probe's own `tasMax`, m/s, finite and > 0 |
+| `[thresholds].tas_max` (batch driver `--tas-max`) | the 2DP, whose `sizeDist.m` case assigns no `tasMax` in any release | the probe's own `tasMax`, m/s, finite and > 0 |
 | `[thresholds].pecan_params` (`--pecan-params`) | the PECAN CIP and PIP cases, which call `getPECANparams`, a function no release ships | a CSV of spiral `start_s,end_s,intar_threshold_s` (`arrayprobe_uiops.pecan_params`), resolved relative to the config file |
 
 ```toml
@@ -382,7 +383,7 @@ and how many bytes a single variable or time window costs in each, is worked thr
 
 **`[outputs]` selects which artefacts the run writes.** Six keys are accepted.
 
-- `faithful_attributed`: `true` turns on `--attributed`, so the run writes the self-describing
+- `faithful_attributed`: `true` turns on the batch driver's `--attributed`, so the run writes the self-describing
   NETCDF4 sibling beside each faithful combined product; the faithful file itself is not touched.
 - `enhanced_attributed`: `true` turns enhancements on (as `--enhancements` does) and exports the
   enhanced combined with its attributes. It is refused before any stage runs when the
@@ -406,7 +407,7 @@ and how many bytes a single variable or time window costs in each, is worked thr
   `examples/7_analysis_and_outputs/04_output_formats_and_tables.ipynb`.
 
 `false` on any key is an opt-out, and the command line always wins over the file: a command-line
-`--attributed` or `--enhancements` overrides a `false`, and the run logs that it did. A file with no
+`--attributed` (batch driver) or `--enhancements` overrides a `false`, and the run logs that it did. A file with no
 `[outputs]` section runs exactly as it would without one, and every output is off when the section
 sets none.
 
@@ -444,7 +445,7 @@ Three rules the driver enforces, each with a test:
 
 - **the command line wins** over the config, and every override is logged;
 - **a config cannot enable masking by itself** — declared diode masks stay unused until
-  `--diode-corrected` is also given;
+  `--diode-corrected` (batch driver) is also given;
 - **any registered profile actually runs** — every stage call reads the switch live, not just the
   provenance stamp, so a fork's `register_profile()` variant reaches the decode, framing and size-distribution stages through this same
   driver rather than needing the library API. `--tas-file` (or `[run].tas_file` through
@@ -487,6 +488,8 @@ only `image_area` on 0.2-0.4% of particles, for about 94% of an enhancement pass
 **`stray_pixel_fix` and `ncar_2dc_timing_fix`** (the full default-on list is in [Choosing an engine](27-choosing-an-engine.md#corrections-engine-35-applies-by-default)). `stray_pixel_fix` is not an enhancement module but a correction inside engine 3.5, and absent means on. UIOOPS sizes an image as a whole, so one real particle plus a few far-off stray pixels is sized as a much larger particle. Every `--engine 3.5` run removes pixel groups of at most 2 pixels lying more than 8 empty diodes from a single main piece of at least 9 pixels, then sizes and tests the main piece alone; each image's removed count is written to `image_stray_pixels_removed`. Turn it off with `[enhancements] stray_pixel_fix = false` in the run file; the `.call` stamp records `stray_pixel=on:g8,n2,m9` or `stray_pixel=off`. Worked examples: `examples/5_data_quality/04_stray_pixel_images.ipynb`.
 
 `ncar_2dc_timing_fix` is likewise a correction inside engine 3.5, absent means on, and it reaches 2DC and 2DP data only. NCAR's 2DC records mark particle boundaries with timing/sync words UIOOPS does not recognise, so `imgProc_sm.m:754`, which frames on the 0x55 boundary, frames no particles at all. The correction converts those words to the 0x55 form before framing. Turn it off with `[enhancements] ncar_2dc_timing_fix = false` in the run file; a 2DC/2DP `.call` stamp records `ncar_2dc_timing=on:fix2dimage` or `ncar_2dc_timing=off`.
+
+**`hollow_window_fix`** is a correction inside engine 3.5 that is **off by default**: absent means off. The v3.5 hollow test samples its window one pixel off the particle centre, so solid particles 2-4 pixels across are read as hollow, given reject code `'h'` and habit `'s'`. Turn it on with `[enhancements] hollow_window_fix = true` in the run file (`--hollow-window on` on the batch driver, where the command line wins); a corrected run's `.call` stamp records `hollow_window=on` and its output carries the global attribute `arrayprobe_hollow_window`. On the stock v3.5 path it changes per-particle reject codes and habits, not the size distribution, because stock v3.5 keeps `'h'` particles in the size distribution. Measured on a synthetic demo flight (19,274 particles): with it on, reject `'h'` falls from 42.43 % to 6.12 % of particles and habit `'s'` from 9,976 to 3,058, while the size distribution's accepted count (18,852) and total concentration (0.676 cm^-3) are unchanged.
 
 `arrayprobe enhancements` lists every module a config may name.
 

@@ -80,6 +80,9 @@ _EXEMPT = {
     "--enh-jobs": "read only by the parent's post-stage enhancement pass, as --enhancements is "
               "(above): no worker applies a correction, so no worker has a reject loop to "
               "spread, and the parent reaches the pass only after every worker has exited",
+    "--decision-record": "exempt for the same stronger reason as --write-provenance: the "
+              "driver REFUSES --decision-record together with --chunks or --jobs outright, "
+              "before any worker is spawned, so a worker can never legitimately receive it",
     "--write-provenance": "exempt for a STRONGER reason than the others here: the driver REFUSES "
               "--write-provenance together with --chunks or --jobs outright (and together with "
               "--engine 3.5), before any worker is spawned. So a worker can never legitimately "
@@ -237,10 +240,21 @@ class EveryFidelitySensitiveFlagSurvivesBothReExecs(unittest.TestCase):
             # 2026-09-25 by grep), so an S3-only chunk worker never reaches it. _spawn_worker,
             # which does reach S4, forwards it literally.
             "--tas-grid",
+            # --decision-record is refused together with --chunks/--jobs, so no chunk worker
+            # ever exists to receive it.
+            "--decision-record",
             # --stray-pixel (the stray-pixel rule, 2026-10-03) travels as a trailing keyed token
             # `stray_pixel=on|off` in stage3's jit_tail, and the --_run-chunk tail parser reads it
             # back (raising on any other value), so this literal-flag regex cannot see it.
             "--stray-pixel",
+            # --provenance (per-particle provenance, engine 3.5) travels as a trailing keyed
+            # token `provenance=on|off` in stage3's jit_tail, read back by the --_run-chunk
+            # tail parser, so this literal-flag regex cannot see it.
+            "--provenance",
+            # --hollow-window (the hollow-window correction, engine 3.5) travels as a trailing
+            # keyed token `hollow_window=on|off` in stage3's jit_tail, read back by the
+            # --_run-chunk tail parser, so this literal-flag regex cannot see it.
+            "--hollow-window",
             # --ncar-2dc-timing (2026-10-07): main() refuses --chunks while the NCAR 2DC timing
             # conversion is on (test_run_flight_ncar_2dc_timing's
             # test_chunks_with_it_on_is_refused), so a chunk worker only ever runs with it off,

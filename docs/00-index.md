@@ -1,7 +1,7 @@
 # arrayprobe
 > Turn raw optical array probe images (2D-S, HVPS, CIP and others) into particle size distributions, in Python, with no licensed software.
 
-New to optical array probes? [Read this first](49-optical-array-probes.md).
+New to optical array probes? Read the [OAP Guide for new users](49-optical-array-probes.md).
 
 ## Try it
 
@@ -15,14 +15,17 @@ python -m pip install arrayprobe
 arrayprobe demo
 ```
 
-## Four steps
+## Five steps
 
 1. **Install**: [Installation](01-installation.md).
 2. **Run the demo** and see what it wrote: [Start here](00b-start-here.md).
 3. **Look at the particles**: [Visualisation and triage](03-visualisation.md).
 4. **Process your own flight**: [Your first real flight](45-your-first-real-flight.md).
+5. **Prefer a form to a configuration file?** [Run and look at a flight in your browser](53-gui.md).
 
 New to the words? [Glossary](11-glossary.md). Worked examples: [Notebook gallery](46-notebook-gallery.md).
+Every shattering and inter-arrival option, and when to use each: [Shattering options](50-shattering-options.md).
+The per-particle provenance flags and how to read them: [Per-particle provenance flags](51-particle-provenance.md).
 
 ## Already use UIOOPS or SODA-2?
 

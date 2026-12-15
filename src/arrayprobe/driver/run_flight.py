@@ -114,6 +114,11 @@ from arrayprobe.readers.tasinfo import load_tas_info
 from arrayprobe.regimes import ResolvedThresholds, ThresholdValidationError
 from arrayprobe.tools import make_tas_file as _mtf
 from arrayprobe.tools import tas_sources as _tas_sources
+from arrayprobe_uiops.atomic_io import (  # noqa: F401  (re-exported)
+    REPLACE_ATTEMPTS,
+    REPLACE_BACKOFF_S,
+    replace_with_retry,
+)
 from arrayprobe_uiops.spec_core import SpawnRetryWarning
 
 #: --help's description when the v3.1.4 engine is not installed: the module docstring describes
@@ -888,7 +893,7 @@ def _publish(staging: Path, out_dir: Path, stem: str) -> None:
     So nothing lands under its real name until the stage returns.
     """
     for produced in sorted(staging.glob(f"{stem}*")):
-        os.replace(produced, out_dir / produced.name)
+        replace_with_retry(produced, out_dir / produced.name)
 
 
 PROFILE = ORACLES_PRODUCTION
@@ -1083,6 +1088,24 @@ the command line's ``--stray-pixel`` wins over it (:func:`resolve_stray_pixel`).
 
 STRAY_PIXEL_STAMP_KEY = "stray_pixel="
 
+# Off by default until the default is decided (on for every engine-3.5 run, or on except
+# archived-lineage 2D-S/HVPS data); --hollow-window on or [enhancements] hollow_window_fix
+# = true turns it on.
+HOLLOW_WINDOW_FIX_DEFAULT = False
+
+HOLLOW_WINDOW: bool = False
+"""Whether S3 runs the hollow-window correction (the hollow test's window
+sits one pixel off the particle centre)
+(``imgproc_sm_v35(..., hollow_window_fix=)``). False at import; :func:`main` resolves it through
+:func:`resolve_hollow_window`. Stamped ``hollow_window=on`` into a corrected v3.5 run's
+``proc`` and ``sd``
+``.call`` (:func:`hollow_window_fragment`)."""
+
+HOLLOW_WINDOW_DECLARED: bool | None = None
+"""``[enhancements] hollow_window_fix`` as the config file declared it, or None."""
+
+HOLLOW_WINDOW_STAMP_KEY = "hollow_window="
+
 NCAR_2DC_TIMING: bool = False
 """The NCAR 2DC timing-word conversion: whether S3 runs ``arrayprobe_uiops``'s
 ``ncar_2dc_timing`` (``imgproc_sm_v35(..., ncar_2dc_timing_fix=)``), which turns NCAR's 2DC
@@ -1164,6 +1187,27 @@ def resolve_stray_pixel(engine: str, cli: str | None = None,
     return True
 
 
+def default_on_log_line(name: str, state: str, key: str | None, flag: str) -> str:
+    """The run log's line for a resolved default-on correction (``state`` is ``"on"``/``"off"``).
+
+    It names the configuration key as well as the flag, because ``arrayprobe run`` reads a
+    config file and takes no driver flags; ``key=None`` names the flag only."""
+    how = (f"[enhancements] {key} = false in the config file, or {flag} off on the command line"
+           if key else f"{flag} off on the command line")
+    return f"{name} {state} (default on; turn it off with {how})"
+
+
+def stray_pixel_log_line(state: str) -> str:
+    """The run log's line for the resolved stray-pixel switch (``state`` is ``"on"``/``"off"``)."""
+    return default_on_log_line("stray-pixel", state, "stray_pixel_fix", "--stray-pixel")
+
+
+def ncar_2dc_timing_log_line(state: str) -> str:
+    """The run log's line for the resolved NCAR 2DC timing conversion."""
+    return default_on_log_line("ncar-2dc-timing", state, "ncar_2dc_timing_fix",
+                               "--ncar-2dc-timing")
+
+
 def stray_pixel_fragment() -> str:
     """`` stray_pixel=on:g8,n2,m9`` or `` stray_pixel=off`` for a v3.5 stamp; ``""`` for v3.1.4,
     whose stamps never carry the key (that engine is never corrected)."""
@@ -1174,6 +1218,100 @@ def stray_pixel_fragment() -> str:
     ip = _v35().module("imgproc")
     stamp = ip.STRAY_PIXEL_STAMP_ON if STRAY_PIXEL else ip.STRAY_PIXEL_STAMP_OFF
     return f" {STRAY_PIXEL_STAMP_KEY}{stamp}"
+
+
+def resolve_hollow_window(engine: str, cli: str | None = None, declared: bool | None = None,
+                          protective: str = "auto") -> bool:
+    """Whether this run applies the hollow-window correction (window centred).
+
+    ``cli`` is ``--hollow-window`` (``"on"``/``"off"``/None), ``declared`` the config's
+    ``hollow_window_fix``; the command line wins. Engine 3.5 defaults to
+    :data:`HOLLOW_WINDOW_FIX_DEFAULT`; ``--protective off`` turns it off. Engine 3.1.4 is never
+    corrected: ``--hollow-window on`` or a config ``true`` is refused with ValueError."""
+    if engine != "3.5":
+        if cli == "on" or (cli is None and declared is True):
+            raise ValueError(
+                f"the hollow-window correction is engine 3.5 only: --engine {engine} "
+                "--port-validation reproduces the archived record and is never corrected. "
+                "Drop --hollow-window on / [enhancements] hollow_window_fix = true, "
+                "or run --engine 3.5")
+        return False
+    if protective == "off":
+        return False
+    if cli is not None:
+        return cli == "on"
+    if declared is not None:
+        return bool(declared)
+    return HOLLOW_WINDOW_FIX_DEFAULT
+
+
+def hollow_window_fragment() -> str:
+    """`` hollow_window=on`` for a v3.5 run that applies the correction; ``""`` otherwise.
+
+    An uncorrected run writes no key, so its stamp is the one written before the correction
+    existed, and a stamp without the key reads as off."""
+    if ENGINE != "3.5" or not HOLLOW_WINDOW:
+        return ""
+    return f" {HOLLOW_WINDOW_STAMP_KEY}on"
+
+
+PARTICLE_PROVENANCE: bool = False
+"""Whether this run writes the per-particle ``particle_provenance`` variable (engine 3.5 only,
+default off; :func:`resolve_particle_provenance`). Stamped ``provenance=`` by
+:func:`provenance_fragment`."""
+
+PROVENANCE_STAMP_KEY = "provenance="
+
+
+def resolve_particle_provenance(engine: str, cli: str | None = None,
+                                declared: bool | None = None) -> bool:
+    """Whether this run records per-particle provenance.
+
+    ``cli`` is ``"on"``/``"off"``/None, ``declared`` the config's value (True/False/None); the
+    command line wins. Engine 3.5 defaults OFF (an opt-in addition). Engine 3.1.4 (port
+    validation only) never writes
+    it: an explicit on is refused with ValueError, anything else resolves off."""
+    if engine != "3.5":
+        if cli == "on" or (cli is None and declared is True):
+            raise ValueError(
+                f"per-particle provenance is engine 3.5 only: --engine {engine} "
+                "--port-validation reproduces the archived record and writes no extra variable. "
+                "Drop the provenance request, or run --engine 3.5")
+        return False
+    if cli is not None:
+        return cli == "on"
+    if declared is not None:
+        return bool(declared)
+    return False
+
+
+DECISION_RECORD: bool = False
+"""``--decision-record`` (engine 3.5 only, serial image step only, default off): the image step
+also writes a per-particle CSV of the reject chain's decisions beside each particle file, at
+the particle file's path with ``.decisions.csv`` appended. Stamped ``decision_record=on`` by
+:func:`decision_record_fragment`, and only when on."""
+
+DECISION_RECORD_SUFFIX = ".decisions.csv"
+DECISION_RECORD_STAMP_KEY = "decision_record="
+
+
+def decision_record_fragment() -> str:
+    """`` decision_record=on`` when the record is written; ``""`` when it is off and for v3.1.4,
+    so an off stamp equals one written before the option existed."""
+    if ENGINE != "3.5" or not DECISION_RECORD:
+        return ""
+    return f" {DECISION_RECORD_STAMP_KEY}on"
+
+
+def provenance_fragment() -> str:
+    """`` provenance=on:v1`` when the variable is written; ``""`` when it is off and for v3.1.4,
+    so an off stamp equals one written before the variable existed."""
+    if ENGINE != "3.5" or not PARTICLE_PROVENANCE:
+        return ""
+    # Through the selector, via imgproc's import of the module (it is not a catalogue entry).
+    pp = _v35().module("imgproc")._particle_provenance
+    stamp = pp.STAMP_ON
+    return f" {PROVENANCE_STAMP_KEY}{stamp}"
 
 
 def resolve_ncar_2dc_timing(engine: str, cli: str | None = None,
@@ -1572,16 +1710,19 @@ def _legacy_thresholds_stamp() -> str:
 #: Where an operator reads about the things the confirmation panel names. Kept as data rather
 #: than interpolated prose so a moved document is one edit here, and so
 #: ``tests/test_run_flight_confirm.py`` can assert every path still exists in the repository
-#: (a pointer to a file that is gone is worse than no pointer).
+#: (a pointer to a file that is gone is worse than no pointer). Every entry is a page of the
+#: public documentation site (``docs/``): an installed user has neither the source tree nor
+#: the developer pages (2026-12-12; this list used to name ``src/arrayprobe/regimes.py`` and
+#: ``docs/developer/TWO_ENGINES.md``).
 CONFIRM_REFERENCES: tuple[tuple[str, str], ...] = (
     ("regimes and what each threshold is justified by",
-     "src/arrayprobe/regimes.py"),
+     "docs/43-tune-thresholds.md"),
     ("what a config file may set, and the two fields it may state raw",
      "docs/06-configuration.md"),
     ("enhancements: what exists, and how to run them",
-     "enhancements_uiops/docs/CORRECTIONS.md"),
+     "docs/05-enhancements.md"),
     ("which engine reproduces what",
-     "docs/developer/TWO_ENGINES.md"),
+     "docs/27-choosing-an-engine.md"),
 )
 
 
@@ -1686,7 +1827,7 @@ def confirmation_lines(args, resolved: ResolvedThresholds | None) -> list[str]:
                        "all; add an")
             out.append("                         explicit (even empty) section so the file says "
                        "so on its face.")
-    out.append("  read more (paths in the source repository):")
+    out.append("  read more (pages of the documentation site):")
     for what, where in CONFIRM_REFERENCES:
         out.append(f"    - {what}")
         out.append(f"      {where}")
@@ -2105,7 +2246,7 @@ def _aircraft_series():
             f"'{series.source.time_var}' ({series.source.name}), not UIOPS's 'TAS'/'Time'")
     for note in series.notes:
         log(f"aircraft  {name}: {note}")
-    # Author's airspeed ruling: never drop -- an out-of-range sample takes the configured default.
+    # Airspeed policy: never drop -- an out-of-range sample takes the configured default.
     tas, subs = _tas_sources.substitute(series.time_hhmmss, series.tas_mps, TAS_POLICY)
     for sec, orig, why in subs:
         log(f"aircraft  {name}: TAS substituted: {sec:06d} {orig!r} -> "
@@ -2176,6 +2317,11 @@ def config_label(profile=None, shadow_diode=None) -> str:
         label += " " + V35_CALL.imgproc_stamp("on" if TAS_RATIO else "off")
         # Stray-pixel rule: changes proc bytes, so it is NOT stripped by _stamps_equivalent.
         label += stray_pixel_fragment()
+        label += hollow_window_fragment()
+        # Per-particle provenance: writes an extra variable, so NOT stripped when it is on.
+        label += provenance_fragment()
+        # Decision record: a side file only, but the stamp names it when on; "" when off.
+        label += decision_record_fragment()
         # NCAR 2DC timing conversion: probetype 0 only; "" for every other probe, so no other
         # stamp changes. Changes proc bytes, so it is NOT stripped by _stamps_equivalent.
         label += ncar_2dc_timing_fragment()
@@ -2577,19 +2723,28 @@ def _collapse_probe_grid(timehhmmss, tas, tag: str):
 
 
 def call_path(output: Path) -> Path:
-    """Where an output's provenance stamp lives: beside it, never inside it.
+    """Where an output's provenance stamp lives beside it.
 
-    An attribute of our own would break the byte-fidelity with MATLAB that the
-    package exists to demonstrate -- see :func:`iat_call_label`.
+    For v3.5 and SODA-2 netCDF products the same text is also written inside
+    the file (global attributes ``arrayprobe_call`` and
+    ``arrayprobe_call_sha256``, :func:`write_stamp`), so a copied file still
+    says how it was made. Never inside a v3.1.4 product: an attribute of our
+    own would break the byte-fidelity with MATLAB that the port exists to
+    demonstrate -- see :func:`iat_call_label`.
     """
     return output.with_name(output.name + ".call")
 
 
 def read_stamp(output: Path) -> str | None:
-    """The recorded stamp for ``output``, or ``None`` if it has none."""
+    """The recorded stamp for ``output``, or ``None`` if it has none.
+
+    The sidecar first; with no sidecar, the in-file copy when its SHA-256
+    checks (:func:`read_call_attribute`), so a copied product still reads as
+    stamped. A copy whose hash fails counts as no copy.
+    """
     sidecar = call_path(output)
     if not sidecar.exists():
-        return None
+        return read_call_attribute(output)
     return sidecar.read_text().strip()
 
 
@@ -2600,10 +2755,75 @@ def write_stamp(output: Path, label: str) -> None:
     which compares unequal and silently costs a redo -- or, worse, compares
     equal to a prefix of some future label.
     """
+    if _call_goes_inside(output, label):
+        write_call_attribute(output, label)
     sidecar = call_path(output)
     partial = sidecar.with_name(sidecar.name + ".partial")
     partial.write_text(label + "\n")
-    os.replace(partial, sidecar)
+    replace_with_retry(partial, sidecar)
+
+
+CALL_ATTR = "arrayprobe_call"
+CALL_SHA_ATTR = "arrayprobe_call_sha256"
+_NETCDF_MAGICS = (b"CDF\x01", b"CDF\x02", b"CDF\x05", b"\x89HDF")
+
+
+def _is_netcdf(path: str | Path) -> bool:
+    """Whether ``path`` starts with a netCDF classic, 64-bit-offset or HDF5 magic.
+
+    ``False`` for a file that cannot be read, so every caller treats it as not netCDF."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(4)
+    except OSError:
+        return False
+    return head.startswith(_NETCDF_MAGICS)
+
+
+def _call_goes_inside(output: Path, label: str) -> bool:
+    """Whether :func:`write_stamp` also writes ``label`` into ``output``.
+
+    Only for a netCDF product of a run that is not v3.1.4: every v3.1.4
+    product stays byte-identical to MATLAB's.
+    """
+    if ENGINE == "3.1.4" or label.startswith("engine=3.1.4"):
+        return False
+    return _is_netcdf(output)
+
+
+def write_call_attribute(output: Path, label: str) -> None:
+    """Write ``label`` and its SHA-256 into ``output`` as global attributes.
+
+    Written before the sidecar: a kill between the two leaves a correct
+    in-file copy and no sidecar, never a sidecar the file disagrees with.
+    """
+    text = label.rstrip("\n")
+    with netCDF4.Dataset(output, "a") as ds:
+        ds.setncattr(CALL_ATTR, text)
+        ds.setncattr(CALL_SHA_ATTR, hashlib.sha256(text.encode("utf-8")).hexdigest())
+
+
+def read_call_attribute(output: Path) -> str | None:
+    """The in-file stamp of ``output``, or ``None``.
+
+    ``None`` when the file is not netCDF, cannot be opened, lacks either
+    attribute, or its ``arrayprobe_call_sha256`` does not match the text: a
+    copy that fails its own hash is no evidence of how the file was made.
+    """
+    if not _is_netcdf(output):
+        return None
+    try:
+        with netCDF4.Dataset(output, "r") as ds:
+            names = ds.ncattrs()
+            if CALL_ATTR not in names or CALL_SHA_ATTR not in names:
+                return None
+            text = str(ds.getncattr(CALL_ATTR))
+            sha = str(ds.getncattr(CALL_SHA_ATTR))
+    except (OSError, RuntimeError):
+        return None
+    if hashlib.sha256(text.encode("utf-8")).hexdigest() != sha:
+        return None
+    return text.strip()
 
 
 _LEGACY_DEFAULT_TAG = re.compile(r"(\S) \(stock\)")
@@ -2693,6 +2913,18 @@ def _stamps_equivalent(got: str, want: str) -> bool:
         want = want.replace(f" {STRAY_PIXEL_STAMP_KEY}off", "")
         if got == want:
             return True
+    # A v3.5 stamp written before the hollow-window correction carries no hollow_window= key
+    # and was made uncorrected, so it reads as hollow_window=off -- never as on.
+    if HOLLOW_WINDOW_STAMP_KEY not in got and f" {HOLLOW_WINDOW_STAMP_KEY}off" in want:
+        want = want.replace(f" {HOLLOW_WINDOW_STAMP_KEY}off", "")
+        if got == want:
+            return True
+    # Per-particle provenance: a v3.5 stamp written before it existed carries no provenance=
+    # key and wrote no such variable, so it reads as provenance=off -- never as on.
+    if PROVENANCE_STAMP_KEY not in got and f" {PROVENANCE_STAMP_KEY}off" in want:
+        want = want.replace(f" {PROVENANCE_STAMP_KEY}off", "")
+        if got == want:
+            return True
     # NCAR 2DC timing conversion (2026-10-07): a v3.5 2DC/2DP stamp written before it carries
     # no ncar_2dc_timing= key and was made unconverted, so it reads as ncar_2dc_timing=off --
     # never as on.
@@ -2761,6 +2993,12 @@ def output_state(output: Path, want: str, source: Path | None = None) -> str:
     got = read_stamp(output)
     if got is None:
         return "unstamped"
+    if call_path(output).exists():
+        # A sidecar and an in-file copy that disagree are evidence of a mixed
+        # product (one of the two was replaced): never current.
+        in_file = read_call_attribute(output)
+        if in_file is not None and in_file != got:
+            return "stale"
     if not _stamps_equivalent(got, want):
         return "stale"
     if source is not None and source.exists():
@@ -3027,7 +3265,9 @@ def preflight(raws, out_dir: Path, iat_file: str | None = IAT_FILE,
     # Only a file that IS netCDF/HDF5 is opened here: the driver also reads text TAS files
     # (the demo flight's aircraft.cdf is one), and a preflight that refuses what the run
     # accepts is worse than none. Those stay with the reader that consumes them.
-    tas_nc = TAS_FILE if TAS_FILE and _is_netcdf(TAS_FILE) else None
+    # A missing or unreadable --tas-file still goes to check_inputs, which reports it by name.
+    tas_nc = (TAS_FILE if TAS_FILE and (not Path(TAS_FILE).is_file() or _is_netcdf(TAS_FILE))
+              else None)
     pf = _preflight_inputs_module()
     problems = pf.check_inputs(raws=[r for r in raws if r.is_file()], tas_file=tas_nc,
                                iat_file=iat_file, out_dir=out_dir)
@@ -3038,16 +3278,6 @@ def preflight(raws, out_dir: Path, iat_file: str | None = IAT_FILE,
         ok = False
     log("  OK" if (ok := _combine_names_ok(raws, combine) and ok) else "  NOT OK")
     return ok
-
-
-def _is_netcdf(path) -> bool:
-    """True when ``path`` starts with a netCDF-3 (``CDF``) or HDF5/netCDF-4 signature."""
-    try:
-        with open(path, "rb") as fh:
-            head = fh.read(8)
-    except OSError:
-        return True  # unreadable: let check_inputs say so
-    return head[:3] == b"CDF" or head[:4] == b"\x89HDF"
 
 
 def _preflight_inputs_module():
@@ -3148,6 +3378,8 @@ def stage2(raw: Path, out_dir: Path, accept_unstamped: bool = False,
             # the uppercase probe-name convention, so one rename is needed where SEA needed none.
             n_2dc, n_f2dc_c6, n_f2dc_c4, n_2dp = reader(str(raw), str(staging / raw.stem))
             native = staging / f"{raw.stem}.{_PMS_NATIVE_SUFFIX[PROBE]}.cdf"
+            # Staging to staging, on a file this run has just written: no viewer can
+            # hold it, so the rename fails fast rather than retrying.
             os.replace(native, staging / target.name)
             n = {"2DC": n_2dc, "2DP": n_2dp}.get(PROBE, n_f2dc_c6 + n_f2dc_c4)
             decode_record = (f"mode=serial jobs=1 reader={dotted} n_2dc={n_2dc} "
@@ -3384,7 +3616,10 @@ def _imgproc_sm_chunk(image_file: Path, out_path: Path, n: int, n_every: int,
             software=V35_CALL.software, progress=progress, jit=JIT,
             tas_qc=_s3_tas_qc_v35(image_file, tas_time, tas), shadow_diode=shadow_diode,
             ncar_2dc_timing_fix=NCAR_2DC_TIMING and _probetype0(),
-            stray_pixel_fix=STRAY_PIXEL)
+            stray_pixel_fix=STRAY_PIXEL, hollow_window_fix=HOLLOW_WINDOW,
+            particle_provenance=PARTICLE_PROVENANCE,
+            decision_record=(str(out_path) + DECISION_RECORD_SUFFIX
+                             if DECISION_RECORD else None))
     return imgproc.imgproc_sm(str(image_file), str(out_path), PROBE, n, n_every,
                               PROJECT, profile=_profile_with_resolved_reject(),
                               tas_file=TAS_FILE,
@@ -3394,9 +3629,9 @@ def _imgproc_sm_chunk(image_file: Path, out_path: Path, n: int, n_every: int,
 
 #: Confirmed, real, whole-file-persistent stuck diodes -- NOT applied by
 #: default (see stage3's docstring for why ``shadow_diode=None`` is the
-#: fidelity-faithful choice). User-directed 2026-08-22: "I still think this
-#: is an issue that needs to be corrected nevertheless. Apply this
-#: correction regardless and re-process data when possible." Established by
+#: fidelity-faithful choice). The stuck diodes are a real defect that still
+#: needs correcting, so the correction is applied regardless whenever data
+#: are re-processed. Established by
 #: computing bin_stats occupancy directly from each flight's own proc
 #: output (not just trusting the recovered .mat file): base160910124240's
 #: diode 95 sits at 42.5% of the file-mean lit-rate, base160910071623's
@@ -3457,6 +3692,18 @@ def _check_proc_state(target: Path, want: str, label: str,
     return False
 
 
+def _carry_decision_record(partial: Path, target: Path) -> None:
+    """Move the decision record the image step wrote beside ``partial`` to sit beside ``target``.
+
+    The image step writes into ``<particle file>.partial`` and renames it last, so its record
+    (``<path>.decisions.csv``, named from the path it was given) would otherwise be left as
+    ``<particle file>.partial.decisions.csv``. A no-op when the record is off or absent.
+    """
+    rec = partial.with_name(partial.name + DECISION_RECORD_SUFFIX)
+    if rec.exists():
+        replace_with_retry(rec, target.with_name(target.name + DECISION_RECORD_SUFFIX))
+
+
 def stage3_corrected(image_file: Path, out_dir: Path,
                      accept_unstamped: bool = False) -> Path | None:
     """Like :func:`stage3`, but applies a confirmed stuck-diode correction
@@ -3491,10 +3738,24 @@ def stage3_corrected(image_file: Path, out_dir: Path,
         f"diode(s) {diodes} re-illuminated)")
     _imgproc_sm_chunk(image_file, partial, 1, n_records, _progress_every(step),
                       shadow_diode=diodes)
-    os.replace(partial, target)
+    replace_with_retry(partial, target)
+    _carry_decision_record(partial, target)
     write_stamp(target, want)
     log(f"S3-corrected done   {target.name} ({time.time() - t0:.0f} s)")
     return target
+
+
+def _worker_log_tail(log_path: Path, n: int = 15) -> list:
+    """The last ``n`` non-empty lines of a worker's log, or ``[]`` when it cannot be read.
+
+    Used only to repeat a failed worker's own last words in the parent log; it never raises, so a
+    missing or unreadable log cannot turn a reported failure into a crash.
+    """
+    try:
+        text = log_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    return [line for line in text.splitlines() if line.strip()][-n:]
 
 
 def _kill_tree(proc: subprocess.Popen) -> None:
@@ -3610,6 +3871,11 @@ def _await_workers(workers, *, stall_s: float, poll_s: float = 2.0,
     def _record_failure(label, why, log_path):
         failed.append((label, why, log_path))
         log(f"{what} FAILED {label}: {why} -- see {log_path.name}")
+        # Repeat the worker log's last lines here: a caller that runs in a temporary folder (the
+        # example notebooks, the test suite) deletes the worker log with it, and the cause of the
+        # failure went with it once (the 0.3.0 release suite, 2026-12-14).
+        for line in _worker_log_tail(log_path):
+            log(f"  {label} log | {line}")
         if held and label in held:
             log(f"  {label} held: {held[label]} -- these files are not done; rerun them")
 
@@ -3942,6 +4208,9 @@ def stage3(image_file: Path, out_dir: Path, chunks: int = 1,
             jit_tail.append(f"v35_call=iQC:{V35_CALL.i_qc},iNewHabit:{V35_CALL.i_new_habit}")
             # The stray-pixel correction rule: a worker starts at STRAY_PIXEL's import-time False.
             jit_tail.append(f"stray_pixel={'on' if STRAY_PIXEL else 'off'}")
+            jit_tail.append(f"hollow_window={'on' if HOLLOW_WINDOW else 'off'}")
+            # Per-particle provenance: a worker starts at PARTICLE_PROVENANCE's import-time False.
+            jit_tail.append(f"provenance={'on' if PARTICLE_PROVENANCE else 'off'}")
             # --tas-ratio on: a worker starts at TAS_RATIO's import-time False and would pass
             # tasRatio=None (the iTAS == 0 path) for its records while the merge stamps
             # tas_ratio=on. Appended only when on, so an off run's chunk intent is unchanged.
@@ -4053,6 +4322,8 @@ def stage3(image_file: Path, out_dir: Path, chunks: int = 1,
                     iQC=V35_CALL.i_qc, iNewHabit=V35_CALL.i_new_habit,
                     software=V35_CALL.software, stopped_at=stopped_at,
                     stray_pixel_fix=STRAY_PIXEL,
+                    hollow_window_fix=HOLLOW_WINDOW,
+                    particle_provenance=PARTICLE_PROVENANCE,
                     tas_qc=(_s3_tas_qc_v35(image_file, *_aircraft_series())
                             if _v35().module("imgproc").PROBES_V35[PROBE].probetype == 2
                             else None),
@@ -4073,7 +4344,8 @@ def stage3(image_file: Path, out_dir: Path, chunks: int = 1,
         for i in range(1, len(chunk_paths) + 1):
             (out_dir / f"{image_file.stem}.chunk{i}.log").unlink(missing_ok=True)
 
-    os.replace(partial, target)
+    replace_with_retry(partial, target)
+    _carry_decision_record(partial, target)
     write_stamp(target, want)
     log(f"S3 done   {target.name} ({time.time() - t0:.0f} s)")
     return target
@@ -4311,7 +4583,7 @@ def stage4(proc_file: Path, raw_stem: str, out_dir: Path,
                                 tas_qc=tas_qc)
     finally:
         TIME_OFFSET = saved_offset
-    os.replace(partial, target)
+    replace_with_retry(partial, target)
     # Same partial-then-rename pattern as `target` above, not a bare write_text:
     # a kill between the sd file landing and this sidecar being written left the
     # target correct but the .call missing before this fix too, self-healing
@@ -4993,13 +5265,13 @@ def stage_combine(raw_stems: list[str], out_dir: Path, allow_mixed: bool = False
     if ENGINE == "3.5":
         # The ORACLES fork's combine over v3.5 sd files, borrowed and opt-in; the
         # module writes its own labelled .call beside `partial`, moved to the product's name below.
-        os.replace(partial, target)
-        os.replace(call_path(partial), call_path(target))
+        replace_with_retry(partial, target)
+        replace_with_retry(call_path(partial), call_path(target))
         # The module's own lines plus the inputs' stamps (:func:`_combine_stamp`), so the next
         # run can tell whether this product still matches what it stitched.
         write_stamp(target, _combine_stamp([f for _, f in present]))
     else:
-        os.replace(partial, target)
+        replace_with_retry(partial, target)
         # 2026-09-16 cold-start usability audit, 2.6. Until this line the v3.1.4 combine wrote
         # NO sidecar, while the v3.5 branch above did -- so on the engine that carries the
         # layer-1 validation claim, the one file a paper is written from was the one file with
@@ -5123,6 +5395,11 @@ def _spawn_worker(group: list[Path], args, log_path: Path):
         # Stray-pixel rule: the parent's resolved value (main() writes it back to args), so a
         # --jobs worker never re-resolves from its own default.
         cmd += ["--stray-pixel", str(args.stray_pixel)]
+    if getattr(args, "hollow_window", None) is not None:
+        cmd += ["--hollow-window", str(args.hollow_window)]
+    if getattr(args, "provenance", None) is not None:
+        # Per-particle provenance: the parent's resolved value, as for --stray-pixel.
+        cmd += ["--provenance", str(args.provenance)]
     if getattr(args, "ncar_2dc_timing", None) is not None:
         # NCAR 2DC timing conversion: the parent's resolved value, as for --stray-pixel.
         cmd += ["--ncar-2dc-timing", str(args.ncar_2dc_timing)]
@@ -5681,6 +5958,10 @@ def _apply_config(args, parser, argv):
         # post-stage enhancement name; the command line wins.
         STRAY_PIXEL_DECLARED = bool(cfg.enhancements.pop("stray_pixel_fix"))
         log(f"config    stray_pixel_fix = {STRAY_PIXEL_DECLARED}")
+    global HOLLOW_WINDOW_DECLARED
+    if isinstance(cfg.enhancements, dict) and "hollow_window_fix" in cfg.enhancements:
+        HOLLOW_WINDOW_DECLARED = bool(cfg.enhancements.pop("hollow_window_fix"))
+        log(f"config    hollow_window_fix = {HOLLOW_WINDOW_DECLARED}")
     if isinstance(cfg.enhancements, dict) and "ncar_2dc_timing_fix" in cfg.enhancements:
         # NCAR 2DC timing conversion: an engine switch resolved in main()
         # (resolve_ncar_2dc_timing), not a post-stage enhancement name; the command line wins.
@@ -5968,7 +6249,7 @@ def stage_combine_enhanced(stems: list[str], out_dir: Path, reports: dict[str, d
     log(f"S4c enh   start {target.name} ({len(present)} file(s): "
         f"{', '.join(f.name for f in present)})")
     _combine_call(present, partial, ordered[0], borrowed)
-    os.replace(partial, target)
+    replace_with_retry(partial, target)
     call_path(partial).unlink(missing_ok=True)   # engine 3.5's own; replaced by the label below
     base = read_stamp(faithful) or f"(source {faithful.name} carried no stamp)"
     write_stamp(target, enhanced_call_label(
@@ -6551,6 +6832,16 @@ def main(argv=None) -> int:
                 if value not in ("on", "off"):
                     raise SystemExit(f"--_run-chunk: stray_pixel= needs on|off, got {token!r}")
                 globals()["STRAY_PIXEL"] = value == "on"
+            elif token.startswith("hollow_window="):
+                value = token.split("=", 1)[1]
+                if value not in ("on", "off"):
+                    raise SystemExit(f"--_run-chunk: hollow_window= needs on|off, got {token!r}")
+                globals()["HOLLOW_WINDOW"] = value == "on"
+            elif token.startswith("provenance="):
+                value = token.split("=", 1)[1]
+                if value not in ("on", "off"):
+                    raise SystemExit(f"--_run-chunk: provenance= needs on|off, got {token!r}")
+                globals()["PARTICLE_PROVENANCE"] = value == "on"
             elif token.startswith("v35_call="):
                 # The parent's iQC/iNewHabit (see stage3's jit_tail). Validated, not trusted:
                 # both switch what every particle of the chunk is computed as.
@@ -6724,6 +7015,33 @@ def main(argv=None) -> int:
                             "--port-validation, which is never corrected. "
                             if _v314_engine_present() else "")
                          + "Stamped stray_pixel= into every v3.5 proc and sd .call")
+    ap.add_argument("--hollow-window", dest="hollow_window", choices=("on", "off"), default=None,
+                    help="engine 3.5's hollow-window correction: centres the hollow test's scan "
+                         "window, which otherwise sits one pixel off the particle centre. "
+                         "Default OFF (the stock v3.5 path): turn it on with --hollow-window on "
+                         "or [enhancements] hollow_window_fix = true; --protective off "
+                         "forces it off. The flag overrides "
+                         "[enhancements] hollow_window_fix. "
+                         + ("Refused as on under --engine 3.1.4 "
+                            "--port-validation, which is never corrected. "
+                            if _v314_engine_present() else "")
+                         + "Stamped hollow_window= into every v3.5 proc and sd .call")
+    ap.add_argument("--provenance", dest="provenance", choices=("on", "off"), default=None,
+                    help="engine 3.5's per-particle provenance variable: one integer per "
+                         "particle recording which correction steps ran on it. Default OFF; "
+                         "on writes the extra variable on an --engine 3.5 run. "
+                         + ("Refused as on under --engine 3.1.4 --port-validation. "
+                            if _v314_engine_present() else "")
+                         + "Stamped provenance= into every v3.5 proc and sd .call")
+    ap.add_argument("--decision-record", dest="decision_record", action="store_true",
+                    default=False,
+                    help="engine 3.5's per-particle decision record: a CSV, one row per "
+                         "particle, of the reject chain's decisions, written beside each "
+                         "particle file as <particle file>.decisions.csv. Default OFF; the "
+                         "particle file is the same either way. Serial runs only: refused "
+                         "for chunked or parallel runs (--chunks, --jobs) and on any "
+                         "engine but the default. "
+                         "Stamped decision_record=on into the .call only when on")
     ap.add_argument("--ncar-2dc-timing", dest="ncar_2dc_timing", choices=("on", "off"),
                     default=None,
                     help="v3.5 only: convert NCAR 2DC timing/sync words to the 0x55 form "
@@ -7258,6 +7576,14 @@ def main(argv=None) -> int:
     globals()["PROTECTIVE_MODE"] = "auto"  # protective mode: no leak between in-process calls
     globals()["ENHANCEMENTS_DECLARED_OFF"] = ()  # set again by _apply_config from this run's file
     globals()["IA_THRESH_TYPE"] = None  # set again by _apply_config from this run's [shattering]
+    # Set again by _apply_config from this run's [enhancements]; without the reset a second
+    # in-process main() would resolve its engine switches against the previous file's value.
+    globals()["STRAY_PIXEL_DECLARED"] = None
+    globals()["NCAR_2DC_TIMING_DECLARED"] = None
+    # Hollow-window correction: no leak between in-process calls; _apply_config sets the
+    # declared value again from this run's file, resolve_hollow_window the resolved one.
+    globals()["HOLLOW_WINDOW_DECLARED"] = None
+    globals()["HOLLOW_WINDOW"] = False
     PROBE_CASE = args.probe_case
     PROBE_CASE_MODULE = args.probe_case_module
     if PROBE_CASE_MODULE:
@@ -7392,7 +7718,30 @@ def main(argv=None) -> int:
     if args.engine == "3.5":
         # Written back so --jobs workers and the stage-3 re-exec receive the resolved value.
         args.stray_pixel = "on" if _stray else "off"
-        log(f"stray-pixel {args.stray_pixel} (default on; --stray-pixel off for the stock path)")
+        log(stray_pixel_log_line(args.stray_pixel))
+    try:
+        _prov = resolve_particle_provenance(args.engine, getattr(args, "provenance", None))
+    except ValueError as exc:
+        log(f"REFUSED   {exc}")
+        return 2
+    globals()["PARTICLE_PROVENANCE"] = _prov
+    if args.engine == "3.5":
+        # Written back so --jobs workers and the stage-3 re-exec receive the resolved value.
+        args.provenance = "on" if _prov else "off"
+        log(f"provenance {args.provenance} (default off; --provenance on writes the variable)")
+    if getattr(args, "decision_record", False):
+        if args.engine != "3.5":
+            log(f"REFUSED   --decision-record is engine 3.5 only: --engine {args.engine} "
+                "--port-validation reproduces the archived record. Drop it, or run "
+                "--engine 3.5")
+            return 2
+        if args.chunks > 1 or args.jobs > 1:
+            log("REFUSED   --decision-record is serial-image-step only: --chunks/--jobs split "
+                "the image step across workers and their merge does not carry the record, so "
+                "rows could come out missing or out of order. Drop --chunks/--jobs, or drop "
+                "--decision-record")
+            return 2
+    globals()["DECISION_RECORD"] = bool(getattr(args, "decision_record", False))
     try:
         _ncar = resolve_ncar_2dc_timing(args.engine, getattr(args, "ncar_2dc_timing", None),
                                         NCAR_2DC_TIMING_DECLARED)
@@ -7404,12 +7753,12 @@ def main(argv=None) -> int:
         # Written back so --jobs workers receive the resolved value.
         args.ncar_2dc_timing = "on" if _ncar else "off"
         if _probetype0():
-            log(f"ncar-2dc-timing {args.ncar_2dc_timing} "
-                "(default on; --ncar-2dc-timing off for the stock path)")
+            log(ncar_2dc_timing_log_line(args.ncar_2dc_timing))
     if _ncar and _probetype0() and getattr(args, "chunks", 1) > 1:
         log(f"REFUSED   --chunks {args.chunks} with the NCAR 2DC timing conversion on: the "
-            "chunk workers and their merge do not carry it. Run --chunks 1, or "
-            "--ncar-2dc-timing off for the stock path. Nothing was run")
+            "chunk workers and their merge do not carry it. Run --chunks 1, or turn it off "
+            "([enhancements] ncar_2dc_timing_fix = false in the config file, or "
+            "--ncar-2dc-timing off on the command line). Nothing was run")
         return 2
     if "4" in str(args.stages):
         # S4's case inputs (tas_max, pecan_params), refused here rather than after S2/S3.
@@ -7477,6 +7826,16 @@ def main(argv=None) -> int:
             return rc_profile
     if args.protective is not None:
         globals()["PROTECTIVE_MODE"] = args.protective
+    try:
+        _hollow = resolve_hollow_window(args.engine, getattr(args, "hollow_window", None),
+                                        HOLLOW_WINDOW_DECLARED, PROTECTIVE_MODE)
+    except ValueError as exc:
+        log(f"REFUSED   {exc}")
+        return 2
+    globals()["HOLLOW_WINDOW"] = _hollow
+    if args.engine == "3.5":
+        args.hollow_window = "on" if _hollow else "off"
+        log(f"hollow-window {args.hollow_window}")
     try:
         globals()["PROTECTIVE_ON"] = resolve_protective()
     except ImportError:

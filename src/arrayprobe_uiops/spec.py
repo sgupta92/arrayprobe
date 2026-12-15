@@ -600,7 +600,7 @@ def read_binary_spec_v35(
     progress: Any = None,
     stamp_profile: str | None = None,
 ) -> Any:
-    """``read_binary_SPEC.m`` (v3.5) -- raw ``.2DS``/``.HVPS`` to ``.H.nc`` + ``.V.nc``.
+    """``read_binary_SPEC.m:1`` (v3.5) -- raw ``.2DS``/``.HVPS`` to ``.H.nc`` + ``.V.nc``.
 
     Returns ``(n_h, n_v)``, MATLAB's ``kk1-1`` and ``kk2-1``.
 
@@ -1014,6 +1014,8 @@ def read_binary_spec_v35_parallel(
     stats: dict | None = None,
 ) -> Any:
     """:func:`read_binary_spec_v35` across ``jobs`` processes, byte-identical output.
+
+    Source: ``read_binary_SPEC.m:1`` (UIOOPS v3.5), the same translation, split by record.
 
     Returns the same ``(n_h, n_v)``. ``jobs <= 1``, or a file with no decode
     window, delegates to the serial function. Every other keyword means what it

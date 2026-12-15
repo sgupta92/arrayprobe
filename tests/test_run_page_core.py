@@ -184,7 +184,7 @@ class TestValidateForm(_Tmp):
         raw = self.tmp / "r.2DS"
         raw.write_bytes(b"")
         form = {"engine": "soda2", "probe": "2D-S Horizontal Array", "raw": str(raw),
-                "out": str(self.tmp), "name": "s"}
+                "out": str(self.tmp), "name": "s", "rate": 1.0}
         self.assertEqual(self.check(form), [])
         self.assertTrue(self.check({**form, "probe": "Made Up"}))
 

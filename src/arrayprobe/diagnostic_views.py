@@ -691,7 +691,7 @@ def hollow_share(proc_path, bin_edges_um, *,
     with netCDF4.Dataset(str(proc_path)) as d:
         for name in ("image_auto_reject", "image_center_in", "image_diam_minR", "size_factor"):
             if name not in d.variables:
-                raise ValueError(f"{proc_path}: no {name!r}; hollow_share reads a UIOPS v3.5 "
+                raise ValueError(f"{proc_path}: no {name!r}; hollow_share reads a UIOOPS v3.5 "
                                  "proc file")
         code = _codes(d.variables["image_auto_reject"])
         cin = np.ma.filled(np.ma.asarray(d.variables["image_center_in"][:]), -1).reshape(-1)

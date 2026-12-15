@@ -500,9 +500,11 @@ KEEP = frozenset({"developer"})
 NAV_GROUPS: list[tuple[str, list[str]]] = [
     ("Get started", ["index", "installation", "start-here", "optical-array-probes",
                      "your-first-real-flight", "visualisation"]),
-    ("Guides", ["glossary", "tutorial", "user-guide", "configuration", "choosing-an-engine",
-                "how-a-size-distribution-is-built", "tune-thresholds", "add-a-campaign",
-                "processing-speed", "export-to-ncar-oap", "notebook-gallery"]),
+    ("How-to", ["glossary", "tutorial", "user-guide", "configuration", "choosing-an-engine",
+                "how-a-size-distribution-is-built", "shattering-options", "particle-provenance",
+                "tune-thresholds", "add-a-campaign",
+                "processing-speed", "export-to-ncar-oap", "export-to-spif",
+                "notebook-gallery", "gui"]),
     ("Probes", ["probes", "probe-2ds", "probe-hvps", "probe-cip", "probe-pip", "probe-2dc",
                 "probe-2dp", "probe-fast2dc"]),
     ("Coming from UIOOPS or SODA-2", ["orientation", "scientists-guide", "migrating-from-uiops",
@@ -510,7 +512,7 @@ NAV_GROUPS: list[tuple[str, list[str]]] = [
     ("Enhancements", ["enhancements", "enhancements-by-engine", "enhancements-by-stage",
                       "all-on-sets"]),
     ("Validation and limits", ["at-a-glance", "validation", "why-reproduce-first", "known-gaps",
-                               "what-1-0-promises", "findings"]),
+                               "what-1-0-promises"]),
     ("Reference", ["reference", "cli-reference", "conventions", "api-friendly", "api-selector",
                    "api-readers", "api-io-compat", "api-geometry-particle", "api-pipeline",
                    "api-cli-tools", "api-v35-geometry", "api-v35-pipeline", "api-soda2"]),
@@ -600,7 +602,7 @@ def build(out: Path) -> None:
 <body>
 <div class="layout">
 <nav class="side">
-<a class="brand" href="index.html">arrayprobe<small>UIOOPS and SODA-2, ported to Python</small></a>
+<a class="brand" href="index.html">arrayprobe</a>
 <input id="q" type="search" placeholder="Search the docs…" autocomplete="off">
 <div id="results"></div>
 <ul>{"".join(nav)}</ul>

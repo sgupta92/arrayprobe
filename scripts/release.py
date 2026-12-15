@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-3-Clause
-"""Cut a release: rewrite the three version holders, roll the changelog heading.
+"""Cut a release: rewrite every version site in VERSION_SITES, roll the changelog heading.
 
 PEP 440
 governs the shape (``tests/test_version.py``'s ``PEP440`` pattern, duplicated
@@ -8,14 +8,20 @@ have the package installed). The first release is ``0.1.0``; while MAJOR is
 ``0`` the interface may still change. PATCH is a fidelity correction or a tooling fix, MINOR a new
 reader/probe/preset/subcommand, MAJOR an API or profile-semantics break.
 
-**The three holders, and why there are exactly three.** ``tests/test_version.py``
-already asserts a fourth side -- the *installed* metadata -- agrees with the
-module; that side is derived at install time and this script does not touch
-it (the release commit's ``pip install -e .`` does). The three this script
-owns are the ones a person edits: ``src/arrayprobe/__init__.py``'s
-``__version__``, ``pyproject.toml``'s ``version``, and ``CITATION.cff``'s
-``version`` -- the file GitHub reads for the "Cite this repository" button and
-the one Zenodo populates a DOI record from.
+**The version sites.** Every place a person would otherwise edit the version
+by hand is a row of ``VERSION_SITES`` below: the three packages'
+``__version__``, the ``pyproject.toml`` and ``CITATION.cff`` files (root and
+both enhancement suites; ``CITATION.cff`` is the file GitHub reads for the
+"Cite this repository" button and the one Zenodo populates a DOI record
+from), and the version quoted in the README and the docs. The *installed*
+metadata, which ``tests/test_version.py`` checks against the module, is
+derived at install time and not touched here.
+
+**The changelog must already carry the release summary.** Before anything is
+written, ``docs/developer/HISTORY.md``'s ``## [Unreleased]`` section must hold
+a ``### Release summary — **X.Y.Z**`` heading for the new version
+(``tests/test_one_version_everywhere.py`` reads the first such heading as the
+changelog's version). Without it the script refuses and writes no file.
 
 **What this does NOT do, deliberately.** Run the suite, commit, tag or push.
 Cutting a release is an author action (the tag triggers the full CI matrix,
@@ -62,6 +68,100 @@ def _rewrite(path: Path, pattern: re.Pattern[str], replacement: str, label: str)
     print(f"  {path.relative_to(ROOT)}: {label} -> {replacement.strip()!r}")
 
 
+#: One version, in the shape PEP440 accepts (plus .devN), as a regex fragment.
+_V = r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?(?:\.dev\d+)?"
+
+#: Every place the package version is written: (path, a regex anchored on that
+#: site's own text with the version as the named group ``v``, the number of
+#: matches the file must hold). ``bump_sites`` rewrites them all and fails
+#: closed on any other count. ``tests/test_release_version_sites.py`` fails
+#: when the current version appears in a tree file that is neither here nor on
+#: its reasoned allowlist (history, changelog headings, built pages), so a new
+#: site cannot be missed. The enhancement suites are here because their
+#: ``pyproject.toml`` says they are "held equal to the core version" and
+#: released together; their ``CITATION.cff`` files are byte-identical copies of
+#: the root one. ``CITATION.cff``'s ``description: arrayprobe X`` line is NOT
+#: here: it labels the version-specific Zenodo DOI beside it, which the separate
+#: DOI step owns.
+VERSION_SITES: tuple[tuple[str, str, int], ...] = (
+    ("src/arrayprobe/__init__.py", r'^__version__ = "(?P<v>' + _V + r')"', 1),
+    ("pyproject.toml", r'^version = "(?P<v>' + _V + r')"', 1),
+    ("CITATION.cff", r"^version: (?P<v>" + _V + r")[ \t]*\r?$", 1),
+    ("src/arrayprobe_uiops/__init__.py", r'^__version__ = "(?P<v>' + _V + r')"', 1),
+    ("src/arrayprobe_soda2/__init__.py", r'^__version__ = "(?P<v>' + _V + r')"', 1),
+    ("enhancements_uiops/pyproject.toml", r'^version = "(?P<v>' + _V + r')"', 1),
+    ("enhancements_soda2/pyproject.toml", r'^version = "(?P<v>' + _V + r')"', 1),
+    ("enhancements_uiops/CITATION.cff", r"^version: (?P<v>" + _V + r")[ \t]*\r?$", 1),
+    ("enhancements_soda2/CITATION.cff", r"^version: (?P<v>" + _V + r")[ \t]*\r?$", 1),
+    ("docs/developer/HISTORY.md", r"^The current release is (?P<v>" + _V + r");", 1),
+    ("docs/48-at-a-glance.md", r"^> \*\*Beta \((?P<v>" + _V + r")\)\.\*\*", 1),
+    ("README.md", r"^> \*\*Status: release `(?P<v>" + _V + r")`;", 1),
+    ("docs/02a-tutorial.md", r"^arrayprobe (?P<v>" + _V + r") \(engines:", 1),
+    ("docs/01-installation.md",
+     r"(?:\[|releases/tag/)v(?P<v>" + _V + r")(?= GitHub Release\]|\))", 2),
+    ("docs/developer/PACKAGE_README.md",
+     r"sgupta92/arrayprobe/(?:blob/)?v(?P<v>" + _V + r")/", 11),
+)
+
+
+def bump_text(text: str, pattern: str, count: int, new: str, label: str) -> str:
+    """Return *text* with the ``v`` group of every *pattern* match set to
+    *new*; refuse unless exactly *count* matches exist."""
+    found = list(re.compile(pattern, re.M).finditer(text))
+    if len(found) != count:
+        raise SystemExit(
+            f"{label}: expected {count} version site(s), found {len(found)} -- "
+            "the file's shape has changed; update VERSION_SITES")
+    out, last = [], 0
+    for m in found:
+        out.append(text[last:m.start("v")])
+        out.append(new)
+        last = m.end("v")
+    out.append(text[last:])
+    return "".join(out)
+
+
+def bump_sites(root: Path, new: str) -> None:
+    """Rewrite every VERSION_SITES entry under *root*. Every file is checked
+    before any is written, so a refusal leaves the tree untouched."""
+    staged = []
+    for rel, pattern, count in VERSION_SITES:
+        path = root / rel
+        if not path.is_file():
+            raise SystemExit(f"{path} does not exist -- run this from a full checkout")
+        # Bytes in, bytes out, so LF stays LF and CRLF stays CRLF.
+        text = path.read_bytes().decode("utf-8")
+        staged.append((path, rel, bump_text(text, pattern, count, new, rel), count))
+    for path, rel, text, count in staged:
+        path.write_bytes(text.encode("utf-8"))
+        print(f"  {rel}: {count} site(s) -> {new!r}")
+
+
+def check_changelog(new: str) -> None:
+    """Refuse unless the changelog has an ``## [Unreleased]`` heading whose
+    section holds a ``### Release summary ... **<new>**`` heading -- the shape
+    ``tests/test_one_version_everywhere.py`` reads. Called before any file is
+    written, so a refusal leaves the tree untouched."""
+    if not CHANGES.is_file():
+        raise SystemExit(f"{CHANGES} does not exist")
+    text = CHANGES.read_bytes().decode("utf-8")
+    head = re.search(r"^## \[Unreleased\][ \t]*\r?$", text, re.M)
+    if head is None:
+        raise SystemExit(
+            f"{CHANGES} has no '## [Unreleased]' heading to roll -- "
+            "a release has already been cut since the last edit, or the "
+            "file's shape has changed")
+    nxt = re.compile(r"^## ", re.M).search(text, head.end())
+    section = text[head.end():nxt.start() if nxt else len(text)]
+    summary = re.compile(
+        r"^### Release summary .*?\*\*" + re.escape(new) + r"\*\*", re.M)
+    if not summary.search(section):
+        raise SystemExit(
+            f"{CHANGES}: the '## [Unreleased]' section has no "
+            f"'### Release summary -- **{new}**' heading (any separator) -- add the release "
+            "summary for this version there first; no file was written")
+
+
 def _roll_changelog(new: str, today: str) -> None:
     if not CHANGES.is_file():
         raise SystemExit(f"{CHANGES} does not exist")
@@ -91,13 +191,10 @@ def main(argv: list[str] | None = None) -> None:
             f"{new!r} is not a version shape this project uses -- see this "
             "module's PEP440 pattern")
 
-    print(f"Rewriting the three version holders to {new!r}:")
-    _rewrite(INIT, re.compile(r'__version__ = "[^"]+"'),
-              f'__version__ = "{new}"', "__version__")
-    _rewrite(PYPROJECT, re.compile(r'\nversion = "[^"]+"'),
-              f'\nversion = "{new}"', "version")
-    _rewrite(CITATION, re.compile(r'\nversion: \S+'),
-              f'\nversion: {new}', "version")
+    check_changelog(new)
+
+    print(f"Rewriting every version site in VERSION_SITES to {new!r}:")
+    bump_sites(ROOT, new)
 
     today = dt.date.today().isoformat()
     print()

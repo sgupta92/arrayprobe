@@ -37,6 +37,7 @@ CONFIG_ROUTES = {
     "--tas-source": ("tas", "source"),
     "--protective": ("enhancements", "protective"),
     "--stray-pixel": ("enhancements", "stray_pixel_fix"),
+    "--hollow-window": ("enhancements", "hollow_window_fix"),
     "--ncar-2dc-timing": ("enhancements", "ncar_2dc_timing_fix"),
     "--tas-max": ("thresholds", "tas_max"),
     "--pecan-params": ("thresholds", "pecan_params"),

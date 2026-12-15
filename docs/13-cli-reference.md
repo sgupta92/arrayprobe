@@ -55,6 +55,7 @@ Start here: `arrayprobe demo` makes a synthetic flight and processes it, no data
 | `demo` | START HERE: make a synthetic flight and process it end to end (no data needed) |
 | `inventory` | list raw files with size, SHA-256 and empty/truncated flags (JSON + CSV) |
 | `check-counts` | reconcile a size-distribution file's binned counts with its particle file, second by second, naming the cause of every excluded particle |
+| `gui` | open the run page in your browser: fill a form, launch, look at the result |
 | `triage-recheck` | write a blind re-check queue of particles a person already labelled |
 | `triage-agreement` | report label agreement (Cohen's kappa) between first and re-check labels |
 | `tune` | what a user can change for the default engine, and whether it has any effect |
@@ -104,6 +105,7 @@ usage: arrayprobe run [-h] [--dry-run] [--yes] [--jobs N] [--enh-jobs N]
                       [--accept-flagged] [--accept-implausible]
                       [--allow-mixed-config] [--tas-grid {probe,regular}]
                       [--tas-ratio {off,on}] [--iat-file IAT_FILE]
+                      [--provenance {on,off}]
                       config [raw ...]
 
 Runs a flight through the stages one TOML file selects. Every choice --
@@ -188,6 +190,11 @@ options:
                         uses to reject shattered particles; when neither this
                         nor a [shattering] section names one, engine 3.5 runs
                         no inter-arrival rejection
+  --provenance {on,off}
+                        forwarded to the batch driver only when given: engine
+                        3.5's per-particle provenance variable (one integer
+                        per particle recording which correction steps ran on
+                        it); off when not given
 ```
 
 ## `reprocess`
@@ -421,6 +428,27 @@ options:
   --run-root RUN_ROOT   folder whose _runs/ the Run page lists at /runs
                         (default: the output folder of the first run launched
                         from /run)
+```
+
+## `gui`
+
+```
+usage: arrayprobe gui [-h] [--workdir WORKDIR] [--port PORT] [--no-browser]
+                      [--browse-anywhere]
+
+Starts the same local server as `arrayprobe triage`, on 127.0.0.1 only, and
+opens its Run page in your browser. The working folder is created if absent
+and serves both as the folder the review pages read and as the folder whose
+_runs/ the Run page lists.
+
+options:
+  -h, --help         show this help message and exit
+  --workdir WORKDIR  working folder (default: the current folder); created if
+                     absent
+  --port PORT
+  --no-browser       start the server without opening the browser
+  --browse-anywhere  let the folder picker and the run-file loader open any
+                     folder; by default both stay inside the working folder
 ```
 
 ## `triage-recheck`
@@ -794,7 +822,7 @@ options:
 
 ```
 usage: arrayprobe make-demo-flight [-h] [--seconds SECONDS]
-                                   [--tas-mps TAS_MPS] [--dense]
+                                   [--tas-mps TAS_MPS] [--realistic] [--dense]
                                    [--distinct-counters] [--with-config]
                                    path
 
@@ -809,16 +837,24 @@ to reach the combine stage, which reads the flight date from the stem. Pass
 --dense for a populated size distribution. Without it the flight is
 deliberately sparse (one particle per second with an arbitrary inter-arrival
 time), so the size-distribution stage rejects every particle as under 6 us and
-the combined product is all fill value. Example: arrayprobe make-demo-flight
-demo/base160101000000.2DS --dense --with-config
+the combined product is all fill value. Pass --realistic for a realistic-
+looking synthetic flight (110 seconds of cloud passes by default; not a
+measurement). Example: arrayprobe make-demo-flight demo/base160101000000.2DS
+--dense --with-config
 
 positional arguments:
   path                 output path, e.g. base160101000000.2DS
 
 options:
   -h, --help           show this help message and exit
-  --seconds SECONDS    number of one-second records to write (default: 5)
+  --seconds SECONDS    number of one-second records to write (default: 5, or
+                       110 with --realistic)
   --tas-mps TAS_MPS    synthetic true airspeed in m/s (default: 130.0)
+  --realistic          write a realistic-looking SYNTHETIC flight instead:
+                       cloud passes with gamma-distributed drop sizes,
+                       drizzle, haze and shattering-like bursts, drawn from
+                       invented distributions (not a measurement); cannot be
+                       combined with --dense
   --dense              write the DENSE demo instead: many particles per second
                        with realistic inter-arrival gaps, so the size
                        distribution comes out populated. This is the demo to
@@ -1325,16 +1361,19 @@ options:
 ### `config init`
 
 ```
-usage: arrayprobe config init [-h] [--force] [path]
+usage: arrayprobe config init [-h] [--force] [--probe NAME] [path]
 
 Write a commented run.toml for the default engine (UIOOPS v3.5). Each setting
 has a note saying what it does; the lines to change for your own data say
 "change this". An existing file is never replaced unless you add --force.
 
 positional arguments:
-  path        where to write the file (default: run.toml in this folder)
+  path          where to write the file (default: run.toml in this folder)
 
 options:
-  -h, --help  show this help message and exit
-  --force     replace the file if it already exists
+  -h, --help    show this help message and exit
+  --force       replace the file if it already exists
+  --probe NAME  fill the preset and probe for this probe from the shipped
+                presets (for example 2DS or CIP); an unknown name lists the
+                known ones
 ```

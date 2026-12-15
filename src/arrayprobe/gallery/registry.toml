@@ -1,0 +1,15 @@
+# Notebook gallery registry: one [[notebook]] table per entry (src/arrayprobe/gallery).
+# Roles come from the fixed set proc, sd, combined, decoded, call, log.
+
+[[notebook]]
+id = "time_stream"
+title = "Time-stream check: duplicated seconds and decreasing clocks"
+notebook = "notebooks/time_stream.ipynb"
+derived_from = "the time-stream example notebook in the examples gallery"
+needs = ["proc", "sd"]
+optional = []
+engines = ["3.5", "3.1.4"]  # SODA-2's output names not yet checked against the roles
+probes = "*"
+timeout_s = 120
+
+[notebook.params]

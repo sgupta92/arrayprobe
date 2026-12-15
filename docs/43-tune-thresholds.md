@@ -59,7 +59,7 @@ Where each kind of setting is set:
 | Setting | Set by |
 |---|---|
 | area-ratio gate (reject `z`) | `[thresholds].area_ratio_z` in the run file, or `--area-ratio-z` |
-| shattering threshold | `[thresholds].default_int_arr_thresh` in the run file, or `--default-int-arr-thresh` |
+| shattering threshold | `[thresholds].default_int_arr_thresh` in the run file, or the batch driver's `--default-int-arr-thresh` |
 | per-time shattering threshold file | `[shattering].threshold_file`, or `--iat-file` |
 | all eight thresholds above and below, as one named set | a regime: `--regime` or `[thresholds].regime` ([what a regime carries](06-configuration.md#what-a-regime-carries)) |
 | the six reject thresholds (`rej_zero_area`, `rej_split`, `rej_hollow`, `shadowed_area`, `max_edge_img_ar`, `max_comp_img_ar`) | an [author-editable defaults file](06-configuration.md#advanced-a-defaults-file), or a [profile registered from Python](06-configuration.md#advanced-naming-your-own-forks-variant) |
@@ -140,7 +140,7 @@ that value instead.
 - **A reject threshold:** an [author-editable defaults file](06-configuration.md#advanced-a-defaults-file)
   overriding it, with a citation for each override; the file's name carries its content hash, so an
   unrenamed edit is refused.
-- **Shattering threshold:** `--default-int-arr-thresh`, `[thresholds].default_int_arr_thresh` or a
+- **Shattering threshold:** the batch driver's `--default-int-arr-thresh`, `[thresholds].default_int_arr_thresh` or a
   regime. On a probe case whose gate is off, changing the threshold does nothing. To turn the gate
   on or change the re-acceptance limits, register a probe case of your own with each value cited,
   then select it with `--probe-case` and `--probe-case-module`.
@@ -209,7 +209,7 @@ the image-assisted procedure itself is notebook
 4. Move one setting where the labels support it. To turn the shattering gate on for ice, register
    a probe case of your own with `applyIntArrThresh = 1` and its threshold, each value cited, and
    select it with `--probe-case` and `--probe-case-module`. Its threshold (`defaultIntArrThresh`)
-   is read only under iaThreshType 2, so set `[shattering].ia_thresh_type = 2` in the run's `--config`
+   is read only under iaThreshType 2, so set `[shattering].ia_thresh_type = 2` in the batch driver's `--config`
    file. `tune settings` cannot import your registration module, so check the case from Python,
    where `my_cases` is that module and `my-ice-case` the name it registers:
 
@@ -240,10 +240,10 @@ or cold cloud. Cloud types live in one module, `src/arrayprobe/regimes.py`:
 | `regimes.py:57-72` | `Inherit(reason)`: the marker for a reject slot the regime leaves to the run's profile |
 | `regimes.py:87-95` | `REJECT_FIELDS`, the six reject thresholds a regime may set |
 | `regimes.py:170`, `:200`, `:235` | the shipped regimes `liquid-warm`, `ice` and `mixed` |
-| `regimes.py:260` | `_REGIMES`, the registry a run's `--regime` is looked up in |
+| `regimes.py:260` | `_REGIMES`, the registry a batch driver run's `--regime` is looked up in |
 | `regimes.py:267-282` | `register_regime()`, which adds a new cloud type and refuses a shipped name |
 
-A regime is selected with `--regime` or `[thresholds].regime`, on either engine;
+A regime is selected with the batch driver's `--regime` or `[thresholds].regime`, on either engine;
 `--area-ratio-z` and `--default-int-arr-thresh` override it per field. A new cloud type is registered from Python; a run file may then
 select it by name, never describe its numbers.
 

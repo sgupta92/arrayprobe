@@ -77,6 +77,11 @@ import numpy as np
 from arrayprobe_uiops.reject_core import _vertical_split, mask_start_end, scan_slice
 
 from .particle import shadow_mask
+from .particle_provenance import (
+    ACCEPTED_BY_HOLLOW_SMALL_HOLE,
+    ACCEPTED_BY_ZERO_AREA_FALLTHROUGH,
+    HOLLOW_SIDE_RECOMPUTE_RAN,
+)
 
 #: The module's honesty boundary, and the one place in either new port that
 #: had none (found 2026-09-12, generating the API reference). The three
@@ -123,10 +128,11 @@ class RejectResultV35:
     max_hole_diameter: float
     edge_at_max_hole: float
     center_in: int
+    path: int = 0
 
 
 def is_it_hollow(shadow: Any, slices: int, jit: bool = False) -> Any:
-    """``calculate_reject_unified.m``'s v3.5 ``is_it_hollow`` -- CHANGED from
+    """``calculate_reject_unified.m:332``'s v3.5 ``is_it_hollow`` -- CHANGED from
     the earlier translation's ``is_it_hollow``: no
     middle-third restriction on the diameter scan, and the row-overlap test
     is a direct elementwise ``bitand`` on the character rows rather than a
@@ -233,8 +239,9 @@ def calculate_reject_unified(
     ihollow: int,
     config: Any,
     jit: bool = False,
+    trace: dict | None = None,
 ) -> RejectResultV35:
-    """v3.5's ``calculate_reject_unified.m``. ``config`` is a
+    """v3.5's ``calculate_reject_unified.m:1-2``. ``config`` is a
     :class:`arrayprobe_uiops.reject_core.RejectConfig` (the same dataclass the v3.1.4
     port uses -- ``rej_zero_area``/``rej_split``/``rej_hollow``,
     ``shadowed_area``, ``max_edge_img_ar``, ``max_comp_img_ar`` are unchanged
@@ -251,6 +258,12 @@ def calculate_reject_unified(
     identical :class:`RejectResultV35` either way
     (checked by a JIT identity test); numba is imported lazily,
     only when ``jit=True`` is actually requested.
+
+    ``trace`` (opt-in, default ``None``): a dict to fill with the particle's decision
+    record -- every test's input value and its own pass/fail, each evaluated on its own
+    rather than stopping at the first failure; the caller records the returned code.
+    Filling it changes nothing the function returns
+    (``tests/test_v35_reject_trace.py``).
     """
     shadow = shadow_mask(image_buffer)
     if shadow.size == 0:
@@ -290,7 +303,7 @@ def calculate_reject_unified(
     bottom_min_x = bottom_max_x = -1
     center_in = None  # unassigned unless the main branch below runs
 
-    def result(p_length: Any, reject_status: Any) -> RejectResultV35:
+    def result(p_length: Any, reject_status: Any, path: int = 0) -> RejectResultV35:
         if center_in is None:
             raise ZeroSlicesUnassignedOutputs(
                 "center_in is never assigned on the n_slices==0 path -- "
@@ -304,6 +317,7 @@ def calculate_reject_unified(
             area_hole_ratio=float(area_hole_ratio),
             max_hole_diameter=float(max_hole_diameter),
             edge_at_max_hole=float(edge_at_max_hole), center_in=center_in,
+            path=path,
         )
 
     if n_slices == 0:
@@ -373,6 +387,9 @@ def calculate_reject_unified(
     if p_length <= max(max_bottom, max_top):
         center_in = 0
 
+    if trace is not None:
+        _fill_trace(trace, shadow, n_slices, bits_per_slice, total_area, split, p_length,
+                    width, touch, center_in, ihollow, config)
     if total_area > 0.8 * bits_per_slice * n_slices:
         return result(p_length, "A")
     if split == 1:
@@ -394,7 +411,7 @@ def calculate_reject_unified(
     if total_area == 0 and config.rej_zero_area:
         return result(p_length, "z")
     if total_area == 0 and not config.rej_zero_area:
-        return result(p_length, "0")
+        return result(p_length, "0", ACCEPTED_BY_ZERO_AREA_FALLTHROUGH)
     if aspect_ratio > config.max_comp_img_ar or aspect_ratio < 1 / config.max_comp_img_ar:
         return result(p_length, "a")
     if touch == 1 and aspect_ratio > config.max_edge_img_ar:
@@ -406,6 +423,7 @@ def calculate_reject_unified(
             shadow[:n_slices], n_slices, jit=jit)
         is_hollow = int(ihollow)
         hollow_status = is_hollow
+        path_bits = 0
         if center_in == 1 and touching_edge != "0" and is_hollow == 1:
             # PRESERVED DEFECT: the real MATLAB assigns this call's status to
             # a DIFFERENT variable, `hollow_status_side1`, which is never
@@ -416,12 +434,14 @@ def calculate_reject_unified(
             _hollow_status_side1, edge_at_max_hole, max_hole_diameter = is_it_hollow(
                 shadow[:n_slices].T, bits_per_slice, jit=jit)
             del _hollow_status_side1
+            path_bits |= HOLLOW_SIDE_RECOMPUTE_RAN
         if hollow_status == 1:
             ratio = 0.0 if edge_at_max_hole <= 0 else max_hole_diameter / edge_at_max_hole
             if ratio == 0:
                 part_z, size_factor, reject_status, area_hole_ratio = 0.0, 1.0, "h", 0.0
             elif max_hole_diameter <= 1:
                 part_z, size_factor, area_hole_ratio, reject_status = 0.0, 1.0, 0.0, "0"
+                path_bits |= ACCEPTED_BY_HOLLOW_SMALL_HOLE
             else:
                 part_z = _z_d_lookup(ratio)
                 size_factor = _edge_0_lookup(part_z)
@@ -433,7 +453,7 @@ def calculate_reject_unified(
                     part_z, size_factor, reject_status = 0.0, 1.0, "u"
                 elif area_hole_ratio > 40 and habit != "s":
                     part_z, size_factor, reject_status = 0.0, 1.0, "u"
-            return result(p_length, reject_status)
+            return result(p_length, reject_status, path_bits)
         part_z, size_factor, area_hole_ratio = -1.0, 1.0, 0.0
 
     return result(p_length, "0")
@@ -487,6 +507,44 @@ _SPOT_EDGE = [
     0.784, 0.792, 0.800, 0.808, 0.817, 0.826, 0.836, 0.846, 0.858, 0.870,
     0.884, 0.901, 0.921, 0.950,
 ]
+
+
+
+#: The decision record's columns, in the order the chain applies its tests.
+TRACE_FIELDS = (
+    "area_share", "fails_area", "split", "fails_split", "zero_area", "fails_zero_area",
+    "aspect_ratio", "fails_aspect", "touching", "fails_edge_aspect", "shadowed_pct",
+    "fails_shadowed", "center_in", "hollow_flag", "hollow_tested",
+)
+
+
+def _fill_trace(trace: dict, shadow: Any, n_slices: int, bits_per_slice: int,
+                total_area: float, split: int, p_length: float, width: float, touch: int,
+                center_in: int, ihollow: int, config: Any) -> None:
+    """Each test's value and own outcome, computed exactly as the chain computes it."""
+    vscan = scan_slice(_vertical_split(shadow[:n_slices]))
+    v_span = vscan.max_pos_lite - vscan.min_pos_lite + 1
+    vsplit = vscan.n_lite == 1 and vscan.n_lite != v_span and not config.rej_split
+    if total_area > 0 and p_length > 0 and width > 0:
+        ar, pct = p_length / width, total_area / (p_length * width) * 100
+    else:
+        ar, pct = 0.0, 0.0
+    cells = bits_per_slice * n_slices
+    trace.update(
+        area_share=(total_area / cells) if cells else 0.0,
+        fails_area=bool(total_area > 0.8 * cells),
+        split=int(split == 1 or vsplit), fails_split=bool(split == 1 or vsplit),
+        zero_area=bool(total_area == 0),
+        fails_zero_area=bool(total_area == 0 and config.rej_zero_area),
+        aspect_ratio=float(ar),
+        fails_aspect=bool(ar > config.max_comp_img_ar or ar < 1 / config.max_comp_img_ar),
+        touching=bool(touch == 1),
+        fails_edge_aspect=bool(touch == 1 and ar > config.max_edge_img_ar),
+        shadowed_pct=float(pct), fails_shadowed=bool(pct < config.shadowed_area),
+        center_in=int(center_in), hollow_flag=int(ihollow),
+        hollow_tested=bool(config.rej_hollow),
+    )
+
 
 
 def _z_d_lookup(ratio: float) -> float:

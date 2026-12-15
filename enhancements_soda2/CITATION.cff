@@ -4,15 +4,15 @@ message: >-
   This is a port, not new science. If you use it, cite the ORIGINAL alongside this
   package, as the source of the methodology (see the references below) -- UIOOPS for anything computed by
   arrayprobe or arrayprobe_uiops, and SODA-2 for anything computed by
-  arrayprobe_soda2. arrayprobe 0.1.0 is archived at https://doi.org/10.5281/zenodo.23574623, and is cited
+  arrayprobe_soda2. arrayprobe is archived on Zenodo (all versions: https://doi.org/10.5281/zenodo.23574622), and is cited
   alongside either original, never in place of it. Much of the porting, testing and
   documentation was written with the help of Anthropic's Claude, under
   the author's direction; the author reviewed and is responsible for the
   result.
 type: software
-version: 0.2.0
-doi: 10.5281/zenodo.23574623
-date-released: '2026-12-09'
+version: 0.3.0
+doi: 10.5281/zenodo.23574622
+date-released: '2026-12-15'
 authors:
   - family-names: Gupta
     given-names: Siddhant
@@ -25,6 +25,12 @@ authors:
 #   Data providers: Peter Brechner and Saurabh Patil (University of Oklahoma).
 repository-code: "https://github.com/sgupta92/arrayprobe"
 identifiers:
+  - type: doi
+    value: 10.5281/zenodo.23574622
+    description: arrayprobe, all versions
+  - type: doi
+    value: 10.5281/zenodo.25138230
+    description: arrayprobe 0.2.0
   - type: doi
     value: 10.5281/zenodo.23574623
     description: arrayprobe 0.1.0

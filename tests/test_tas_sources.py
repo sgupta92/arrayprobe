@@ -195,7 +195,10 @@ class APinnedTierRefusesRatherThanFallingThrough(unittest.TestCase):
         with self.assertRaises(ValueError) as caught:
             tas_sources.resolve_chain("merge", yyyymmdd="20170812", search_dirs=[d],
                                       probe_csv=csv)
-        self.assertNotIn("probe", str(caught.exception))
+        # The probe tier's step label, not the bare word: the search folder in the message
+        # can itself contain "probe" (C:/arrayprobe-data).
+        self.assertNotIn("probe-tas-csv", str(caught.exception))
+        self.assertNotIn("probe/", str(caught.exception))
 
 
 class TwoCandidatesFailTheTier(unittest.TestCase):

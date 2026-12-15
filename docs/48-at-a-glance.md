@@ -10,7 +10,7 @@
 | **Validated** | the v3.5 and SODA-2 engines against the original source running under Octave or GDL ([what that covers](04-validation.md)) |
 | **Fast, identically** | opt-in parallelism on both engines, proven byte-identical to the serial path by test; default serial, no accuracy traded. Measured on CIP: v3.5 stage 3 **2.5–2.6×** (`--chunks 8`; 2.62× and a 2.48× repeat, a contended 5.57× discarded), the SODA-2 buffer loop **3.70×** (`--jobs 12`) — and a refusal where identity cannot be proven |
 | **Requires** | Python. No MATLAB, no toolboxes, no compiled binaries, no reference data |
-| **Tests** | 5,311 test methods counted from source in the shipped modules; unittest collects 4,728 tests on the built release, 656 of which skip, each with its reason |
+| **Tests** | 5,840 test methods counted from source in the shipped modules; unittest collects 4,728 tests on the built release, 656 of which skip, each with its reason |
 | **Licence** | BSD-3-Clause |
 
 ### The evidence ladder
@@ -135,7 +135,7 @@ The one open-source Python library in this space, [`oap`](https://oap.readthedoc
 not a raw→PSD chain: it decompresses and analyses individual images, for DMT greyscale probes
 only, with no rejection, habit classification, sample area or size-distribution binning.
 
-> **Beta (0.2.0).** A run collects 4,728 tests on the built release (5311 test methods in source). An independent port; it is not a UIOOPS or SODA-2 release.
+> **Beta (0.3.0).** A run collects 4,728 tests on the built release (5840 test methods in source). An independent port; it is not a UIOOPS or SODA-2 release.
 
 ## Where it stands
 
@@ -188,7 +188,7 @@ Linux box for the MEX files. A reviewer cannot re-run the analysis.
 
 **A codebase without tests cannot be audited.** Porting UIOOPS wrapped two decades of behaviour in
 an executable specification and surfaced a good deal that is not documented in the package. Those
-findings are [written up for the original authors](07-findings.md), usable without adopting this
+findings are [written up for the original authors](developer/UPSTREAM_REVIEW.md), usable without adopting this
 port at all.
 
 **Citing.** Please cite UIOOPS alongside this package. A result from `arrayprobe_soda2` also cites SODA-2, in the form its author, Aaron Bansemer, provided:

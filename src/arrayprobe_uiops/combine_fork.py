@@ -118,6 +118,8 @@ def combine_sizedist(sd_files, outfile, *, flight_date, summary_time,
                      current_year=None, creation_time=None):
     """``combine_sizedist.m`` -- stitch several ``sd`` files into one flight product.
 
+    Source: ``combine_sizedist.m:1-231`` (production variant, delivered 2026-08-20).
+
     Parameters
     ----------
     sd_files : sequence of paths, IN ORDER

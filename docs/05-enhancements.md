@@ -9,7 +9,7 @@
 
 **This page covers corrections against UIOOPS** (`arrayprobe-uiops-enhancements`, 36 modules). SODA-2, NCAR's IDL chain, has its own, `enhancements_soda2` (`arrayprobe-soda2-enhancements`) — 18 correction modules plus one diagnostics-only module, documented in `enhancements_soda2/README.md` and `enhancements_soda2/BACKLOG_STATUS.md`. Six of the UIOOPS modules are held back from this release because they need the v3.1.4 validation engine, which the public distribution does not include.
 
-**See also** [Findings](07-findings.md) for what is being corrected · [Conventions](09-conventions.md) for why the split exists · [All-on sets, per probe and engine](41-all-on-sets.md) for what "every enhancement on" means for a given probe.
+**See also** [Findings](developer/UPSTREAM_REVIEW.md) for what is being corrected · [Conventions](09-conventions.md) for why the split exists · [All-on sets, per probe and engine](41-all-on-sets.md) for what "every enhancement on" means for a given probe.
 
 **In a notebook:** `examples/2_processing/08_opt_ins.ipynb` switches `outoffocus` on in an
 `[enhancements]` table and runs it A/B on the tracked dense demo flight under both engines, down to

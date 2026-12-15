@@ -60,6 +60,17 @@ path on each system:
    its settings first, then one line per step, and ends with `ALL DONE`. Adding `--dry-run`
    prints the summary and stops without processing anything.
 
+## No notebook, no configuration file
+
+To fill in a form in your browser instead of editing `run.toml`, start the run page in the folder
+you want the work in (the demo file from step 2 above works as the raw file):
+
+```
+.venv/Scripts/python.exe -m arrayprobe gui     # Linux or macOS: .venv/bin/python -m arrayprobe gui
+```
+
+The page is described in [Run and look at a flight in your browser](../../docs/53-gui.md).
+
 ## What comes out
 
 Everything lands in `examples/start_here/output/` (this folder is not tracked by git). The four

@@ -9,7 +9,7 @@
 
 | If you use… | Then `arrayprobe` is… |
 |---|---|
-| **UIOOPS** | the same algorithms — `read_binary_*`, `imgProc_sm`, `sizeDist`, the combine — with the same outputs, one MATLAB `file:line` cited per function. The shattering gate, the six `d_choice` sizing definitions, Holroyd habits, the reject ladder and the sample-area methods behave as in the MATLAB, and the [findings](07-findings.md) say where that behaviour is not what the code comments say |
+| **UIOOPS** | the same algorithms — `read_binary_*`, `imgProc_sm`, `sizeDist`, the combine — with the same outputs, one MATLAB `file:line` cited per function. The shattering gate, the six `d_choice` sizing definitions, Holroyd habits, the reject ladder and the sample-area methods behave as in the MATLAB, and the [findings](developer/UPSTREAM_REVIEW.md) say where that behaviour is not what the code comments say |
 | **SODA-2** | a different chain with a narrower purpose. SODA-2 offers several sizing methods, water processing with the Korolev correction, stuck-bit correction and a GUI; this translates one chain exactly, puts corrections in a [separate opt-in package](05-enhancements.md), and reviews particles in a [browser tool](03-visualisation.md) rather than a processing GUI |
 | **OASIS or a lab-internal chain** | an open, tested reference you can run beside your own and diff against, on any machine with Python |
 | **NCAR's Process2D (`NCAR/aircraft_oap`)** | an independent open chain: Process2D is complete in its own right (C++, Apache-2.0; translators into the RAF OAP file format, then `process2d` to size distributions) and in production use at NCAR's Research Aviation Facility under its own algorithm family; this one translates UIOOPS and SODA-2 instead, so the two are separate opinions on the same instrument |
@@ -93,7 +93,7 @@ Then process a flight. `arrayprobe run` takes raw `.2DS` files through decode, p
 .venv/Scripts/python.exe -m arrayprobe run my_run.toml raw/base*.2DS --yes --chunks 8 --s2-jobs 8
 ```
 
-**Why `--yes`.** A run that names no threshold policy prints the configuration it will use and asks before starting; `--yes` answers in advance. Where stdin is not a terminal — `nohup`, CI, any script, which is how a multi-hour run is launched — it **refuses to start and exits 2**. Declaring `--regime` or a `[thresholds]` section in a config file removes the question; see [Configuration](06-configuration.md).
+**Why `--yes`.** A run that names no threshold policy prints the configuration it will use and asks before starting; `--yes` answers in advance. Where stdin is not a terminal — `nohup`, CI, any script, which is how a multi-hour run is launched — it **refuses to start and exits 2**. Declaring the batch driver's `--regime` or a `[thresholds]` section in a config file removes the question; see [Configuration](06-configuration.md).
 
 Before the first run: **Disk** — the decoded image file is UIOOPS's own int32 layout and can reach twelve times the raw size, the per-particle file several times more; the driver estimates the worst case and refuses to start without room. **Time** — particle framing is about 80 % of a run (on the one 2D-S flight timed by stage, engine v3.5, [Speed](developer/SPEED.md)); a 1.5 GB two-file flight took 5.3 hours on 12 cores with the parallel flags above, and the flags never change a written byte — a test, not a claim.
 
@@ -118,7 +118,7 @@ data is on the [visualisation page](03-visualisation.md).
 | the twelfth `sizeDist` argument (inter-arrival threshold file) | `[shattering].threshold_file` in the run file, and it matters more than it looks: naming a file *that does not exist* enables shattering on the per-probe default, while passing nothing skips the block and accepts ~58 % more particles. The output cannot say which happened, so every stage writes a `.call` sidecar that can |
 | reject thresholds (`rej_hollow`, `max_edge_img_ar`, …) | fields of a named `FidelityProfile`, never a free number. The archived products behind the validation used three thresholds that differ from the released defaults; both profiles ship and the choice is explicit |
 | `probeName` / `projectName` | rows in a configuration table — a project the table does not name falls through to its `otherwise` branch exactly as `sizeDist.m` does. A campaign needs a new row only if its probe constants differ |
-| stuck-diode masks | `--diode-corrected`, off by default, always writing to a separate file |
+| stuck-diode masks | the batch driver's `--diode-corrected`, off by default, always writing to a separate file |
 
 Every fidelity-sensitive argument is required rather than defaulted, so a run cannot quietly acquire someone else's configuration. [Configuration](06-configuration.md) has the run-file form.
 
@@ -135,4 +135,4 @@ Three directories are the package; the rest can wait.
 
 ## What would help most
 
-One **raw-plus-product pair** for any probe or campaign this project does not hold — a full ice-phase 2D-S raw-plus-UIOOPS-product pair, or any CIP/PIP/2DC pair — closes a gap the port cannot close alone. Second, an answer to the **HVPS count question** from anyone who processed HVPS data with UIOOPS. Third, a reading of the [findings](07-findings.md) by someone who runs the MATLAB: each is checkable in Octave in a minute, and the items marked *read* are flagged for that check.
+One **raw-plus-product pair** for any probe or campaign this project does not hold — a full ice-phase 2D-S raw-plus-UIOOPS-product pair, or any CIP/PIP/2DC pair — closes a gap the port cannot close alone. Second, an answer to the **HVPS count question** from anyone who processed HVPS data with UIOOPS. Third, a reading of the [findings](developer/UPSTREAM_REVIEW.md) by someone who runs the MATLAB: each is checkable in Octave in a minute, and the items marked *read* are flagged for that check.

@@ -498,6 +498,10 @@ class TheDriverReachesV35OnlyThroughTheSelector(unittest.TestCase):
                 # (2026-10-09); the driver takes shared code from them, not the engine.
                 if node.module.startswith("arrayprobe_uiops.") and node.module.endswith("_core"):
                     continue
+                # atomic_io: a stdlib-only rename-with-retry helper (os, time, pathlib) that
+                # imports no engine; cli.py and triage_server.py import it the same way.
+                if node.module == "arrayprobe_uiops.atomic_io":
+                    continue
                 if (node.module == "arrayprobe_uiops"
                         and {a.name for a in node.names} <= self.SHARED):
                     continue

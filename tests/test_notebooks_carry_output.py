@@ -48,6 +48,12 @@ EXAMPLES = REPO_ROOT / "examples"
 # same commit.
 NOT_EXECUTED: dict[str, str] = {}
 
+# Gallery notebooks (src/arrayprobe/gallery/notebooks/) are deliberately not swept: the
+# gallery copies one into a user's run and executes it in run mode, so saved demo-mode
+# output would sit in that copy showing synthetic counts as if they were the run's. Each
+# has an executed teaching twin under examples/ (time_stream: 5_data_quality/16_*), which
+# this test does sweep.
+
 # Notebooks whose stated purpose includes showing a plot, so a text-only
 # rendering is a regression even if every cell has a stream output.
 MUST_CARRY_AN_IMAGE = {

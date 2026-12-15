@@ -33,9 +33,10 @@ from tests._markdown_links import MD_LINK, ROOT
 from tests._repo import repo_only
 
 EXAMPLES = ROOT / "examples"
-SEQUENCE_TRACKS = ("1_getting_started", "2_processing", "3_validation")
+SEQUENCE_TRACKS = ("0_pipeline_track", "1_getting_started", "2_processing", "3_validation")
 #: Where a track's last notebook sends the reader (path relative to ``examples/``).
 TRACK_END = {
+    "0_pipeline_track": "README.md",
     "1_getting_started": "3_validation/01_validate_against_a_product.ipynb",
     "2_processing": "README.md",
     "3_validation": "README.md",

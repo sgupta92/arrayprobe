@@ -175,7 +175,7 @@ def __dir__() -> list[str]:
 #: ``pyproject.toml``'s ``version`` carries the same string, and
 #: ``tests/test_version.py`` reads the two from different places so they
 #: cannot drift.
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 # 2026-09-15: the library never configures its own handler --
 # a bare ``import arrayprobe`` must stay silent for a notebook, a pipeline

@@ -23,6 +23,8 @@ def cgal_min_r_v35(c: Any, tas_ratio: float) -> tuple[float, float, float]
 
 ``CGAL_minR(c, tasRatio)`` -- v3.5's 3-output form.
 
+Source: the call and unpacking at ``imgProc_sm.m:1213-1216`` (UIOOPS v3.5).
+
 Returns ``(diameter, ctx, cty)`` matching ``imgProc_sm.m``'s own
 ``tempreturn(1)``/``(2)``/``(3)`` unpacking: ``ctx`` is the enclosing
 circle's centre along the (tas-ratio-scaled) **row** axis, ``cty`` along
@@ -87,6 +89,8 @@ def cgal_rect_size(c: Any) -> tuple[float, float, float]
 
 ``CGAL_RectSize(c)`` -- ``(length, width, angle)``, diode units / radians.
 
+Source: the call at ``imgProc_sm.m:1294`` (UIOOPS v3.5).
+
 ``length >= width`` always; ``angle`` is the direction of whichever of
 the two actual rectangle edges is the longer one -- computed directly
 from ``min_area_rectangle``'s own two candidate directions, so this
@@ -108,6 +112,7 @@ def min_area_rectangle(points: Any) -> Any
 The minimum-area bounding rectangle of an integer point set, exact.
 
 Source: stands in for ``CGAL::min_rectangle_2`` in ``CGAL_RectSize.cpp:96`` (UIOOPS v3.1.4).
+Reached through the call at ``imgProc_sm.m:1294`` (UIOOPS v3.5).
 
 Returns ``(along_dx, along_dy, along_len, perp_len)``: ``along_dx``/
 ``along_dy`` is the (unnormalized) direction of the winning orientation,
@@ -160,7 +165,7 @@ def single_area(diameter: Any, habit: Any, i_new_habit: Any) -> Any
 Particle cross-sectional area (mm^2) from diameter (cgs, cm), habit code,
 and the v3.5 habit-scheme selector.
 
-Direct port of v3.5's single_area.m. Unrecognized habit codes return 0.0,
+Direct port of v3.5's single_area.m (single_area.m:1-69). Unrecognized habit codes return 0.0,
 matching the original's uninitialized-`area`-stays-0 behavior.
 
 ### `single_mass`
@@ -172,7 +177,7 @@ def single_mass(diameter: Any, habit: Any, i_new_habit: Any) -> Any
 Particle ice water content / mass (cgs) from diameter, habit code, and
 the v3.5 habit-scheme selector.
 
-Direct port of v3.5's single_mass.m. Unrecognized habit codes return 0.0.
+Direct port of v3.5's single_mass.m (single_mass.m:1-76). Unrecognized habit codes return 0.0.
 
 ### `single_vt`
 
@@ -182,7 +187,7 @@ def single_vt(diameter: Any, area_ratio: Any, mass: Any, pressure_hpa: Any, temp
 
 Terminal fall velocity for a single particle.
 
-Direct port of single_vt.m. Default method is Heymsfield & Westbrook
+Direct port of single_vt.m (single_vt.m:9-40). Default method is Heymsfield & Westbrook
 (2010); pass use_mitchell=True for the Mitchell (1996) method (a
 special case of Heymsfield & Westbrook with k=0, drag C=0.6,
 epsilon=5.83).
@@ -394,7 +399,7 @@ IMAGE_ASSISTED_V35_REJECT_CONFIG: RejectConfig
 ### `measure_record`
 
 ```python
-def measure_record(images: Any, geom: RecordGeometry, reject_config: RejectConfig, *, jit: bool=False) -> RecordMeasurements
+def measure_record(images: Any, geom: RecordGeometry, reject_config: RejectConfig, *, jit: bool=False, hollow_window_fix: bool=False, traces: list | None=None) -> RecordMeasurements
 ```
 
 Run ``:1204-1291`` over the particles of one record, in order.
@@ -407,6 +412,10 @@ shadowed), each ``n_slices x diodenum``. State that persists across ``kk``
 -- ``diode_stats``, and the growing ``image_area``/``Perimeter`` vectors
 that ``sphericity`` reads -- lives here, which is why the unit is a record
 and not a particle.
+
+``traces`` (opt-in, default ``None``): a list that receives one dict per particle,
+the reject chain's decision trace plus ``"code"``, the code it returned. Collecting
+it changes no measurement.
 
 ### `sphericity_mrdivide`
 
@@ -529,6 +538,8 @@ def particle_perimeter(image_buffer)
 
 Faithful port of ParticlePerimeter.m.
 
+Source: ``ParticlePerimeter.m:11-20`` (UIOOPS v3.5; v3.1.4 identical).
+
 image_buffer: 2D sequence of ASCII codes (int), where SHADOWED (48)
 marks a shadowed pixel and any other value is background.
 
@@ -550,6 +561,8 @@ def particle_perimeter_setbased(image_buffer)
 ```
 
 Independent re-derivation of the same quantity, for cross-validation.
+
+Computes the quantity of ``ParticlePerimeter.m:11-20``; not a port of it.
 
 Treats shadowed pixels as a coordinate set and counts those with at
 least one of their 4 neighbors missing from the set -- neighbors

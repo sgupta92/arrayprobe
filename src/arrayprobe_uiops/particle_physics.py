@@ -49,7 +49,7 @@ def single_area(diameter: Any, habit: Any, i_new_habit: Any) -> Any:
     """Particle cross-sectional area (mm^2) from diameter (cgs, cm), habit code,
     and the v3.5 habit-scheme selector.
 
-    Direct port of v3.5's single_area.m. Unrecognized habit codes return 0.0,
+    Direct port of v3.5's single_area.m (single_area.m:1-69). Unrecognized habit codes return 0.0,
     matching the original's uninitialized-`area`-stays-0 behavior.
     """
     # MATLAB's `switch char(habit)` is case-sensitive: an uppercase code matches no case and
@@ -103,7 +103,7 @@ def single_mass(diameter: Any, habit: Any, i_new_habit: Any) -> Any:
     """Particle ice water content / mass (cgs) from diameter, habit code, and
     the v3.5 habit-scheme selector.
 
-    Direct port of v3.5's single_mass.m. Unrecognized habit codes return 0.0.
+    Direct port of v3.5's single_mass.m (single_mass.m:1-76). Unrecognized habit codes return 0.0.
     """
     # MATLAB's `switch char(habit)` is case-sensitive: an uppercase code matches no case and
     # returns 0. Holroyd emits lowercase except 'M' and 'C', which match nothing either way.
@@ -162,7 +162,7 @@ def single_vt(diameter: Any, area_ratio: Any, mass: Any, pressure_hpa: Any, temp
               use_mitchell: Any = False) -> Any:
     """Terminal fall velocity for a single particle.
 
-    Direct port of single_vt.m. Default method is Heymsfield & Westbrook
+    Direct port of single_vt.m (single_vt.m:9-40). Default method is Heymsfield & Westbrook
     (2010); pass use_mitchell=True for the Mitchell (1996) method (a
     special case of Heymsfield & Westbrook with k=0, drag C=0.6,
     epsilon=5.83).

@@ -77,6 +77,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .atomic_io import replace_with_retry
+
 __all__ = [
     "ATTR_CALL",
     "ATTR_ENGINE",
@@ -270,7 +272,8 @@ class Stamp:
 
 
 def call_path(product: Path | str) -> Path:
-    """Where ``product``'s stamp lives: ``<product><CALL_SUFFIX>``, beside it, never inside it."""
+    """Where ``product``'s stamp lives: ``<product><CALL_SUFFIX>``, beside the product and,
+    for netCDF products, also inside it"""
     p = Path(product)
     return p.with_name(p.name + CALL_SUFFIX)
 
@@ -616,7 +619,7 @@ def write(
     sidecar = call_path(product)
     partial = sidecar.with_name(sidecar.name + ".partial")
     partial.write_text(label + "\n", encoding="utf-8")
-    os.replace(partial, sidecar)
+    replace_with_retry(partial, sidecar)
     return sidecar
 
 

@@ -4,7 +4,7 @@
 One raw probe file goes in. Out come pictures of every particle the probe recorded, a verdict on
 each particle (kept or rejected, and why), and the number of particles at each size, second by
 second. You copy the commands below and run them in order. New to optical array probes?
-[Read this first](49-optical-array-probes.md).
+Read the [OAP Guide for new users](49-optical-array-probes.md).
 
 ![Left: eight real particle images recorded by a 2D-S probe, drawn on one common scale with a scale bar; right: the particle size distribution arrayprobe computed from the same flight](figures/real_result_ace_ena_20180215.png)
 

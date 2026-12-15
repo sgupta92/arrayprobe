@@ -371,6 +371,6 @@ def size_um_from_minr(minr: float, diodesize_mm: float) -> float:
     multiplication and then converts mm to micrometres (``* 1000``) to
     match the units :data:`DEFAULT_THRESHOLD_UM` and the hand labels are
     stated in. Not a new geometric computation -- the same quantity, read
-    one call earlier and in different units.
+    one call earlier and in different units; the MATLAB write it mirrors is imgProc_sm.m:1356.
     """
     return float(minr) * float(diodesize_mm) * 1000.0

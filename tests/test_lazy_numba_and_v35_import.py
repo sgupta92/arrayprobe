@@ -72,7 +72,10 @@ V35_SHARED = frozenset({"arrayprobe_uiops", "arrayprobe_uiops.provenance",
                         "arrayprobe_uiops.spec_core",
                         # 2026-10-10: the standard-library-only error both engines and
                         # the uiops selector raise when the v3.1.4 engine is absent.
-                        "arrayprobe_uiops.engine_absence"})
+                        "arrayprobe_uiops.engine_absence",
+                        # The standard-library-only file-replace helper (os, time, pathlib)
+                        # the CLI and the GUI use to write a file in one step.
+                        "arrayprobe_uiops.atomic_io"})
 
 #: The module the deferred ``STOCK_V35`` build imports (``arrayprobe/profiles.py``), so its
 #: presence in ``sys.modules`` is the proof that the build ran.

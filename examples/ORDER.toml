@@ -4,244 +4,279 @@
 
 [[notebook]]
 number = 0
+name = "0_pipeline_track/01_decode.ipynb"
+track = "0_pipeline_track"
+old = "0_pipeline_track/01_decode.ipynb"
+group = "A Start here"
+
+[[notebook]]
+number = 1
+name = "0_pipeline_track/02_image_processing.ipynb"
+track = "0_pipeline_track"
+old = "0_pipeline_track/02_image_processing.ipynb"
+group = "A Start here"
+
+[[notebook]]
+number = 2
+name = "0_pipeline_track/03_inter_arrival_times.ipynb"
+track = "0_pipeline_track"
+old = "0_pipeline_track/03_inter_arrival_times.ipynb"
+group = "A Start here"
+
+[[notebook]]
+number = 3
+name = "0_pipeline_track/04_size_distribution.ipynb"
+track = "0_pipeline_track"
+old = "0_pipeline_track/04_size_distribution.ipynb"
+group = "A Start here"
+
+[[notebook]]
+number = 4
+name = "0_pipeline_track/05_quick_look.ipynb"
+track = "0_pipeline_track"
+old = "0_pipeline_track/05_quick_look.ipynb"
+group = "A Start here"
+
+[[notebook]]
+number = 5
 name = "1_getting_started/01_start_here.ipynb"
 track = "1_getting_started"
 old = "1_getting_started/01_start_here.ipynb"
 group = "A Start here"
 
 [[notebook]]
-number = 1
+number = 6
 name = "1_getting_started/02_quickstart.ipynb"
 track = "1_getting_started"
 old = "1_getting_started/02_quickstart.ipynb"
 group = "A Start here"
 
 [[notebook]]
-number = 2
+number = 7
 name = "1_getting_started/03_choosing_an_engine.ipynb"
 track = "1_getting_started"
 old = "1_getting_started/03_choosing_an_engine.ipynb"
 group = "A Start here"
 
 [[notebook]]
-number = 3
+number = 8
 name = "1_getting_started/05_triage_and_gallery.ipynb"
 track = "1_getting_started"
 old = "1_getting_started/05_triage_and_gallery.ipynb"
 group = "B How do I look at my particles?"
 
 [[notebook]]
-number = 4
+number = 9
 name = "1_getting_started/06_read_products.ipynb"
 track = "1_getting_started"
 old = "1_getting_started/06_read_products.ipynb"
 group = "A Start here"
 
 [[notebook]]
-number = 5
+number = 10
 name = "1_getting_started/07_working_with_an_ai_assistant.ipynb"
 track = "1_getting_started"
 old = "1_getting_started/07_working_with_an_ai_assistant.ipynb"
 group = "C How do I process my own data, and keep the run reproducible?"
 
 [[notebook]]
-number = 6
+number = 11
 name = "3_validation/01_validate_against_a_product.ipynb"
 track = "3_validation"
 old = "3_validation/01_validate_against_a_product.ipynb"
 group = "A Start here"
 
 [[notebook]]
-number = 7
+number = 12
 name = "3_validation/02_known_truth.ipynb"
 track = "3_validation"
 old = "3_validation/02_known_truth.ipynb"
 group = "D How do I know the result is right?"
 
 [[notebook]]
-number = 8
+number = 13
 name = "6_science/01_microphysics_moments.ipynb"
 track = "6_science"
 old = "6_science/01_microphysics_moments.ipynb"
 group = "G What can I compute from the output?"
 
 [[notebook]]
-number = 9
+number = 14
 name = "7_analysis_and_outputs/01_cip_vs_2ds.ipynb"
 track = "7_analysis_and_outputs"
 old = "7_analysis_and_outputs/01_cip_vs_2ds.ipynb"
 group = "D How do I know the result is right?"
 
 [[notebook]]
-number = 10
+number = 15
 name = "2_processing/08_opt_ins.ipynb"
 track = "2_processing"
 old = "2_processing/08_opt_ins.ipynb"
 group = "C How do I process my own data, and keep the run reproducible?"
 
 [[notebook]]
-number = 11
+number = 16
 name = "2_processing/10_labelling_particles.ipynb"
 track = "2_processing"
 old = "2_processing/10_labelling_particles.ipynb"
 group = "B How do I look at my particles?"
 
 [[notebook]]
-number = 12
+number = 17
 name = "5_data_quality/02_airspeed_and_stuck_airspeed.ipynb"
 track = "5_data_quality"
 old = "5_data_quality/02_airspeed_and_stuck_airspeed.ipynb"
 group = "E Is something wrong with my data?"
 
 [[notebook]]
-number = 13
+number = 18
 name = "5_data_quality/01_find_stuck_diodes.ipynb"
 track = "5_data_quality"
 old = "5_data_quality/01_find_stuck_diodes.ipynb"
 group = "E Is something wrong with my data?"
 
 [[notebook]]
-number = 14
+number = 19
 name = "5_data_quality/11_image_assisted_threshold.ipynb"
 track = "5_data_quality"
 old = "5_data_quality/11_image_assisted_threshold.ipynb"
 group = "E Is something wrong with my data?"
 
 [[notebook]]
-number = 15
+number = 20
 name = "2_processing/07_reproducible_runs.ipynb"
 track = "2_processing"
 old = "2_processing/07_reproducible_runs.ipynb"
 group = "C How do I process my own data, and keep the run reproducible?"
 
 [[notebook]]
-number = 16
+number = 21
 name = "5_data_quality/03_clock_offsets.ipynb"
 track = "5_data_quality"
 old = "5_data_quality/03_clock_offsets.ipynb"
 group = "E Is something wrong with my data?"
 
 [[notebook]]
-number = 17
+number = 22
 name = "5_data_quality/04_stray_pixel_images.ipynb"
 track = "5_data_quality"
 old = "5_data_quality/04_stray_pixel_images.ipynb"
 group = "E Is something wrong with my data?"
 
 [[notebook]]
-number = 18
+number = 23
 name = "5_data_quality/06_duplicated_seconds.ipynb"
 track = "5_data_quality"
 old = "5_data_quality/06_duplicated_seconds.ipynb"
 group = "E Is something wrong with my data?"
 
 [[notebook]]
-number = 19
+number = 24
 name = "5_data_quality/07_hollow_particles.ipynb"
 track = "5_data_quality"
 old = "5_data_quality/07_hollow_particles.ipynb"
 group = "E Is something wrong with my data?"
 
 [[notebook]]
-number = 20
+number = 25
 name = "5_data_quality/10_check_the_phase_assumption.ipynb"
 track = "5_data_quality"
 old = "5_data_quality/10_check_the_phase_assumption.ipynb"
 group = "E Is something wrong with my data?"
 
 [[notebook]]
-number = 21
+number = 26
 name = "2_processing/03_whole_campaign.ipynb"
 track = "2_processing"
 old = "2_processing/03_whole_campaign.ipynb"
 group = "C How do I process my own data, and keep the run reproducible?"
 
 [[notebook]]
-number = 22
+number = 27
 name = "7_analysis_and_outputs/03_comparing_processing_chains_in_db.ipynb"
 track = "7_analysis_and_outputs"
 old = "7_analysis_and_outputs/03_comparing_processing_chains_in_db.ipynb"
 group = "D How do I know the result is right?"
 
 [[notebook]]
-number = 23
+number = 28
 name = "4_methods_and_literature/02_sample_area_conventions.ipynb"
 track = "4_methods_and_literature"
 old = "4_methods_and_literature/02_sample_area_conventions.ipynb"
 group = "F Which convention does the code use, and does it matter?"
 
 [[notebook]]
-number = 24
+number = 29
 name = "5_data_quality/09_shattering_interarrival_fit.ipynb"
 track = "5_data_quality"
 old = "5_data_quality/09_shattering_interarrival_fit.ipynb"
 group = "E Is something wrong with my data?"
 
 [[notebook]]
-number = 25
+number = 30
 name = "4_methods_and_literature/01_enclosing_circle_conventions.ipynb"
 track = "4_methods_and_literature"
 old = "4_methods_and_literature/01_enclosing_circle_conventions.ipynb"
 group = "F Which convention does the code use, and does it matter?"
 
 [[notebook]]
-number = 26
+number = 31
 name = "7_analysis_and_outputs/04_output_formats_and_tables.ipynb"
 track = "7_analysis_and_outputs"
 old = "7_analysis_and_outputs/04_output_formats_and_tables.ipynb"
 group = "G What can I compute from the output?"
 
 [[notebook]]
-number = 27
+number = 32
 name = "3_validation/03_preregistered_test.ipynb"
 track = "3_validation"
 old = "3_validation/03_preregistered_test.ipynb"
 group = "D How do I know the result is right?"
 
 [[notebook]]
-number = 28
+number = 33
 name = "7_analysis_and_outputs/05_ml_particle_table.ipynb"
 track = "7_analysis_and_outputs"
 old = "7_analysis_and_outputs/05_ml_particle_table.ipynb"
 group = "G What can I compute from the output?"
 
 [[notebook]]
-number = 29
+number = 34
 name = "6_science/02_counting_uncertainty.ipynb"
 track = "6_science"
 old = "6_science/02_counting_uncertainty.ipynb"
 group = "G What can I compute from the output?"
 
 [[notebook]]
-number = 30
+number = 35
 name = "6_science/03_explicit_bin_edges.ipynb"
 track = "6_science"
 old = "6_science/03_explicit_bin_edges.ipynb"
 group = "F Which convention does the code use, and does it matter?"
 
 [[notebook]]
-number = 31
+number = 36
 name = "6_science/04_size_definition_sensitivity.ipynb"
 track = "6_science"
 old = "6_science/04_size_definition_sensitivity.ipynb"
 group = "F Which convention does the code use, and does it matter?"
 
 [[notebook]]
-number = 32
+number = 37
 name = "6_science/05_ice_water_content_mass_relation.ipynb"
 track = "6_science"
 old = "6_science/05_ice_water_content_mass_relation.ipynb"
 group = "G What can I compute from the output?"
 
 [[notebook]]
-number = 33
+number = 38
 name = "5_data_quality/12_particle_gallery.ipynb"
 track = "5_data_quality"
 old = "5_data_quality/12_particle_gallery.ipynb"
 group = "B How do I look at my particles?"
 
 [[notebook]]
-number = 34
+number = 39
 name = "6_science/07_gamma_fitting.ipynb"
 track = "6_science"
 old = "6_science/07_gamma_fitting.ipynb"

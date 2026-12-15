@@ -111,6 +111,7 @@ from arrayprobe_uiops.reject_core import RejectConfig
 
 from . import diode_mask, ncio, provenance
 from . import ncar_2dc_timing as _ncar_2dc
+from . import particle_provenance as _particle_provenance
 from . import stray_pixel as _stray_pixel
 from .habit import _matlab_round
 from .measure import (
@@ -130,6 +131,11 @@ from .qc import qc_image
 from .rect_ellipse import RectEllipse, rect_ellipse_for_image
 from .stray_pixel import STAMP_OFF as STRAY_PIXEL_STAMP_OFF
 from .stray_pixel import STAMP_ON as STRAY_PIXEL_STAMP_ON
+
+#: Name and value of the global attribute a ``hollow_window_fix=True`` run writes
+#: (the hollow test's window, one pixel off centre, corrected).
+HOLLOW_WINDOW_ATTR = 'arrayprobe_hollow_window'
+HOLLOW_WINDOW_STAMP_ON = 'corrected (hollow-window +1)'
 
 __all__ = [
     "PROBES_V35",
@@ -347,7 +353,8 @@ def imgproc_variables_v35(*, iRectEllipse: int, iCalcAllDiodeStats: int, iQC: in
                           probetype: int) -> tuple[VariableSpec, ...]:
     """The ``netcdf.defVar`` sequence of ``:318-660`` for one configuration.
 
-    Source: the ``netcdf.defVar`` block of ``imgProc_sm.m`` (UIOOPS v3.5), from ``:317``; bare line
+    Source: the ``netcdf.defVar`` block of ``imgProc_sm.m`` (UIOOPS v3.5), from
+    ``imgProc_sm.m:317``; bare line
     references here are into that file.
 
     ``extended_ellipse_outputs`` stands in for the ``persistent
@@ -570,9 +577,13 @@ def imgproc_sm_v35(
     shadow_diode: Sequence[int] | np.ndarray | diode_mask.ShadowDiodeMask | None = None,
     stray_pixel_fix: bool = False,
     ncar_2dc_timing_fix: bool = False,
+    particle_provenance: bool = False,
+    hollow_window_fix: bool = False,
+    decision_record: Any = None,
 ) -> int:
     """``imgProc_sm(infile, outfile, probename, n, nEvery, projectname, iRectEllipse,
-    iCalcAllDiodeStats, iQC, iNewHabit, tasTime, tas[, tasRatio])`` (v3.5).
+    iCalcAllDiodeStats, iQC, iNewHabit, tasTime, tas[, tasRatio])`` (v3.5),
+    ``imgProc_sm.m:1``.
 
     Required, no default -- each is a fidelity decision no default may make:
     ``iNewHabit``; ``tas_time`` / ``tas`` (``varargin{1..2}``, arrays, the
@@ -742,7 +753,10 @@ def imgproc_sm_v35(
                              iRectEllipse, iCalcAllDiodeStats, iQC, iNewHabit,
                              extended_ellipse_outputs, software, creation_time,
                              stamp_profile, tas_qc, stray_pixel_fix,
-                             ncar_2dc_timing_fix=ncar_2dc_timing_fix)
+                             ncar_2dc_timing_fix=ncar_2dc_timing_fix,
+                             hollow_window_fix=hollow_window_fix,
+                             particle_provenance=particle_provenance)
+        decision_file, decisions = _open_decision_record(decision_record)
         try:
             with _patched_measure_perimeter(kernels):
                 return _process_records(
@@ -756,11 +770,16 @@ def imgproc_sm_v35(
                         reject_config=reject_config, kernels=kernels,
                         shadow_diode=shadow_diode, stray_pixel_fix=stray_pixel_fix,
                         ncar_2dc_timing_fix=ncar_2dc_timing_fix,
+                        particle_provenance=particle_provenance,
+                        hollow_window_fix=hollow_window_fix,
+                        decisions=decisions,
                     ),
                     progress, prime,
                 )
         finally:
             ncio.close(out)
+            if decision_file is not None:
+                decision_file.close()
     finally:
         ncio.close(src)
 
@@ -772,7 +791,9 @@ def _create_output(outfile: Any, diodenum: Any, projectname: Any, infile: Any,
                    software: Any, creation_time: Any, stamp_profile: Any,
                    tas_qc: dict[str, Any] | None = None,
                    stray_pixel_fix: bool = False,
-                   ncar_2dc_timing_fix: bool = False) -> Any:
+                   ncar_2dc_timing_fix: bool = False,
+                   particle_provenance: bool = False,
+                   hollow_window_fix: bool = False) -> Any:
     """``:289-660``, plus the in-file provenance attributes (not MATLAB output): the engine
     and profile always, and ``tas_qc``'s keys as ``arrayprobe_<key>`` when a caller passes the
     stage's airspeed record. No variable depends on either."""
@@ -812,9 +833,16 @@ def _create_output(outfile: Any, diodenum: Any, projectname: Any, infile: Any,
     if stray_pixel_fix:
         # Only when on, so a correction-off file is byte-identical to one written before it.
         ncio.put_att(f, nc_global, "arrayprobe_stray_pixel", _stray_pixel.STAMP_ON)
+    if hollow_window_fix:
+        # Only when on, so a correction-off file is byte-identical to one written before it.
+        ncio.put_att(f, nc_global, HOLLOW_WINDOW_ATTR, HOLLOW_WINDOW_STAMP_ON)
     if ncar_2dc_timing_fix:
         # Only when on, as above: a correction-off file is byte-identical to upstream's.
         ncio.put_att(f, nc_global, "arrayprobe_ncar_2dc_timing", _ncar_2dc.STAMP_ON)
+    if particle_provenance:
+        # Only when on, as above: an off file is byte-identical to one written before it.
+        ncio.put_att(f, nc_global, "arrayprobe_particle_provenance",
+                     _particle_provenance.STAMP_ON)
 
     dimid = {"time": 0, "pos_count": 1, "bin_count": 2}
     for spec in imgproc_variables_v35(
@@ -833,8 +861,38 @@ def _create_output(outfile: Any, diodenum: Any, projectname: Any, infile: Any,
             varid = ncio.def_var(f, name, xtype, [dimid["time"]])
             ncio.put_att(f, varid, "Units", units)
             ncio.put_att(f, varid, "Description", desc)
+    if particle_provenance:
+        # Not MATLAB output; defined last, so every other variable's id is unchanged.
+        prov_spec = _particle_provenance.variable_spec()
+        prov_name, prov_dims, prov_atts = (
+            prov_spec["name"], prov_spec["dimensions"], prov_spec["attributes"])
+        assert isinstance(prov_name, str) and isinstance(prov_dims, tuple)
+        assert isinstance(prov_atts, dict)  # the shapes variable_spec() returns
+        varid = ncio.def_var(f, prov_name, "byte", [dimid[d] for d in prov_dims])
+        for att, value in prov_atts.items():
+            ncio.put_att(f, varid, att, value)
     ncio.end_def(f)                                                    # :660
     return f
+
+
+def _open_decision_record(path: Any) -> tuple[Any, Any]:
+    """``(file, csv.DictWriter)`` for the opt-in decision record, or ``(None, None)``."""
+    if path is None:
+        return None, None
+    import csv
+
+    from .reject import TRACE_FIELDS
+    fh = open(path, "w", newline="", encoding="utf-8")  # noqa: SIM115 -- closed by the caller
+    fh.write(DECISION_RECORD_HEADER)
+    writer = csv.DictWriter(fh, fieldnames=[*TRACE_FIELDS, "code"])
+    writer.writeheader()
+    return fh, writer
+
+
+#: First line of a decision record: what it is and how its rows line up.
+DECISION_RECORD_HEADER = (
+    "# arrayprobe per-particle decision record: one row per particle, in the particle "
+    "file's order; each test's value and its own pass/fail, then the code written.\n")
 
 
 class ChunkingNotEquivalent(ValueError):
@@ -943,7 +1001,7 @@ def prefix_scan_v35(infile: Any, probename: str, stop_record: int, *,  # noqa: N
 
     ``progress`` is called as ``progress(i, stop_record - 1)`` per record.  Pass
     one for a long scan: a chunk worker that is silent for its whole prefix is
-    indistinguishable from a hung one to ``--worker-stall-min``.
+    indistinguishable from a hung one to the batch driver's ``--worker-stall-min``.
     """
     probe = _primable_probe(probename, iQC)
     if tas is None or tas_time is None:
@@ -964,6 +1022,9 @@ def chunk_primes_v35(infile: Any, probename: str, n_every: int, chunks: int, *, 
                      tas_time: Any, tas: Any, iQC: int = 0,  # noqa: N803
                      progress: Any = None) -> list[tuple[float, float] | None]:
     """Every chunk's ``prime=`` pair, in **one** pass over the file.
+
+    Source: the record loop of ``imgProc_sm.m:692`` (UIOOPS v3.5), run over records
+    ``1 .. (k-1)*nEvery`` for each chunk ``k`` (``n``/``nEvery``, ``imgProc_sm.m:12-13``).
 
     Returns a list of length ``chunks``: element ``k-1`` is what chunk ``k``
     (records ``(k-1)*n_every+1 ..``) must be given.  The first is always
@@ -1228,8 +1289,13 @@ def merge_chunks_v35(chunk_paths: Any, outfile: Any, *, projectname: Any, infile
                      creation_time: Any = None,
                      stopped_at: Any = None, primed: Any = False, stamp_profile: Any = None,
                      tas_qc: dict[str, Any] | None = None,
-                     stray_pixel_fix: bool = False) -> int:
+                     stray_pixel_fix: bool = False,
+                     particle_provenance: bool = False,
+                     hollow_window_fix: bool = False) -> int:
     """Stitch N chunk-local v3.5 proc files into one whole-file result.
+
+    Source: the ``n``/``nEvery`` chunking of ``imgProc_sm.m:12-13`` and its record loop
+    ``imgProc_sm.m:692`` (UIOOPS v3.5); the merged file equals the ``n=1`` whole-file run.
 
     ``stray_pixel_fix`` must state what every chunk worker ran with: when True the two
     :data:`STRAY_PIXEL_VARIABLES` and the ``arrayprobe_stray_pixel`` attribute are carried into
@@ -1347,15 +1413,28 @@ def merge_chunks_v35(chunk_paths: Any, outfile: Any, *, projectname: Any, infile
     other_specs = [s for s in specs if "time" not in s.dims]
 
     stray_names = [name for name, *_ in STRAY_PIXEL_VARIABLES]
+    prov_name = _particle_provenance.VARIABLE_NAME
     readers = [ncio.open(p, "nowrite") for p in chunk_paths]
     try:
         for path, ds in zip(chunk_paths, readers, strict=True):
+            if (HOLLOW_WINDOW_ATTR in ds._ds.ncattrs()) != bool(hollow_window_fix):
+                raise ValueError(
+                    f'merge_chunks_v35: chunk {path} has hollow-window attribute '
+                    f'{HOLLOW_WINDOW_ATTR in ds._ds.ncattrs()} but the merge was called with '
+                    f'hollow_window_fix={bool(hollow_window_fix)}; every chunk must be '
+                    'computed with the same hollow-window setting as the merge')
             has = [name in ds._ds.variables for name in stray_names]
             if any(has) != bool(stray_pixel_fix) or len(set(has)) != 1:
                 raise ValueError(
                     f"merge_chunks_v35: chunk {path} has stray-pixel variables {has} but the "
                     f"merge was called with stray_pixel_fix={bool(stray_pixel_fix)}; every chunk "
                     "must be computed with the run's stray-pixel setting")
+            if (prov_name in ds._ds.variables) != bool(particle_provenance):
+                raise ValueError(
+                    f"merge_chunks_v35: chunk {path} "
+                    f"{'lacks' if particle_provenance else 'has'} the {prov_name} variable but "
+                    f"the merge was called with particle_provenance={bool(particle_provenance)}; "
+                    "every chunk must be computed with the run's particle_provenance setting")
         chunk_arrays = [
             {spec.name: ncio.get_var(ds, ncio.inq_var_id(ds, spec.name)) for spec in specs}
             for ds in readers
@@ -1364,6 +1443,9 @@ def merge_chunks_v35(chunk_paths: Any, outfile: Any, *, projectname: Any, infile
             for arrays, ds in zip(chunk_arrays, readers, strict=True):
                 for name in stray_names:
                     arrays[name] = ncio.get_var(ds, ncio.inq_var_id(ds, name))
+        if particle_provenance:
+            for arrays, ds in zip(chunk_arrays, readers, strict=True):
+                arrays[prov_name] = ncio.get_var(ds, ncio.inq_var_id(ds, prov_name))
     finally:
         for ds in readers:
             ncio.close(ds)
@@ -1378,11 +1460,15 @@ def merge_chunks_v35(chunk_paths: Any, outfile: Any, *, projectname: Any, infile
     out = _create_output(outfile, diodenum, projectname, infile, probename,
                          iRectEllipse, iCalcAllDiodeStats, iQC, iNewHabit,
                          extended_ellipse_outputs, software, creation_time,
-                         stamp_profile, tas_qc, stray_pixel_fix=bool(stray_pixel_fix))
+                         stamp_profile, tas_qc, stray_pixel_fix=bool(stray_pixel_fix),
+                         particle_provenance=bool(particle_provenance),
+                         hollow_window_fix=bool(hollow_window_fix))
     try:
         var = {spec.name: ncio.inq_var_id(out, spec.name) for spec in specs}
         if stray_pixel_fix:
             var.update({name: ncio.inq_var_id(out, name) for name in stray_names})
+        if particle_provenance:
+            var[prov_name] = ncio.inq_var_id(out, prov_name)
         wstart = 0
         for arrays, count in zip(chunk_arrays, counts, strict=True):
             if count == 0:
@@ -1400,6 +1486,8 @@ def merge_chunks_v35(chunk_paths: Any, outfile: Any, *, projectname: Any, infile
             if stray_pixel_fix:
                 for name in stray_names:
                     ncio.put_var(out, var[name], wstart, count, arrays[name])
+            if particle_provenance:
+                ncio.put_var(out, var[prov_name], wstart, count, arrays[prov_name])
             wstart += count
 
         for spec in other_specs:
@@ -1514,6 +1602,10 @@ class RunOptions:
     shadow_diode: Any = None
     stray_pixel_fix: bool = False
     ncar_2dc_timing_fix: bool = False
+    particle_provenance: bool = False
+    hollow_window_fix: bool = False
+    #: open CSV writer for the opt-in per-particle decision record, or None
+    decisions: Any = None
 
 
 def _process_records(src: Any, out: Any, probe: Any, n: Any, nEvery: Any,  # noqa: N803
@@ -1562,6 +1654,9 @@ def _process_records(src: Any, out: Any, probe: Any, n: Any, nEvery: Any,  # noq
     if stray_fix:
         for name, *_ in STRAY_PIXEL_VARIABLES:
             var[name] = len(var)
+    prov_on = bool(opts.particle_provenance)
+    if prov_on:
+        var[_particle_provenance.VARIABLE_NAME] = len(var)
     data_varid = ncio.inq_var_id(src, "data")                          # :719
 
     kk = 1          # :663
@@ -1725,13 +1820,21 @@ def _process_records(src: Any, out: Any, probe: Any, n: Any, nEvery: Any,  # noq
                     if removed:
                         # What a correction-off run writes as image_diam_minR (:1356).
                         orig = measure_record([acc.images[k]], geom, reject_config,
-                                              jit=kernels is not None)
+                                              jit=kernels is not None,
+                                              hollow_window_fix=bool(opts.hollow_window_fix))
                         stray_uncorrected.append(orig.particles[0].minR * ds)
                         acc.images[k] = c_new
                     else:
                         stray_uncorrected.append(np.nan)
+            traces: list | None = [] if opts.decisions is not None else None
             res = measure_record(acc.images, geom, reject_config,
-                                 jit=kernels is not None)  # :1204-1291
+                                 jit=kernels is not None,
+                                 hollow_window_fix=bool(opts.hollow_window_fix),
+                                 traces=traces)  # :1204-1291
+            if traces is not None:
+                # Not MATLAB: the opt-in decision record, one row per particle written.
+                for row in traces[:count]:
+                    opts.decisions.writerow(row)
             diode_stats += res.diode_stats_total                        # :1210
             rect_ellipse: list[RectEllipse] | None = (                  # :1293-1301
                 [rect_ellipse_for_image(c, extended=bool(extended_ellipse_outputs))
@@ -1746,6 +1849,16 @@ def _process_records(src: Any, out: Any, probe: Any, n: Any, nEvery: Any,  # noq
                              np.asarray(stray_removed, dtype=np.int16)[:count])
                 ncio.put_var(out, var["image_diam_minR_uncorrected"], wstart, count,
                              np.asarray(stray_uncorrected, dtype=np.float64)[:count])
+            if prov_on:
+                bits = np.zeros(count, dtype=np.int8)
+                for k, part in enumerate(res.particles[:count]):
+                    value = int(part.provenance_path)
+                    if stray_fix:
+                        value |= _particle_provenance.STRAY_PIXEL_CORRECTION_RAN
+                        if stray_removed[k] > 0:
+                            value |= _particle_provenance.STRAY_PIXELS_REMOVED
+                    bits[k] = value
+                ncio.put_var(out, var[_particle_provenance.VARIABLE_NAME], wstart, count, bits)
             total += count
             wstart = w + 1                                              # :1401
             kk = 1                                                      # :1402

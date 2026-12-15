@@ -324,6 +324,24 @@ class FailureIsLoggedWhenDetectedTests(unittest.TestCase):
         self.assertEqual(len(failed), 1, self.events)
         self.assertIn("stalled", failed[0])
 
+    def test_a_failed_workers_last_log_lines_are_repeated_in_the_parent_log(self):
+        """2026-12-14, the 0.3.0 release suite: a demo-notebook worker exited 1 and its log was
+        deleted with the notebook's temporary folder, so the cause was lost. The parent now
+        repeats the failed worker's last lines, prefixed with its label."""
+        (self.tmp / "w1.log").write_text(
+            "\n".join(f"line {i}" for i in range(30)) + "\nTraceback: ValueError: boom\n",
+            encoding="utf-8")
+        end = self._run(_ScriptedProc("worker 1", 1, 1, self.events), held=None)
+        tail = self._before(end, "worker 1 log | ")
+        self.assertEqual(len(tail), 15, self.events)
+        self.assertTrue(tail[-1].endswith("Traceback: ValueError: boom"), tail)
+        self.assertFalse(self._before(end, "worker 2 log | "), self.events)
+
+    def test_an_unreadable_worker_log_repeats_nothing_and_still_reports(self):
+        end = self._run(_ScriptedProc("worker 1", 1, 1, self.events), held=None)
+        self.assertEqual(len(self._before(end, "JOBS FAILED worker 1")), 1, self.events)
+        self.assertFalse(self._before(end, "worker 1 log | "), self.events)
+
 
 class WorkerStallMinIsForwardedTests(unittest.TestCase):
     def setUp(self):

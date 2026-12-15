@@ -55,6 +55,26 @@ CITATION = Path(__file__).resolve().parents[1] / "CITATION.cff"
 PEP440 = re.compile(r"^\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?$")
 
 
+def _editable_source():
+    """The tree an editable install of arrayprobe points at (from its ``direct_url.json``),
+    or None for a regular install or when the record cannot be read."""
+    import json
+    import urllib.parse
+    import urllib.request
+    from importlib.metadata import distribution
+    try:
+        raw = distribution("arrayprobe").read_text("direct_url.json")
+        info = json.loads(raw or "{}")
+    except Exception:
+        return None
+    if not info.get("dir_info", {}).get("editable"):
+        return None
+    url = urllib.parse.urlparse(info.get("url", ""))
+    if url.scheme != "file":
+        return None
+    return Path(urllib.request.url2pathname(url.path)).resolve()
+
+
 class VersionIsCoherent(unittest.TestCase):
     def _pyproject_version(self) -> str:
         with open(PYPROJECT, "rb") as fh:
@@ -90,6 +110,11 @@ class VersionIsCoherent(unittest.TestCase):
             recorded = installed_version("arrayprobe")
         except PackageNotFoundError:  # pragma: no cover -- not installed at all
             self.skipTest("arrayprobe is not installed; nothing to compare against")
+        source = _editable_source()
+        here = Path(__file__).resolve().parents[1]
+        if source is not None and source != here:
+            self.skipTest(f"the installed arrayprobe is an editable install of another tree "
+                          f"({source}); its metadata says nothing about this one")
         self.assertEqual(
             recorded, arrayprobe.__version__,
             f"the installed distribution says {recorded!r} but the module says "

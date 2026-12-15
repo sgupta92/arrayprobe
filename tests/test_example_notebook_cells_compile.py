@@ -59,7 +59,8 @@ def _write(directory: Path, cells: list[str]) -> Path:
 class TestExampleNotebooksCompile(unittest.TestCase):
 
     def test_every_code_cell_compiles(self):
-        notebooks = sorted((REPO_ROOT / "examples").rglob("*.ipynb"))
+        notebooks = sorted((REPO_ROOT / "examples").rglob("*.ipynb")) + sorted(
+            (REPO_ROOT / "src" / "arrayprobe" / "gallery" / "notebooks").glob("*.ipynb"))
         self.assertTrue(notebooks, "no example notebooks found")
         problems = [p for nb in notebooks if ".ipynb_checkpoints" not in nb.parts
                     for p in compile_problems(nb)]

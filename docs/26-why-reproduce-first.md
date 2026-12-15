@@ -2,7 +2,7 @@
 > How a port with no MATLAB licence can say it matches MATLAB, why the findings came from reproducing the original rather than improving it, and what the validation does and does not establish.
 
 **The order of the work is the argument.** This package began as a port of UIOOPS. Porting it
-line by line surfaced [findings](07-findings.md) about the MATLAB — places where the code does
+line by line surfaced [findings](developer/UPSTREAM_REVIEW.md) about the MATLAB — places where the code does
 something its comments, documentation or authors' evident intent say it should not. Those findings
 are fixed: in the v3.5 engine, the package default, wherever the UIOOPS developers fixed them in
 their later release, and in the opt-in [enhancements](05-enhancements.md) wherever they did not.
@@ -13,7 +13,7 @@ UIOOPS v3.1.4 reproduced archived products from a field campaign, including wher
 wrong. It is not part of this package; the measured result is on the
 [Validation](04-validation.md) page. This page explains why it had to come first.
 
-**See also** [Validation](04-validation.md) · [Findings](07-findings.md) · [Choosing an engine](27-choosing-an-engine.md) · [Known gaps](10-known-gaps.md)
+**See also** [Validation](04-validation.md) · [Findings](developer/UPSTREAM_REVIEW.md) · [Choosing an engine](27-choosing-an-engine.md) · [Known gaps](10-known-gaps.md)
 
 ## Why the faithful reproduction came first
 

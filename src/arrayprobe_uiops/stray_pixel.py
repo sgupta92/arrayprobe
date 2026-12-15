@@ -27,20 +27,26 @@ N_STRAY_PIXELS = 2
 MIN_MAIN_PIXELS = 9
 
 
-def _groups(c: np.ndarray, gap: int) -> list[np.ndarray]:
-    """8-connected pieces grouped single-linkage when at most ``gap`` empty diodes apart."""
+def _labels(c: np.ndarray, gap: int) -> np.ndarray:
+    """Group label per pixel (0 = lit) of 8-connected pieces grouped single-linkage when at
+    most ``gap`` empty diodes apart. scipy is imported here, on first use only."""
     from scipy import ndimage
 
     eight = np.ones((3, 3), dtype=int)
     if gap <= 0:
-        labels, count = ndimage.label(c, structure=eight)
-    else:
-        pad = gap + 1
-        grown = ndimage.binary_dilation(np.pad(c, pad),
-                                        structure=np.ones((gap + 1, gap + 1), dtype=bool))
-        labels, count = ndimage.label(grown, structure=eight)
-        labels = labels[pad:-pad, pad:-pad] * c
-    return [m for m in (labels == lab for lab in range(1, count + 1)) if m.any()]
+        labels, _ = ndimage.label(c, structure=eight)
+        return labels
+    pad = gap + 1
+    grown = ndimage.binary_dilation(np.pad(c, pad),
+                                    structure=np.ones((gap + 1, gap + 1), dtype=bool))
+    labels, _ = ndimage.label(grown, structure=eight)
+    return labels[pad:-pad, pad:-pad] * c
+
+
+def _groups(c: np.ndarray, gap: int) -> list[np.ndarray]:
+    """8-connected pieces grouped single-linkage when at most ``gap`` empty diodes apart."""
+    labels = _labels(c, gap)
+    return [m for m in (labels == lab for lab in range(1, int(labels.max()) + 1)) if m.any()]
 
 
 def remove_stray_pixels(c: Any, gap: int = STRAY_GAP_DIODES, n_stray: int = N_STRAY_PIXELS,
@@ -58,21 +64,33 @@ def remove_stray_pixels(c: Any, gap: int = STRAY_GAP_DIODES, n_stray: int = N_ST
     shadow = arr != 0
     if arr.size == 0 or not shadow.any():
         return c, none
-    groups = _groups(shadow, gap)
-    if len(groups) < 2:
+    # Fast exits, no scipy: a correction needs a main group of more than n_stray and at least
+    # min_main pixels plus at least one other non-empty group.
+    n_shadow = int(np.count_nonzero(shadow))
+    if n_shadow < max(min_main, n_stray + 1) + 1:
         return c, none
-    sizes = [int(g.sum()) for g in groups]
-    big = [i for i, s in enumerate(sizes) if s > n_stray]
-    if len(big) != 1 or sizes[big[0]] < min_main:
+    if gap > 0 and shadow.ndim == 2:
+        # Each pixel's (gap+1)-square in the dilation touches or overlaps another's whenever
+        # the two are at most gap+1 apart on both axes, so a bounding box that spans no more
+        # than gap+1 on both axes is one group.
+        rows = np.flatnonzero(shadow.any(axis=1))
+        cols = np.flatnonzero(shadow.any(axis=0))
+        if rows[-1] - rows[0] <= gap + 1 and cols[-1] - cols[0] <= gap + 1:
+            return c, none
+    labels = _labels(shadow, gap)
+    sizes_all = np.bincount(labels.ravel())
+    present = np.flatnonzero(sizes_all[1:]) + 1  # non-empty group labels, ascending
+    if present.size < 2:
         return c, none
-    stray = np.zeros_like(shadow)
-    for i, g in enumerate(groups):
-        if i != big[0]:
-            stray |= g
+    sizes = sizes_all[present]
+    big = np.flatnonzero(sizes > n_stray)
+    if big.size != 1 or int(sizes[big[0]]) < min_main:
+        return c, none
+    stray = (labels != 0) & (labels != present[big[0]])
     cleaned = arr.copy()
     cleaned[stray] = 0
     rr, cc = np.nonzero(stray)
-    return cleaned, {"removed": int(rr.size), "pieces": len(groups) - 1,
+    return cleaned, {"removed": int(rr.size), "pieces": int(present.size) - 1,
                      "positions": list(zip(rr.tolist(), cc.tolist(), strict=True))}
 
 

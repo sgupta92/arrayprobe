@@ -1003,13 +1003,49 @@ def write_demo_run_toml(raw_path, aircraft) -> Path:
     return target
 
 
+#: ``--seconds`` when ``--realistic`` is given without it: the length of the
+#: realistic-looking synthetic flight's cloud/clear sequence.
+REALISTIC_DEFAULT_SECONDS: int = 110
+
+
+def _main_realistic(args) -> int:
+    """The ``--realistic`` branch of :func:`main`: the realistic-looking synthetic
+    flight and its synthetic aircraft file. Its airspeed is the builder's own, so
+    ``--tas-mps`` does not apply."""
+    from arrayprobe.tools.make_realistic_demo_flight import (
+        build_realistic_demo_flight,
+        write_realistic_aircraft,
+    )
+    written, stats = build_realistic_demo_flight(args.path, n_seconds=args.seconds)
+    print(f"wrote {written} (REALISTIC-LOOKING SYNTHETIC: {args.seconds} seconds, "
+          f"{stats['particles']} particles drawn from invented distributions; "
+          "not a measurement)")
+    if not written.stem.startswith("base"):
+        print(f"note: {written.name!r} does not start with 'base' -- the combine "
+              "step (--stages 234c) needs a base<YYMMDDhhmmss> name to read the "
+              "flight date; stages 2-4 alone work with any name.")
+    aircraft = write_realistic_aircraft(written, n_seconds=args.seconds)
+    print(f"wrote {aircraft} (SYNTHETIC aircraft TAS for engine 3.5; not a measurement)")
+    py = ".venv/Scripts/python.exe" if sys.platform == "win32" else ".venv/bin/python"
+    if args.with_config:
+        config = write_demo_run_toml(written, aircraft)
+        print(f"wrote {config} (the run settings, paths relative to its folder)")
+        print("next -- engine 3.5, the default:")
+        print(f"  arrayprobe run {Path(config).as_posix()} {Path(written).as_posix()} --yes")
+        return 0
+    for line in next_lines(written, aircraft, py):
+        print(line)
+    return 0
+
+
 def main(argv=None) -> int:
     """CLI entry point, shared by ``arrayprobe make-demo-flight`` and the
     ``scripts/make_demo_flight.py`` shim, so both surfaces parse identically."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("path", help="output path, e.g. demo.2DS")
-    parser.add_argument("--seconds", type=int, default=5,
-                        help="number of one-second records to write (default: 5)")
+    parser.add_argument("--seconds", type=int, default=None,
+                        help="number of one-second records to write (default: 5, or "
+                             f"{REALISTIC_DEFAULT_SECONDS} with --realistic)")
     parser.add_argument("--tas-mps", type=float, default=130.0,
                         help="synthetic true airspeed in m/s (default: 130.0)")
     parser.add_argument("--dense", action="store_true",
@@ -1017,6 +1053,11 @@ def main(argv=None) -> int:
                              "disks/rings/bars sized to move a reject or "
                              "shattering threshold's used-bin count, not the "
                              "plain one-particle-per-second flight above")
+    parser.add_argument("--realistic", action="store_true",
+                        help="write a realistic-looking SYNTHETIC flight instead: cloud "
+                             "passes with gamma-distributed drop sizes, drizzle, haze and "
+                             "shattering-like bursts, drawn from invented distributions "
+                             "(not a measurement); cannot be combined with --dense")
     parser.add_argument("--distinct-counters", action="store_true",
                         help="give each image packet its own particle counter "
                              "(default: the constant 7), so SODA-2's spec_index "
@@ -1027,6 +1068,10 @@ def main(argv=None) -> int:
                              "`arrayprobe run <folder>/run.toml <flight> --yes` works "
                              "without the repository's examples/ folder")
     args = parser.parse_args(argv)
+    if args.realistic and args.dense:
+        parser.error("--realistic and --dense are two different flights; pass one of them")
+    if args.seconds is None:
+        args.seconds = REALISTIC_DEFAULT_SECONDS if args.realistic else 5
     if args.seconds < 2:
         # Measured 2026-09-26: a 1-second flight (plain or --dense) decodes one image record but
         # writes no <stem>.tas.csv, so S4 skips and the run fails; a 0-second one is empty.
@@ -1039,6 +1084,8 @@ def main(argv=None) -> int:
 
     if args.with_config:
         Path(args.path).parent.mkdir(parents=True, exist_ok=True)
+    if args.realistic:
+        return _main_realistic(args)
     if args.dense:
         written = build_dense_demo_flight(args.path, n_seconds=args.seconds,
                                           tas_mps=args.tas_mps,

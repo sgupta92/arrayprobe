@@ -7,7 +7,7 @@ The UIOOPS engine in this package translates UIOOPS v3.5. Every enhancement was 
 
 SODA-2 is not on this page. It is a separate processing lineage rather than a UIOOPS version, and its port runs the SPEC chain, and the CIP route for SEA- and DMT-format files, end to end, raw through to `.pbp.nc`/`.pbp.csv` output. No enhancement *here* was written against it, but a separate package, `enhancements_soda2` (`arrayprobe-soda2-enhancements`, 18 correction modules plus one diagnostics-only module), was.
 
-**See also** [Enhancements](05-enhancements.md) · [Findings](07-findings.md) · [Validation](04-validation.md) · [All-on sets, per probe and engine](41-all-on-sets.md).
+**See also** [Enhancements](05-enhancements.md) · [Findings](developer/UPSTREAM_REVIEW.md) · [Validation](04-validation.md) · [All-on sets, per probe and engine](41-all-on-sets.md).
 
 **How to read the tables.** Each section is one state on the default engine (v3.5).
 

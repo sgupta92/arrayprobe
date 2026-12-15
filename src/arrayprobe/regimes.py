@@ -83,8 +83,8 @@ class UncitedRegimeField(ValueError):
 
 
 INHERIT = Inherit(reason="inherits the profile's reject set; no regime-specific datum")
-"""The sentinel the three shipped regimes carry on all six reject slots, so every ``--regime``
-run resolves to the same eight thresholds it did before the slots existed."""
+"""The sentinel the three shipped regimes carry on all six reject slots, so every batch driver
+``--regime`` run resolves to the same eight thresholds it did before the slots existed."""
 
 #: The six :class:`~arrayprobe_uiops.reject_core.RejectConfig` fields a regime may carry, with the
 #: type
@@ -354,7 +354,7 @@ def resolve_reject(regime: Regime | None, profile_reject: RejectConfig) -> Rejec
     it sets replaces it. ``regime=None`` returns ``profile_reject`` itself, unchanged. With the
     three shipped regimes (all six INHERIT) the result equals ``profile_reject`` field for field,
     so a ``--regime`` run keeps its profile's reject set (``tests/test_regimes_reject_slots.py``).
-    Precedence above the regime (a ``user:`` override) is the driver's, not this function's.
+    Precedence above the regime (a ``user:`` override) is the batch driver's, not this function's.
 
     """
     if regime is None:

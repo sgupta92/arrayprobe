@@ -85,13 +85,17 @@ sets them once before the server starts.
 ### `run`
 
 ```python
-def run(decoded_dir: Path, port: int=8765, queue_file: Path | None=None, reviewer: str | None=None, accept_unstamped: bool=False, met_dir: Path | None=None, state_file: Path | None=None, state_var: str | None=None, run_root: Path | None=None)
+def run(decoded_dir: Path, port: int=8765, queue_file: Path | None=None, reviewer: str | None=None, accept_unstamped: bool=False, met_dir: Path | None=None, state_file: Path | None=None, state_var: str | None=None, run_root: Path | None=None, browse_root: Path | None=None)
 ```
 
 Start the server on localhost and block until interrupted.
 
 ``run_root`` is the folder whose ``_runs/`` the Run page lists at ``/runs``. Left ``None``,
 the first run launched from ``/run`` sets it to the output folder typed on the form.
+
+``browse_root`` confines the Run page's folder picker (``/browse``) and its run-file
+loader (``/run?load=``) to one folder. ``arrayprobe gui`` sets it to the working folder
+unless ``--browse-anywhere`` is given; left ``None``, neither is confined.
 
 ``accept_unstamped`` indexes products whose provenance is unrecorded. Default False: they
 are refused and named on the index page instead (`_discover_flights`). The banner
@@ -327,6 +331,12 @@ def validate_form(form: Mapping[str, Any], *, presets: Iterable[str] | None=None
 Every whitelist and shape problem with ``form``, empty when the form may be written.
 The tables default to the discovered ones; tests inject their own.
 
+### `OPTIONAL_SECTIONS`
+
+```python
+OPTIONAL_SECTIONS: tuple
+```
+
 ### `raw_list`
 
 ```python
@@ -369,12 +379,17 @@ def new_run_id(name: str, now: Any=None) -> str
 ### `start_run`
 
 ```python
-def start_run(form: Mapping[str, Any], *, cwd: Path | str | None=None, popen: Any=None, now: Any=None) -> dict[str, Any]
+def start_run(form: Mapping[str, Any], *, cwd: Path | str | None=None, popen: Any=None, now: Any=None, runs_root: Path | str | None=None) -> dict[str, Any]
 ```
 
 Write the form's TOML into a new run folder, launch it detached and record it. The form
 must already have passed ``validate_form``; the run name is checked again here because it
 becomes a path.
+
+The run folder (TOML, log, ``run.json``) goes under ``<runs_root>/_runs``, the folder the
+server lists runs from; the products go to the form's ``out``. With no ``runs_root`` both
+are ``out``. They must agree with the server's ``run_root``, or the page that Launch opens
+cannot find its own run (2026-12-12: an output folder inside the working folder gave 404).
 
 ### `write_record`
 
@@ -413,6 +428,162 @@ log's tail, verdict lines (OK / FAILED / Traceback / refused), the ``.call`` sta
 under ``out`` since the start, and the newest output file's mtime -- a chunked or ``--jobs``
 run is silent in its log for long stretches, so that mtime is the heartbeat.
 ``alive`` defaults to a process-table check of ``record['pid']``.
+
+### `save_settings`
+
+```python
+def save_settings(form: Mapping[str, Any], headers: Any, port: int, root: Path | str, bound_host: str | None=None) -> tuple[int, dict[str, Any]]
+```
+
+``(status, JSON body)`` for ``POST /run/save``: write the form as a run file in ``root``.
+
+The form is validated as for a dry run (``validate_form``) and written by ``build_toml``,
+the writer Launch uses, so the saved file is the one Launch would write and
+``load_values`` (``/run?load=``) reads it back. The file is ``<root>/<file>.run.toml``,
+where ``file`` defaults to the run name; an existing file is never replaced (``-2``,
+``-3`` ... are appended), and a target that resolves outside ``root`` is refused.
+
+## `arrayprobe.quicklook`
+
+Quick-look plots and a summary of a size-distribution (sd) netCDF file.
+
+### `QuicklookError`
+
+```python
+class QuicklookError(ValueError)
+```
+
+The file lacks a variable the quick look needs, or it has the wrong shape.
+
+### `psd_png`
+
+```python
+def psd_png(sd_path, *, dark: bool=False) -> bytes
+```
+
+PNG of the size distribution averaged over the file: a step per size bin (its edges
+from ``bin_min``/``bin_max``) on log-log axes, sizes in µm. ``dark=True`` draws it on
+a dark background.
+
+### `reject_counts`
+
+```python
+def reject_counts(proc_path) -> list[tuple[str, int, str]]
+```
+
+``[(code, count, words), ...]`` from a processed-particle (proc) file's
+``image_auto_reject``, most frequent first; ``words`` is the code's meaning from the
+engine's own table (``REJECT_CODE_WORDS``), or ``"code <n>"`` for a value it lacks.
+
+### `rejects_png`
+
+```python
+def rejects_png(proc_path, *, dark: bool=False) -> bytes
+```
+
+PNG of how many particles each reject code holds, as horizontal bars sorted by
+count and labelled in words, each bar carrying its count and share; the codes the size
+distribution counts (``GOOD_REJECT_CODES``, ``"0HhuR"``: the accepted and the hollow
+ones it corrects or keeps) are green and marked "kept". A file with no particles gives
+a figure carrying a note instead of bars. ``dark=True`` draws it on a dark background.
+
+### `summary`
+
+```python
+def summary(sd_path) -> dict
+```
+
+``{"seconds", "bins", "total_count"}``: rows of ``count``, its bins, and its sum.
+
+### `timeseries_png`
+
+```python
+def timeseries_png(sd_path, variable: str='n', *, dark: bool=False) -> bytes
+```
+
+PNG of a per-second variable, ``(time,)`` such as ``n``, against UTC.
+
+A ``(time, bin)`` variable is summed over its bins. An unknown name raises
+`QuicklookError`. A constant series is drawn with its y axis from zero, and a
+series with fewer than two finite values carries a note saying so. ``dark=True``
+draws it on a dark background.
+
+## `arrayprobe.gallery`
+
+Notebook gallery core: the registry, run roles, parameter checks and injection.
+
+*No public API declared (`__all__` empty or absent).*
+
+## `arrayprobe.levers`
+
+Re-judge the particles of a finished run under changed acceptance settings.
+
+*No public API declared (`__all__` empty or absent).*
+
+## `arrayprobe.levers_page`
+
+The GUI's acceptance-settings page for a finished run (``/runs/<id>/levers``).
+
+*No public API declared (`__all__` empty or absent).*
+
+## `arrayprobe.compare_runs`
+
+The "Compare runs" page: two finished runs side by side, their differing settings, their
+
+### `get_compare_png`
+
+```python
+def get_compare_png(run_root: Any, a: str, b: str, *, dark: bool=False) -> tuple[int, bytes]
+```
+
+``(status, PNG)`` for ``GET /compare.png``; anything unknown or unplottable is 404.
+
+### `render_compare`
+
+```python
+def render_compare(run_root: Any, a: str='', b: str='') -> tuple[int, str]
+```
+
+``(status, HTML)`` for ``GET /compare`` with optional ``a`` and ``b`` run ids.
+
+### `differing_settings`
+
+```python
+def differing_settings(a: Mapping[str, Any], b: Mapping[str, Any]) -> list[tuple[str, Any, Any]]
+```
+
+``(key, value in a, value in b)`` for every key whose value differs; a key one run
+lacks has the value ``None``.
+
+## `arrayprobe.gui_plot`
+
+Interactive figures for the GUI: compact plot data from a size-distribution file, and the
+
+*No public API declared (`__all__` empty or absent).*
+
+## `arrayprobe.figure_export`
+
+Download bundles for the figures the browser interface shows.
+
+*No public API declared (`__all__` empty or absent).*
+
+## `arrayprobe.notebook_pages`
+
+The GUI's Notebooks pages: the example notebooks listed in reading order and shown
+
+*No public API declared (`__all__` empty or absent).*
+
+## `arrayprobe.gui_glossary`
+
+Plain one-line explanations of the terms the GUI shows, for a reader new to optical array
+
+*No public API declared (`__all__` empty or absent).*
+
+## `arrayprobe.open_folder`
+
+Open a run's output folder in the system file browser, for the results page's Show folder
+
+*No public API declared (`__all__` empty or absent).*
 
 ## `arrayprobe.diagnostic_views`
 
@@ -688,6 +859,36 @@ Tooling that ships *inside* the installed package.
 Build a synthetic raw ``.2DS`` file with no campaign data required.
 
 *No public API declared (`__all__` empty or absent).*
+
+## `arrayprobe.tools.make_realistic_demo_flight`
+
+Build a realistic-looking SYNTHETIC raw ``.2DS`` flight (not a measurement).
+
+### `build_realistic_demo_flight`
+
+```python
+def build_realistic_demo_flight(path, n_seconds: int=110, seed: int=20261212, start_hour: int=6, start_minute: int=0, *, return_truth: bool=False) -> tuple[Path, dict]
+```
+
+Write a realistic-looking synthetic raw ``.2DS`` file at ``path``.
+
+Returns ``(path, stats)``. ``stats`` counts the particles written, the
+shattering-like bursts and the particles touching an end diode. With
+``return_truth=True`` it also carries ``"true_d_um"``: one array per second
+of the synthetic diameters (um) drawn before rasterisation. The output is a
+pure function of the arguments (no module state).
+
+### `write_realistic_aircraft`
+
+```python
+def write_realistic_aircraft(raw_path, n_seconds: int=110, start_hour: int=6, start_minute: int=0, margin_s: int=10, seed: int=20261212) -> Path
+```
+
+Write the synthetic aircraft file (Time, TAS) beside ``raw_path``.
+
+It covers the flight plus ``margin_s`` seconds either side, with TAS a slow
+random walk about `TAS_MPS`, and its global attributes say it is
+synthetic.
 
 ## `arrayprobe.tools.make_tas_file`
 

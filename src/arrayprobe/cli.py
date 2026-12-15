@@ -108,8 +108,11 @@ import os
 import re
 import sys
 import textwrap
+import webbrowser
 from pathlib import Path
 from typing import Any
+
+from arrayprobe_uiops.atomic_io import replace_with_retry
 
 from . import __version__
 from ._v314_lazy import ABSENT_MESSAGE as _V314_ABSENT_MESSAGE
@@ -1121,6 +1124,70 @@ def _triage(args) -> int:
     return 0
 
 
+def _gui(args) -> int:
+    workdir = Path(args.workdir)
+    workdir.mkdir(parents=True, exist_ok=True)
+    workdir = workdir.resolve()
+    url = f"http://127.0.0.1:{args.port}/start"
+    browse_root = None if args.browse_anywhere else workdir
+    print(f"arrayprobe gui: working folder {workdir}", flush=True)
+    print("arrayprobe gui: the folder picker "
+          + ("may open any folder" if browse_root is None else f"stays inside {workdir}"),
+          flush=True)
+    print(f"arrayprobe gui: Start page {url} (Ctrl-C to stop)", flush=True)
+    if not args.no_browser:
+        _open_when_listening(url, args.port)
+    triage_module.run(workdir, args.port, run_root=workdir, browse_root=browse_root)
+    return 0
+
+
+def _open_when_listening(url: str, port: int, timeout: float = 8.0,
+                         interval: float = 0.05) -> None:
+    """Open ``url`` in the browser once ``port`` on 127.0.0.1 accepts a connection.
+
+    Runs on a daemon thread so the server can start; if nothing listens within ``timeout``
+    seconds the URL is printed instead of opened.
+    """
+    import socket
+    import threading
+    import time
+
+    def _wait_then_open() -> None:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+                    pass
+            except OSError:
+                time.sleep(interval)
+                continue
+            webbrowser.open(url)
+            return
+        print(f"arrayprobe gui: the server did not answer on port {port}; open {url} yourself")
+
+    threading.Thread(target=_wait_then_open, daemon=True).start()
+
+
+def _add_gui(sub: argparse._SubParsersAction) -> None:
+    p = sub.add_parser(
+        "gui",
+        help="open the run page in your browser: fill a form, launch, look at the result",
+        description="Starts the same local server as `arrayprobe triage`, on 127.0.0.1 only, "
+                    "and opens its Run page in your browser. The working folder is created if "
+                    "absent and serves both as the folder the review pages read and as the "
+                    "folder whose _runs/ the Run page lists.",
+    )
+    p.add_argument("--workdir", default=".",
+                   help="working folder (default: the current folder); created if absent")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-browser", action="store_true",
+                   help="start the server without opening the browser")
+    p.add_argument("--browse-anywhere", action="store_true",
+                   help="let the folder picker and the run-file loader open any folder; by "
+                        "default both stay inside the working folder")
+    p.set_defaults(func=_gui)
+
+
 _STAMP = re.compile(r"(\d{6})(\d{6})\.([HV])[._]")
 
 
@@ -1460,10 +1527,13 @@ def _make_demo_flight(args) -> int:
     """
     from arrayprobe.tools import make_demo_flight
 
-    argv = [str(args.path), "--seconds", str(args.seconds),
-            "--tas-mps", str(args.tas_mps)]
+    argv = [str(args.path), "--tas-mps", str(args.tas_mps)]
+    if args.seconds is not None:
+        argv += ["--seconds", str(args.seconds)]
     if args.dense:
         argv.append("--dense")
+    if getattr(args, "realistic", False):
+        argv.append("--realistic")
     if getattr(args, "distinct_counters", False):
         argv.append("--distinct-counters")
     if getattr(args, "with_config", False):
@@ -1492,14 +1562,22 @@ def _add_make_demo_flight(sub: argparse._SubParsersAction) -> None:
                     "arbitrary inter-arrival time), so the size-distribution stage "
                     "rejects every particle as under 6 us and the combined product "
                     "is all fill value. "
+                    "Pass --realistic for a realistic-looking synthetic flight "
+                    "(110 seconds of cloud passes by default; not a measurement). "
                     "Example: arrayprobe make-demo-flight demo/base160101000000.2DS "
                     "--dense --with-config",
     )
     p.add_argument("path", help="output path, e.g. base160101000000.2DS")
-    p.add_argument("--seconds", type=int, default=5,
-                   help="number of one-second records to write (default: 5)")
+    p.add_argument("--seconds", type=int, default=None,
+                   help="number of one-second records to write (default: 5, or 110 "
+                        "with --realistic)")
     p.add_argument("--tas-mps", type=float, default=130.0,
                    help="synthetic true airspeed in m/s (default: 130.0)")
+    p.add_argument("--realistic", action="store_true",
+                   help="write a realistic-looking SYNTHETIC flight instead: cloud passes "
+                        "with gamma-distributed drop sizes, drizzle, haze and "
+                        "shattering-like bursts, drawn from invented distributions (not a "
+                        "measurement); cannot be combined with --dense")
     # Exposed on the subcommand by the 2026-09-16 usability audit (2.3): the tool
     # has had this
     # flag since 2026-09-13, but `arrayprobe make-demo-flight --help` did not forward
@@ -1932,6 +2010,9 @@ _RUN_VALUE_OVERRIDES = {
     "iat-file": (None, "file of inter-arrival thresholds the size-distribution stage uses to "
                  "reject shattered particles; when neither this nor a [shattering] "
                  "section names one, engine 3.5 runs no inter-arrival rejection"),
+    "provenance": (("on", "off"), "engine 3.5's per-particle provenance variable (one integer "
+                   "per particle recording which correction steps ran on it); off when not "
+                   "given"),
 }
 # Appended to a flag's help only where the v3.1.4 engine is installed; evaluated when the
 # parser is built, so docs/_build/clidoc.py's public patch reaches it.
@@ -2394,7 +2475,7 @@ def _soda2_corrected_pass(op: dict, enh: dict, apply, *, config_path, outdir: st
             return str(path)
         rest = src.name[len(stem):] if src.name.startswith(stem) else "." + src.name
         dst = Path(outdir) / f"{stem}.enh{rest}"
-        os.replace(src, dst)
+        replace_with_retry(src, dst)
         return str(dst)
 
     outputs = {"pbp_csv": _move(d.pbp_csv_path), "pbp_ncdf": _move(d.pbp_ncdf_path)}
@@ -3460,6 +3541,7 @@ _COMMAND_GROUPS = {
     "run": "First run",
     "make-demo-flight": "First run",
     "config": "First run",
+    "gui": "First run",
     "view": "Look at results",
     "gallery": "Look at results",
     "triage": "Look at results",
@@ -3599,6 +3681,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_inventory(sub)
     _add_check_counts(sub)
     _add_triage(sub)
+    _add_gui(sub)
     _add_triage_agreement(sub)
     _add_provenance(sub)
     _add_diode_masks(sub)
@@ -3796,13 +3879,23 @@ def _add_config(sub: argparse._SubParsersAction) -> None:
                    help="where to write the file (default: run.toml in this folder)")
     i.add_argument("--force", action="store_true",
                    help="replace the file if it already exists")
+    i.add_argument("--probe", metavar="NAME",
+                   help="fill the preset and probe for this probe from the shipped presets "
+                        "(for example 2DS or CIP); an unknown name lists the known ones")
     i.set_defaults(func=_config_init)
 
 
 def _config_init(args: argparse.Namespace) -> int:
-    from arrayprobe.config_init import write_run_toml
+    from arrayprobe.config_init import resolve_probe, write_run_toml
+    probe = getattr(args, "probe", None)
+    if probe is not None:
+        try:
+            probe = resolve_probe(probe)
+        except ValueError as exc:
+            print(f"arrayprobe config init: {exc}", file=sys.stderr)
+            return 2
     try:
-        written = write_run_toml(args.path, force=args.force)
+        written = write_run_toml(args.path, force=args.force, probe=probe)
     except FileExistsError:
         print(f"arrayprobe config init: {args.path} already exists, so nothing was written. "
               f"Name another file (arrayprobe config init other.toml), or add --force "

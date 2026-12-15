@@ -3,12 +3,11 @@
 so one human verdict on a cluster's medoid covers every particle in it,
 instead of reviewing particles one at a time.
 
-Why this exists, user-directed 2026-08-27: task #24's manual re-screen and
-the "Particle Triage" tool (`arrayprobe.triage_server`) both operate one
-particle at a time. A proc file routinely holds 10^4-10^6 particles --
-one-at-a-time labeling can never reach that population, and it hadn't:
-"if further labelling wont help, you are not doing your job, find out
-clusters using whatever tool you can." Clustering is that tool: it turns
+Why this exists: manual re-screening and the "Particle Triage" tool
+(`arrayprobe.triage_server`) both operate one particle at a time. A proc
+file routinely holds 10^4-10^6 particles -- one-at-a-time labeling can
+never reach that population, so where further labeling stops helping, the
+particles are grouped into clusters instead. Clustering does that: it turns
 "label N particles" into "label K clusters," where K is small enough for a
 human to actually review in one sitting.
 

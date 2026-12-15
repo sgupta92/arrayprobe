@@ -45,7 +45,6 @@ from __future__ import annotations
 
 import glob as _glob
 import json as _json
-import os as _os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -53,6 +52,7 @@ import numpy as np
 
 from arrayprobe.tools import make_tas_file as _mtf
 from arrayprobe.tools.make_tas_file import TasPolicy, second_ranges
+from arrayprobe_uiops.atomic_io import replace_with_retry
 
 __all__ = ["AircraftSource", "SOURCES", "TIERS", "MODES", "UNIT_FACTORS", "AircraftSeries",
            "read_aircraft", "substitute", "ChainResult", "resolve_chain", "write_chain_file",
@@ -641,7 +641,7 @@ def write_qc_sidecar(product, rec: dict) -> Path:
     partial = target.with_name(target.name + ".partial")
     partial.write_text(_json.dumps(rec, sort_keys=True, indent=1) + "\n",
                        encoding="utf-8")
-    _os.replace(partial, target)
+    replace_with_retry(partial, target)
     return target
 
 

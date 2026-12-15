@@ -121,7 +121,88 @@ class NoShadowedPixelsError(RuntimeError):
 
 
 def _min_enclosing_circle_exact_scaled(points: Any, tas_ratio: float) -> Any:
-    """:func:`arrayprobe.geometry.min_circle.min_enclosing_circle_exact`,
+    """Integer form of :func:`_min_enclosing_circle_exact_scaled_fraction`,
+    returning the same ``(cx, cy, r2)`` Fractions.
+
+    With ``1 / tas_ratio = q / p`` in lowest terms, every point is scaled by
+    ``p`` so it becomes the integer pair ``(row * q, col * p)``. A circle is
+    held as integers ``(Cx, Cy, R2, D)``, ``D > 0``: centre ``(Cx/D, Cy/D)``
+    and squared radius ``R2 / D**2`` in the scaled frame (``D = 1`` for one
+    point, ``2`` for two, ``|2 det|`` for three). ``contains`` is then the
+    exact predicate ``(X*D - Cx)**2 + (Y*D - Cy)**2 <= R2`` in Python ints,
+    equivalent to the rational test, so the same shuffle, visiting order and
+    tie rules choose the same support points. The result is divided back by
+    ``D * p`` once, as Fractions, giving values equal to the reference's.
+    Equality is asserted in ``tests/test_v35_min_circle_integer.py``.
+    """
+    import random
+
+    inv_tas = Fraction(1) / Fraction(tas_ratio)
+    q = inv_tas.numerator
+    p = inv_tas.denominator
+    pts = [(int(pt[0]) * q, int(pt[1]) * p) for pt in points]
+    if not pts:
+        return None
+    random.Random(0x6D696E52).shuffle(pts)
+
+    def contains(circle: Any, pt: Any) -> bool:
+        cx, cy, r2, d = circle
+        dx = pt[0] * d - cx
+        dy = pt[1] * d - cy
+        return dx * dx + dy * dy <= r2
+
+    def from_two(a: Any, b: Any) -> Any:
+        dx = a[0] - b[0]
+        dy = a[1] - b[1]
+        return (a[0] + b[0], a[1] + b[1], dx * dx + dy * dy, 2)
+
+    def from_three(a: Any, b: Any, c: Any) -> Any:
+        ax, ay = a
+        bx, by = b
+        cx_, cy_ = c
+        d = 2 * (ax * (by - cy_) + bx * (cy_ - ay) + cx_ * (ay - by))
+        if d == 0:
+            # geometry_core._from_three's collinear fallback: same pair order,
+            # same strict '>' on r2 (every candidate has D = 2, so R2 orders
+            # exactly as r2 does).
+            best = from_two(a, b)
+            for pair in ((a, c), (b, c)):
+                cand = from_two(*pair)
+                if cand[2] > best[2]:
+                    best = cand
+            return best
+        a2 = ax * ax + ay * ay
+        b2 = bx * bx + by * by
+        c2 = cx_ * cx_ + cy_ * cy_
+        nx = a2 * (by - cy_) + b2 * (cy_ - ay) + c2 * (ay - by)
+        ny = a2 * (cx_ - bx) + b2 * (ax - cx_) + c2 * (bx - ax)
+        if d < 0:
+            nx, ny, d = -nx, -ny, -d
+        ex = ax * d - nx
+        ey = ay * d - ny
+        return (nx, ny, ex * ex + ey * ey, d)
+
+    circle = (pts[0][0], pts[0][1], 0, 1)
+    for i, pi in enumerate(pts):
+        if contains(circle, pi):
+            continue
+        circle = (pi[0], pi[1], 0, 1)
+        for j, pj in enumerate(pts[:i]):
+            if contains(circle, pj):
+                continue
+            circle = from_two(pi, pj)
+            for pk in pts[:j]:
+                if not contains(circle, pk):
+                    circle = from_three(pi, pj, pk)
+    cx, cy, r2, d = circle
+    scale = d * p
+    return (Fraction(cx, scale), Fraction(cy, scale), Fraction(r2, scale * scale))
+
+
+def _min_enclosing_circle_exact_scaled_fraction(points: Any, tas_ratio: float) -> Any:
+    """Reference (Fraction) form, kept to check the integer form against.
+
+    :func:`arrayprobe.geometry.min_circle.min_enclosing_circle_exact`,
     generalized to scale each point's **row** (index 0) by ``1 / tas_ratio``
     in exact rational arithmetic before running Welzl's algorithm.
 
@@ -167,6 +248,8 @@ def _min_enclosing_circle_exact_scaled(points: Any, tas_ratio: float) -> Any:
 
 def cgal_min_r_v35(c: Any, tas_ratio: float) -> tuple[float, float, float]:
     """``CGAL_minR(c, tasRatio)`` -- v3.5's 3-output form.
+
+    Source: the call and unpacking at ``imgProc_sm.m:1213-1216`` (UIOOPS v3.5).
 
     Returns ``(diameter, ctx, cty)`` matching ``imgProc_sm.m``'s own
     ``tempreturn(1)``/``(2)``/``(3)`` unpacking: ``ctx`` is the enclosing

@@ -7,6 +7,11 @@ Each notebook runs end to end with no campaign data: it builds the input it need
 
 ## Start here
 
+- [Pipeline track 1: decode a raw probe file](https://github.com/sgupta92/arrayprobe/blob/main/examples/0_pipeline_track/01_decode.ipynb) (`0_pipeline_track/01_decode.ipynb`)
+- [Pipeline track 2: image processing](https://github.com/sgupta92/arrayprobe/blob/main/examples/0_pipeline_track/02_image_processing.ipynb) (`0_pipeline_track/02_image_processing.ipynb`)
+- [Pipeline track 3: the time between particles, and shattering](https://github.com/sgupta92/arrayprobe/blob/main/examples/0_pipeline_track/03_inter_arrival_times.ipynb) (`0_pipeline_track/03_inter_arrival_times.ipynb`)
+- [Pipeline track 4: the size distribution](https://github.com/sgupta92/arrayprobe/blob/main/examples/0_pipeline_track/04_size_distribution.ipynb) (`0_pipeline_track/04_size_distribution.ipynb`)
+- [Pipeline track 5: a quick look — is this flight usable?](https://github.com/sgupta92/arrayprobe/blob/main/examples/0_pipeline_track/05_quick_look.ipynb) (`0_pipeline_track/05_quick_look.ipynb`)
 - [Start here: process one probe file and look at what came out](https://github.com/sgupta92/arrayprobe/blob/main/examples/1_getting_started/01_start_here.ipynb) (`1_getting_started/01_start_here.ipynb`)
 - [The chain, stage by stage](https://github.com/sgupta92/arrayprobe/blob/main/examples/1_getting_started/02_quickstart.ipynb) (`1_getting_started/02_quickstart.ipynb`)
 - [Choosing an engine, and running SODA-2 end to end](https://github.com/sgupta92/arrayprobe/blob/main/examples/1_getting_started/03_choosing_an_engine.ipynb) (`1_getting_started/03_choosing_an_engine.ipynb`)

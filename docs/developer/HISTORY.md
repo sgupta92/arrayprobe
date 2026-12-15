@@ -8,9 +8,90 @@ change their numbers. Design reasoning lives under `docs/developer/`.
 **Does it change my numbers?** Each entry says so. Unless an entry says otherwise, no default
 run and no validated flight is affected.
 
-The current release is 0.2.0; the first public release was 0.1.0.
+The current release is 0.3.0; the first public release was 0.1.0.
 
 ## [Unreleased]
+
+## [0.3.0] - 2026-12-15
+
+### Release summary — **0.3.0**
+
+0.3.0 adds a browser interface for the whole processing chain: start a run, follow it, read the
+results, re-judge which particles are kept, compare runs and open the example notebooks, all
+without leaving the browser. The command line is unchanged and stays the full-featured path.
+**Does it change my numbers?** No: no default run and no validated flight is affected.
+
+### Added
+
+- The GUI's **Runs** page is a table, newest first: started, raw file, engine, state and time
+  taken.
+- The settings page and glossary name the **short-gap mode** (particles that follow the
+  previous one very closely) and both of its causes: fragments of a shattered particle in
+  cloud, and a stuck or streaking diode where few particles arrive.
+- `arrayprobe_uiops.intarr_plots.poisson_check_figure`: measured gaps against random (Poisson) arrivals at the median rate, and the short gaps in each 10-second block against the number chance gives at that block's rate.
+- The settings page's **Time between particles** section also shows particles per second before and after the chosen cut, and the share of short gaps through the run.
+- The shattering-options page explains how to read the four inter-arrival figures on your own particle file.
+- Two more inter-arrival figures in `arrayprobe_uiops.intarr_plots`: `gap_size_figure` (time between particles against particle size, with the size distribution of the particles the cut flags beside it) and `cut_over_time_figure` (particles per second before and after the cut, and the share of short gaps per 10-second block, against the flight-wide share).
+- On the results page, drag across the concentration time series to zoom, then follow **See particles from … to …** for that window's particles: how many there were, how many were kept, and up to 48 pictures chosen evenly through the window. In a busy window the pictures come from the particles at least 4 pixels long, and the page says so.
+- A run's page opens with a plain **What happened** summary above the log: a line per stage, and for a finished run the particles kept and the files written.
+- On the results page, a link per reject reason opens pictures of the particles rejected for it.
+- The New run form keeps its optional settings in a closed **More settings** area under plain headings (what files to write, airspeed, shifting the probe's clock, processing options, combining two probes). The setting names show with **Show technical names**.
+- The GUI's results page has an acceptance-settings page, `/runs/<run id>/levers`: switches and sliders re-judge a finished run's particles from its particle file, without reprocessing. It shows tiles, the accepted size distribution against the run's own, a reasons table, pictures of the particles that change, a **Stock UIOPS settings** button with a **Differs from stock UIOPS** line, a **Time between particles** section (shattering cut, count of close gaps, histogram) and a **Corrections and options** section that builds the command for a new run and never starts one. **Does it change my numbers?** No: the run's files are untouched.
+- `--decision-record` (default engine, serial runs only, off by default) writes a per-particle CSV of the reject chain's decisions beside each particle file, as `<particle file>.decisions.csv`, and stamps `decision_record=on` into the `.call` record only when on. The acceptance-settings page uses it to make edge-touching particles' verdicts exact and to list every reason a particle fails. **Does it change my numbers?** No: the particle file is the same with it on or off.
+- The results page's size-distribution and concentration figures are interactive: hover for values, drag to zoom, double-click to reset. The PNG remains for a browser with scripts off. **Does it change my numbers?** No.
+- **Download** on a GUI figure gives a ZIP of the PNG, a JSON file of the run, settings, package version, engine and profile, and a README. **Does it change my numbers?** No.
+- The GUI gained **Compare runs** (`/compare`: differing settings, particle counts and both size distributions on one figure), **Notebooks** (the example notebooks, read-only), **Show folder** on the results page, hover glossary terms with a **Show technical names** switch, and a `?` key on the particle page that lists the labelling keys. **Does it change my numbers?** No.
+- v3.5 and SODA-2 netCDF products carry their `.call` record inside the file, as the global attributes `arrayprobe_call` and `arrayprobe_call_sha256`, so a copied file still says how it was made. Reading a stamp falls back to the in-file copy when there is no sidecar and its SHA-256 matches. v3.1.4 products are unchanged, byte for byte. **Does it change my numbers?** No.
+
+- `python -m arrayprobe_uiops.export_spif DECODE OUT` (opt-in) writes a v3.5 2D-S decode as a
+  netCDF-4 file in the SPIF layout. It refuses to overwrite and refuses a decode that is not a
+  2D-S. **Does it change my numbers?** No.
+- An opt-in correction on the v3.5 engine for an upstream defect: the hollow test's window sits
+  one pixel off the particle centre, so small solid particles (2-4 pixels long) are read as
+  hollow. `--hollow-window on` or `[enhancements] hollow_window_fix = true` centres it, and the
+  run record says `hollow_window=on`. **Does it change my numbers?** Only when you turn it on.
+- `--provenance on` (v3.5 engine, off by default) writes a per-particle `particle_provenance`
+  flag saying which decision path each particle took, with CF `flag_masks` and
+  `flag_meanings`. **Does it change my numbers?** No; with it off every output byte is unchanged.
+- `arrayprobe config init --probe NAME` writes a run file from a shipped preset (2DS, CIP); an
+  unknown name lists the known ones. `arrayprobe config init` writes every key the loader
+  accepts, commented out.
+- `arrayprobe gui` opens a Start page: the synthetic demo, your own data, earlier results.
+- New pages: "OAP Guide for new users" (the newcomer page, renamed), "Shattering options",
+  "Particle provenance", and "Your first ten minutes" at the top of the GUI page. The
+  navigation group "Guides" is now "How-to".
+- A five-notebook pipeline track, from decode to quick look, is the first ordered path in the
+  notebook gallery.
+
+### Changed
+
+- The GUI header shows the new arrayprobe logo.
+- Faster image processing on the v3.5 engine: the minimum enclosing circle runs on exact
+  integers, and the stray-pixel correction returns early when an image cannot hold a stray.
+  **Does it change my numbers?** No; both are byte-identical.
+- The log lines for the corrections that are on by default (stray pixels, NCAR 2DC timing) say
+  how to turn each off, in the run file or on the command line.
+- When a parallel worker fails, the run's own log repeats the last lines of that worker's log, so
+  the cause survives when the worker logs are in a temporary folder.
+- SODA-2's `rejectionflag` carries CF `long_name`, `flag_masks` and `flag_meanings`; no value
+  changes.
+- The README badge and every citation name the all-versions DOI 10.5281/zenodo.23574622.
+- The findings page written for the UIOPS developers moves off the public site's navigation.
+
+### Fixed
+
+- A run no longer fails at its last rename when another program briefly holds the file (Windows):
+  the rename retries for about three seconds, then fails with a message naming both files.
+- A second run started in the same Python process no longer inherits the first run's stray-pixel
+  and NCAR 2DC timing settings.
+- The first pipeline notebook drew particles inverted (it read an unshadowed diode as shadowed);
+  pipeline notebooks 3 and 5 grouped particles by seconds since the probe started instead of the
+  image time.
+- With `--decision-record`, the per-particle CSV now sits beside the finished particle file; it
+  was left under the particle file's temporary `.partial` name.
+- One check decides whether a file is netCDF: classic, 64-bit-offset, CDF-5 and HDF5 headers
+  are accepted, and an unreadable file is not. A missing or unreadable `--tas-file` is still
+  reported by name before processing starts.
 
 ## [0.2.0] - 2026-12-09
 

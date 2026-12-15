@@ -3,7 +3,7 @@
 
 **In short:** the rules that make the port auditable — visible MATLAB indices, netCDF semantics, fidelity profiles, and which MATLAB findings are fixed (in the v3.5 engine or the opt-in enhancements) versus preserved as written.
 
-**See also** [Findings](07-findings.md) for what reproducing those preserved bugs revealed about
+**See also** [Findings](developer/UPSTREAM_REVIEW.md) for what reproducing those preserved bugs revealed about
 the original · [Glossary](11-glossary.md).
 
 Every name below comes from UIOOPS: the file naming is `combine_sizedist.m`'s, the stage
@@ -66,7 +66,7 @@ The design documents number the original's stage boundaries:
 ### Version anchors
 
 An earlier translation of UIOOPS v3.1.4 reproduced archived products and is not part of this package. Findings about UIOOPS are anchored on **v3.5**, the version people run.
-See [findings](07-findings.md).
+See [findings](developer/UPSTREAM_REVIEW.md).
 
 ## Deprecation policy
 
@@ -82,7 +82,7 @@ configuration reads) counts as a breaking change, and any formal support window.
 ## Preserved bugs
 
 Porting UIOOPS line by line surfaced the findings below; each is fixed in the v3.5 engine or the
-opt-in enhancements (see [Findings](07-findings.md)). Each entry has a
+opt-in enhancements (see [Findings](developer/UPSTREAM_REVIEW.md)). Each entry has a
 regression test named after the line it protects; any deviation is an opt-in flag, default off,
 tested both ways. **The mapping is checked, not transcribed**: `test_preserved_bugs_have_tests.py`
 verifies every named test still exists. Entries marked **(v3.5)** are bugs of v3.5 itself,
@@ -142,7 +142,7 @@ translated as written by the v3.5 engine for the same reason.
   `Units = 'mm'`, so the file holds **1000 × diodesize** times the labelled value (reported upstream as the double-scaled habit metrics).
   Test: `test_v35_u1_double_scaling_preserved.py::TestImgProc1384HabitMetricsAreScaledTwice::test_imgProc_1390_written_perimeter_is_1000_ds_times_the_mm_value`.
 
-See [Findings](07-findings.md) for what these revealed about the original MATLAB.
+See [Findings](developer/UPSTREAM_REVIEW.md) for what these revealed about the original MATLAB.
 
 ## Friendly views of the preserved contracts
 

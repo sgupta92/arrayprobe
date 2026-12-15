@@ -3,7 +3,7 @@
 
 If you have run UIOOPS, you already know this pipeline: the same four MATLAB functions, in the
 same order, writing the same netCDF variables. What changes is how the calls are made. Porting
-UIOOPS surfaced a set of [findings](07-findings.md) about the MATLAB; the v3.5 engine carries the
+UIOOPS surfaced a set of [findings](developer/UPSTREAM_REVIEW.md) about the MATLAB; the v3.5 engine carries the
 developers' own fixes and the opt-in [enhancements](05-enhancements.md) carry the rest. Every
 function on this page is the v3.5 engine's (`arrayprobe_uiops`), the default for new data. An earlier
 translation of UIOOPS v3.1.4 reproduced archived products and is not part of this package;
@@ -187,6 +187,6 @@ can reprocess the same raw file with the call you recover from the run script (`
 `SAmethod`, the project and probe names, and whether the threshold-file argument was passed) and
 compare the result with `compare` as above: the per-particle file first, since a disagreement
 there is upstream of every size distribution. Expect differences, because v3.5 carries the
-developers' fixes to faults the older products contain; [Findings](07-findings.md) lists them, and
+developers' fixes to faults the older products contain; [Findings](developer/UPSTREAM_REVIEW.md) lists them, and
 a residual it does not explain is worth reporting with the raw file and product, the evidence the
 [Orientation](12-orientation.md) page asks for.

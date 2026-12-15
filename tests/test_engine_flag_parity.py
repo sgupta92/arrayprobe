@@ -505,6 +505,13 @@ FLAG_CLASSIFICATION: dict[str, str] = {
     "stray_pixel": "engine_35_only_refused",       # stray-pixel rule: resolve_stray_pixel refuses
                                                    # --stray-pixel on under any other engine;
                                                    # "off" resolves off there (a no-op)
+    "hollow_window": "engine_35_only_refused",     # hollow-window rule: resolve_hollow_window
+                                                   # refuses --hollow-window on under any other
+                                                   # engine; "off" resolves off there (a no-op)
+    "decision_record": "engine_35_only_refused",   # per-particle decision CSV: v3.5-only;
+                                                   # refused under 3.1.4 and with --chunks/--jobs
+    "provenance": "engine_35_only_refused",        # per-particle provenance: v3.5-only keyword
+                                                   # (particle_provenance); "off" is a no-op
     "ncar_2dc_timing": "engine_35_only_refused",   # resolve_ncar_2dc_timing refuses
                                                    # --ncar-2dc-timing on under 3.1.4; "off"
                                                    # resolves off there (a no-op)

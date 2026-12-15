@@ -85,14 +85,14 @@ class QueueTitlesSpellOutWhatTheCodesMean(unittest.TestCase):
 
     def test_both_sides_are_named_in_words(self) -> None:
         got = describe_queue("U-imgproc_i__S-interarrival")
-        self.assertIn("UIOPS rejects", got)
+        self.assertIn("UIOOPS rejects", got)
         self.assertIn("side scans contradict the hollow verdict", got)
         self.assertIn("SODA-2 rejects", got)
         self.assertIn("inter-arrival time", got)
 
     def test_acceptance_reads_as_acceptance_not_as_a_rejection_reason(self) -> None:
         self.assertIn("SODA-2 accepts", describe_queue("U-z__S-accepted"))
-        self.assertIn("UIOPS accepts", describe_queue("U-accepted__S-arearatio"))
+        self.assertIn("UIOOPS accepts", describe_queue("U-accepted__S-arearatio"))
 
     def test_combined_soda2_bits_are_all_named(self) -> None:
         got = describe_queue("U-imgproc_a__S-arearatio.interarrival.centerin")

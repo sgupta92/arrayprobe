@@ -1,0 +1,156 @@
+[
+ {
+  "key": "rej_split",
+  "type": "switch",
+  "default": "on",
+  "step": "image",
+  "rerun": "c",
+  "label": "Reject particles that split in two",
+  "description": "Rejects a particle whose image goes dark and lights up again (code s).",
+  "flag": "",
+  "onoff": false
+ },
+ {
+  "key": "iQC",
+  "type": "switch (0/1)",
+  "default": "not found (config doc: required choice, no MATLAB default)",
+  "step": "image",
+  "rerun": "c",
+  "label": "Quality-check each image",
+  "description": "Runs qc_image on every image; can change image width mid-file (chunked 2D-S runs refuse it).",
+  "flag": "",
+  "onoff": false
+ },
+ {
+  "key": "stray_pixel_fix",
+  "type": "switch",
+  "default": "on for every engine 3.5 run (help text); docs/06-configuration.md:488 'absent means on'",
+  "step": "image",
+  "rerun": "c",
+  "label": "Remove stray specks beside a particle",
+  "description": "Removes pixel groups of at most 2 px more than 8 diodes from a main piece of at least 9 px before sizing; count stored in image_stray_pixels_removed.",
+  "flag": "--stray-pixel",
+  "onoff": true
+ },
+ {
+  "key": "hollow_window_fix",
+  "type": "switch",
+  "default": "AMBIGUOUS: help says on for engine 3.5 (run_flight.py:6970), docs/06-configuration.md:177 says off by default",
+  "step": "image",
+  "rerun": "c",
+  "label": "Centre the hollow-test window",
+  "description": "Centres the hollow test's scan window, which stock v3.5 puts one pixel off the particle centre.",
+  "flag": "--hollow-window",
+  "onoff": true
+ },
+ {
+  "key": "ncar_2dc_timing_fix",
+  "type": "switch",
+  "default": "on (2DC/2DP only)",
+  "step": "image",
+  "rerun": "c",
+  "label": "Read NCAR 2DC timing words",
+  "description": "Converts NCAR 2DC timing/sync words to the 0x55 form before framing, otherwise no particle is framed. Only for 2DC/2DP.",
+  "flag": "--ncar-2dc-timing",
+  "onoff": true
+ },
+ {
+  "key": "provenance",
+  "type": "switch",
+  "default": "off",
+  "step": "image",
+  "rerun": "c",
+  "label": "Record which corrections touched each particle",
+  "description": "Writes one extra integer per particle naming the correction steps that ran on it.",
+  "flag": "--provenance",
+  "onoff": true
+ },
+ {
+  "key": "tas_ratio",
+  "type": "switch",
+  "default": "off",
+  "step": "decode",
+  "rerun": "d",
+  "label": "Record the probe/aircraft airspeed ratio",
+  "description": "Passes aircraft airspeed to the decoder so it writes tasRatio; changes the product.",
+  "flag": "--tas-ratio",
+  "onoff": true
+ },
+ {
+  "key": "area_ratio_z",
+  "type": "number (slider)",
+  "default": "0.2 (stock; a regime may supply another, e.g. 0.5 in the ORACLES tuning, regimes.py:175)",
+  "step": "size distribution",
+  "rerun": "b",
+  "label": "Smallest area ratio kept",
+  "description": "Replaces the literal .2 at sizeDist.m:1162, the area-ratio (z) reject threshold; 0 turns the gate off on the command line.",
+  "flag": "--area-ratio-z",
+  "onoff": false
+ },
+ {
+  "key": "default_int_arr_thresh",
+  "type": "number (seconds)",
+  "default": "the probe case's own defaultIntArrThresh (6e-6 s for ORACLES, regimes.py:184); a single number for other probes: not found",
+  "step": "size distribution",
+  "rerun": "b",
+  "label": "Shattering gap (seconds)",
+  "description": "Particles arriving closer together than this are treated as shattered fragments and rejected.",
+  "flag": "--default-int-arr-thresh",
+  "onoff": false
+ },
+ {
+  "key": "tas_max",
+  "type": "number (m/s)",
+  "default": "not set (2DP only)",
+  "step": "size distribution",
+  "rerun": "b",
+  "label": "Maximum airspeed for 2DP (m/s)",
+  "description": "Sets tasMax for a case that assigns none (the 2DP).",
+  "flag": "--tas-max",
+  "onoff": false
+ },
+ {
+  "key": "time_offset.seconds",
+  "type": "number (whole seconds)",
+  "default": "none",
+  "step": "size distribution",
+  "rerun": "b",
+  "label": "Probe clock offset (s)",
+  "description": "Whole seconds added to every particle time in the size-distribution step.",
+  "flag": "--time-offset-s",
+  "onoff": false
+ },
+ {
+  "key": "tas.cutoff_mps",
+  "type": "number (m/s)",
+  "default": "300",
+  "step": "size distribution",
+  "rerun": "b",
+  "label": "Airspeed above this is invalid (m/s)",
+  "description": "TasPolicy cutoff; documented default 300 m/s.",
+  "flag": "--tas-cutoff-mps",
+  "onoff": false
+ },
+ {
+  "key": "tas.default_mps",
+  "type": "number (m/s)",
+  "default": "170",
+  "step": "size distribution",
+  "rerun": "b",
+  "label": "Airspeed used when none is valid (m/s)",
+  "description": "TasPolicy fallback; documented default 170 m/s.",
+  "flag": "--tas-default-mps",
+  "onoff": false
+ },
+ {
+  "key": "combine.borrowed",
+  "type": "switch",
+  "default": "off",
+  "step": "output",
+  "rerun": "b",
+  "label": "Stitch flights with the borrowed combine",
+  "description": "Combine step uses an archived product's combine, labelled borrowed; reads existing sd files.",
+  "flag": "--borrowed-combine",
+  "onoff": false
+ }
+]

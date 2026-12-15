@@ -39,7 +39,7 @@ product is `examples/start_here/output/base160101000000.combined.H.2DS.cdf`. The
 are relative to the TOML.
 
 - **`--yes`** accepts the printed configuration in advance. A run with no threshold policy
-  (`--regime liquid-warm`, or a `[thresholds]` section) asks first, because `stock` thresholds are
+  (the batch driver's `--regime liquid-warm`, or a `[thresholds]` section) asks first, because `stock` thresholds are
   tuned for warm liquid cloud; without a terminal it refuses. `--dry-run` prints the block and stops.
 - **`--dense`** writes 12 particles per second across used bins 6–40; of 60 decoded particles,
   engine 3.5 counts **48 into used bins**. Without it, the four particles land in the first bin.
@@ -120,10 +120,10 @@ cd arrayprobe   # the repository root
 .venv/Scripts/python.exe scripts/run_flight.py --preset DEMO_2DS_H --engine 3.5 --profile stock-v3.5 --tas-source auto --regime liquid-warm --yes ../<flight>*.2DS
 ```
 
-This runs the v3.5 engine on 2D-S files with the shipped demo preset (`DEMO_2DS_H`); name your own campaign's preset instead; `--tas-source auto` supplies the aircraft airspeed a v3.5 2D-S run needs. For your own data, see [Pick an engine](#pick-an-engine).
+This runs the v3.5 engine on 2D-S files with the shipped demo preset (`DEMO_2DS_H`); name your own campaign's preset instead; the batch driver's `--tas-source auto` supplies the aircraft airspeed a v3.5 2D-S run needs. For your own data, see [Pick an engine](#pick-an-engine).
 The driver decodes each raw file, runs image processing (UIOOPS's `imgProc_sm`) and the size
 distribution (`sizeDist`), combines, and writes a `.call`
-sidecar per output recording how it was invoked. `--stages 34` skips decoding (stage codes as above); `--diode-corrected`
+sidecar per output recording how it was invoked. For v3.5 and SODA-2 netCDF products the same record is also stored in the file's global attributes `arrayprobe_call` and `arrayprobe_call_sha256`, so it survives when the file is copied without its sidecar. `--stages 34` skips decoding (stage codes as above); `--diode-corrected`
 writes a confirmed stuck-diode mask to a separate file. `--jobs 2` runs two files at once;
 `--s2-jobs 6` splits one large file's decode (a dense 157 MB file: 498 s → 153 s). Both default to
 serial and live in the **port**, not the [enhancements](05-enhancements.md), because they move no
@@ -140,6 +140,17 @@ particle plus a few far-off stray pixels is sized too large.
   stamp records `stray_pixel=on:g8,n2,m9` or `stray_pixel=off`.
 - **Turn it off:** `[enhancements] stray_pixel_fix = false` in the run file.
 - **Worked examples:** `examples/5_data_quality/04_stray_pixel_images.ipynb`.
+
+**Hollow-window correction (engine 3.5, off by default).** The v3.5 hollow test samples one pixel
+off the particle centre, so solid particles 2-4 pixels across are flagged hollow and their habit
+set to `'s'`.
+
+- **What it does:** samples the hollow test at the particle centre, so a solid small particle is
+  not ruled hollow.
+- **Where it shows:** the output carries the global attribute `arrayprobe_hollow_window`; the
+  `.call` stamp records `hollow_window=on` (nothing is written when it is off).
+- **Turn it on:** `[enhancements] hollow_window_fix = true` in the run file, or
+  `--hollow-window on` on `run_flight.py`.
 
 ## Process a flight with SODA-2
 
@@ -186,9 +197,9 @@ that matter more than they look:
   particles. The `.call` sidecar records which.
 - **`ia_thresh_type`**: `0` per-probe default, `1` the file's per-second values, `2` its
   flight-wide value.
-- **Diode masks** are off by default; `--diode-corrected` writes a separate file.
+- **Diode masks** are off by default; the batch driver's `--diode-corrected` writes a separate file.
 - **Shattering reacceptance** scans only each set's first event at two of v3.5's three
-  reacceptance sites (a [finding](07-findings.md)).
+  reacceptance sites (a [finding](developer/UPSTREAM_REVIEW.md)).
 
 ## Check the output
 

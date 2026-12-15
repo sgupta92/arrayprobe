@@ -22,7 +22,7 @@ release ships.
 | `--chunks` with `iQC = 1` (v3.5) | `run_flight.py` | Run that file unchunked; output is identical, only slower |
 
 **PECAN projects take a parameter file you supply.** `getPECANparams.m` ships in no release, so
-`sizedist.run` stops on a PECAN project until you pass `pecan_params=` (`--pecan-params`): a CSV
+`sizedist.run` stops on a PECAN project until you pass `pecan_params=` (batch driver `--pecan-params`): a CSV
 of spiral `start_s`, `end_s` and `intar_threshold_s`, the format the refusal message names
 (`arrayprobe_uiops.pecan_params`). This is an input, not a gap the package pursues.
 
@@ -117,7 +117,7 @@ gaps the package pursues; the last three need an input from outside the package.
 
 | Limit | Why | What you should do | Status |
 |---|---|---|---|
-| PECAN projects need a parameter file | `getPECANparams.m` ships in no release, and the package holds no PECAN data | Supply the spiral CSV as `pecan_params=` (`--pecan-params`) | Closed: a user input |
+| PECAN projects need a parameter file | `getPECANparams.m` ships in no release, and the package holds no PECAN data | Supply the spiral CSV as `pecan_params=` (batch driver `--pecan-params`) | Closed: a user input |
 | 2DP has no airspeed ceiling | No release assigns `tasMax` for 2DP; the code path is in place, and the one real 2DP file held (ACE-1, 1995) has had only its reader checked | Pass your instrument's ceiling as `tas_max=` (`--tas-max`) | Closed: a user input |
 | SODA-2 `ERODE` border rule unconfirmed | GDL has no `ERODE`, so `aspect_ratio.pro` above two slices is checked against a shim, not counted as oracle evidence | Treat SODA-2 aspect ratios of images longer than two slices as unconfirmed | Open: settled from IDL's documentation of `ERODE` first, then `ERODE` run under IDL on a few small images if needed |
 | HVPS counts match the archive only under an inferred configuration | Under one fixed call, 1.24, 1.09 and 1.00 times the archived count on three flights; under a per-flight call chosen by comparison, within 0.5 % on four of the six 2016 flights and on 2017-08-26, with 2016-09-10, 2016-09-25 and 2017-08-13 open; the matching configuration is inferred, not recovered (section above) | Do not publish HVPS counts or concentrations as validated output | Open. |

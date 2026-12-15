@@ -81,7 +81,8 @@ def _ddate_key(ddate: Any) -> str:
 def load_pecan_params(path: str | PathLike[str], *, ddate: Any = None,
                       probename: str | None = None) -> PecanParams:
     """Read the CSV described in the module docstring, filtered to ``ddate``/``probename``
-    where the file carries ``date``/``probe`` columns."""
+    where the file carries ``date``/``probe`` columns; it stands in for the ``getPECANparams``
+    call at sizeDist.m:164 and sizeDist.m:195."""
     p = Path(path)
     with p.open(newline="", encoding="utf-8") as fh:
         lines = [ln for ln in fh if ln.strip() and not ln.lstrip().startswith("#")]
@@ -112,7 +113,8 @@ def load_pecan_params(path: str | PathLike[str], *, ddate: Any = None,
 
 
 def resolve_pecan_params(value: Any, *, ddate: Any, probename: str | None) -> PecanParams:
-    """A :class:`PecanParams` from a path or an existing record."""
+    """A :class:`PecanParams` from a path or an existing record, standing in for the
+    ``getPECANparams`` call at sizeDist.m:164 and sizeDist.m:195."""
     if isinstance(value, PecanParams):
         return value
     if isinstance(value, (str, PathLike)):
@@ -125,7 +127,8 @@ def pecan_intar_threshold(tas_time: Any, params: PecanParams,
                           default_int_arr_thresh: float) -> np.ndarray:
     """``intar_threshold`` exactly as ``sizeDist.m``'s PECAN loop builds it: the default every
     second, then each spiral in file order overwriting the seconds in ``[startT, endT)``, so
-    where spirals overlap the later one wins, as the inner loop's last assignment does."""
+    where spirals overlap the later one wins, as the inner loop's last assignment does
+    (sizeDist.m:166-173 for CIP, sizeDist.m:197-204 for PIP)."""
     tas_time = np.asarray(tas_time, dtype=np.float64).reshape(-1)
     out = np.ones(tas_time.shape) * default_int_arr_thresh
     for s, e, t in zip(params.startT, params.endT, params.intar_threshold_spirals,

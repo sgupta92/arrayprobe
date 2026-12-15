@@ -113,9 +113,18 @@ ALLOWLIST: dict[tuple[str, str], tuple[int, str, str]] = {
     ("arrayprobe/run_page.py", _NOW): (
         2, "b", "Run page: the run id's timestamp and the exit line's ISO time in the run's "
                 "log; no computed value"),
+    ("arrayprobe/figure_export.py", _NOW): (
+        1, "b", "Figure download: the export time written into the figure's settings file; "
+                "no computed value"),
+    ("arrayprobe/run_page.py", "time.time"): (
+        1, "b", "Run page: how long a run has been going and how long ago it last wrote "
+                "output, shown to the user; no computed value"),
     ("arrayprobe/triage_server.py", _NOW): (
         2, "b", "'at' time on a manual triage verdict record (per-particle and "
                 "per-second stores); no computed value"),
+    ("arrayprobe/cli.py", "time.monotonic"): (
+        2, "b", "the gui command waits up to a timeout for the server before opening the "
+                "browser; no computed value"),
     ("arrayprobe/cli.py", "time.time"): (
         3, "b", "batch progress rate and 'done in N min' message"),
     ("arrayprobe/driver/_load_record.py", "time.time"): (

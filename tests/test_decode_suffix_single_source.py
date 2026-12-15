@@ -86,6 +86,16 @@ PENDING_AT_LANDING = 25
 # Generated from the plan's classification tables (139 lines: 112 allowed, 27 pending) and
 # reviewed; keys collapse lines whose text repeats within one file.
 ALLOWLIST: dict[tuple[str, str], tuple[str, str]] = {
+    ('src/arrayprobe/gallery/__init__.py', 'if ".combined." in base and base.endswith((".cdf", ".nc")):'):
+        ('c', _R_C),
+    ('src/arrayprobe/run_page.py', '_SD_SUFFIXES = (".nc", ".cdf")'):
+        ('c', _R_C),
+    ('src/arrayprobe/run_page.py', 'if low.endswith((".nc", ".cdf")):'):
+        ('c', _R_C),
+    ('src/arrayprobe/run_page.py', 'if name.endswith(".aircraft.cdf"):'):
+        ('c', _R_C),
+    ('src/arrayprobe/run_page.py', '(".aircraft.cdf", "Aircraft data (true airspeed)"),'):
+        ('c', _R_C),
     ('src/arrayprobe/driver/run_flight.py', 'path = Path(directory) / "aircraft.cdf"'):
         ('c', _R_C),
     ('src/arrayprobe/__init__.py', 'with netCDF4.Dataset("decoded.CIP.cdf") as nc:'):
@@ -117,6 +127,8 @@ ALLOWLIST: dict[tuple[str, str], tuple[str, str]] = {
     ('src/arrayprobe/count_closure.py', 'and not iat_file[0].endswith("MISSING.cdf"):'):
         ('c', _R_C),
     ('src/arrayprobe/config.py', 'threshold_file = "2DS_intArrThreshold_MISSING.cdf"   # explicit: the twelfth argument'):
+        ('c', _R_C),
+    ('src/arrayprobe/config_init.py', '#threshold_file = "2DS_intArrThreshold.cdf"'):
         ('c', _R_C),
     ('src/arrayprobe/config.py', 'tas_file = "../aircraft/flightData_160906.cdf"   # only if profile.time_in_seconds_from_tas'):
         ('c', _R_C),

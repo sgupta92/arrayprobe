@@ -29,7 +29,7 @@ exists to make their methodology runnable without a MATLAB licence; the science 
 
 ## If you use this
 
-Cite **UIOOPS** as the source of the methodology. This port is archived at https://doi.org/10.5281/zenodo.23574623 and should not be
+Cite **UIOOPS** as the source of the methodology. This port is archived at https://doi.org/10.5281/zenodo.23574622 (all versions) and should not be
 cited in its place. See [`CITATION.cff`](CITATION.cff).
 
 Relevant methodology papers, cited in the code where their constants are used:

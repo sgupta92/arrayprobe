@@ -379,7 +379,7 @@ def report(path: Path | str, *, profile: str | None = None, probe: str | None = 
 def toml_line(stem: str, flagged) -> str:
     """The run-file entry declaring ``flagged`` for raw stem ``stem``: a ``[masking.diodes]``
     table row, which ``arrayprobe.config`` loads into ``RunConfig.diode_masks`` and a run
-    applies under ``--diode-corrected``."""
+    applies under the batch driver's ``--diode-corrected``."""
     diodes = ", ".join(str(int(d)) for d in flagged)
     return f'[masking.diodes]\n"{stem}" = [{diodes}]'
 

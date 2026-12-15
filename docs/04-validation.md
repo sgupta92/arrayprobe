@@ -134,7 +134,7 @@ comparison whose two sides are built from the same inputs.
 
 ### Flight 09/10 — exact in every used bin, with the stuck-diode correction on
 
-Four raw files, 29,574 seconds. **This result requires `--diode-corrected`**: two files carry a
+Four raw files, 29,574 seconds. **This result requires the batch driver's `--diode-corrected`**: two files carry a
 confirmed stuck diode (`base160910071623` diode 77, `base160910124240` diode 95), re-illuminated
 only under that flag, and the product's `.call` sidecar records `shadow_diode` for those stems.
 Without it the four files reproduce 5,057 / 5,069 used-bin cells (99.7633 %), all 12 differing
@@ -180,7 +180,7 @@ whole-flight product attributes those particles nowhere — hence the combine is
 The one difference over all bins is a UIOOPS behaviour the port reproduces deliberately: when a
 file's true-airspeed grid holds two entries for the same second, every particle in that second is
 discarded, by the original as by the port, and the archived products show the same loss. See
-[the findings](07-findings.md) (duplicated airspeed seconds).
+[the findings](developer/UPSTREAM_REVIEW.md) (duplicated airspeed seconds).
 
 Below the size-bin comparison, two independent checks: a 128-element diode-statistics array
 MATLAB wrote in 2017 is reproduced **bit-identical on all 128** (raw decode, channel routing and
@@ -233,7 +233,7 @@ easy to lose and matters — `dropsize.m` is byte-identical across all 16 releas
 no version from v3.3 onward. Identical is not the same as live.
 
 Full treatment: [Conventions](09-conventions.md#version-anchors) and
-[Findings](07-findings.md).
+[Findings](developer/UPSTREAM_REVIEW.md).
 
 ## The v3.5 port's own validation
 

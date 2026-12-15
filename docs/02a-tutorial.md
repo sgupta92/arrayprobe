@@ -31,7 +31,7 @@ python3.12 -m venv .venv                                   # Windows: py -3.12 -
 and netCDF4.
 
 ```
-arrayprobe 0.2.0 (engines: UIOOPS v3.5 default; SODA-2 v2.26.0)
+arrayprobe 0.3.0 (engines: UIOOPS v3.5 default; SODA-2 v2.26.0)
 ```
 
 `arrayprobe run` uses the engine its configuration file names, v3.5 in the run below.
@@ -65,7 +65,7 @@ every second; the v3.5 engine refuses to run without a source for it.
 | Option | What it is | When to use it |
 |---|---|---|
 | `--tas-file <file>` / `[run].tas_file` | A netCDF file with two 1-Hz variables: `Time` (HHMMSS, e.g. `60638` for 06:06:38) and `TAS` (m/s) | You have aircraft data. **The normal case.** |
-| `--tas-source auto` (+ `--tas-search <dir>`) | Walks a chain (campaign merge file, aircraft file, the probe's own housekeeping) and takes the first that passes its checks | A campaign whose merge or aircraft files the package recognises |
+| `--tas-source auto` (+ `--tas-search <dir>`; batch driver) | Walks a chain (campaign merge file, aircraft file, the probe's own housekeeping) and takes the first that passes its checks | A campaign whose merge or aircraft files the package recognises |
 | `--tas-grid probe` or `regular` | With `--tas-source`: the probe's own housekeeping seconds, or one regular second grid valued from the chain | `probe` reproduces an archived product's timing; use `regular` for new data with no archived product |
 | `--tas-cutoff-mps` (300), `--tas-default-mps` (170) | A second whose TAS is missing, non-finite, non-positive or above the cutoff is sized at the default | Change only with a reason; both are recorded |
 
@@ -111,7 +111,7 @@ Three keys are required; a run missing one exits 2 before decoding:
   register a preset for your campaign ([how](44-add-a-campaign.md)).
 - **`profile`**: the thresholds the code carries. The v3.5 engine accepts only `stock-v3.5`.
 
-Cloud-regime thresholds (`--regime ice|liquid-warm|mixed`) work on both engines; a regime carries
+Cloud-regime thresholds (the batch driver's `--regime ice|liquid-warm|mixed`) work on both engines; a regime carries
 the eight thresholds in [What a regime carries](06-configuration.md#what-a-regime-carries), and a
 command-line value still wins. `--area-ratio-z` alone also works on both. On v3.5 it replaces the
 literal `.2` at `sizeDist.m:1162`, takes a value in `[0, 1]` (`0` turns the gate off), and is
@@ -291,7 +291,7 @@ Ten populated bins is expected from 60 synthetic particles; the plot checks axes
 |---|---|---|
 | `REFUSED   no --engine was given for preset ...` | 2 | Add `[run].engine` or `--engine`; nothing defaults it |
 | `error: the following arguments are required: --preset` | 2 | Add `[run].preset` or `--preset` |
-| `profile stock-v3.5 builds Time_in_seconds from an aircraft TAS file ... and none was given` | 2 | v3.5 needs `tas_file` or `--tas-source` |
+| `profile stock-v3.5 builds Time_in_seconds from an aircraft TAS file ... and none was given` | 2 | v3.5 needs `tas_file` or the batch driver's `--tas-source` |
 | ``--engine 3.5 needs a v3.5 profile; none was named, and the preset's profile <name> is not one (no profile is ever defaulted).`` | 2 | Set `[fidelity].profile = "stock-v3.5"` (or `--profile stock-v3.5`) |
 | `PREFLIGHT ... 0 file(s) to process ... NOT OK / aborting` | 1 | The raw path does not exist |
 | `preflight  REFUSED: N of M input(s) could not be read` | 1 | A raw, TAS or interarrival file exists but cannot be opened; nothing was decoded, and each refused input is listed beneath |

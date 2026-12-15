@@ -122,6 +122,17 @@ class WhatThePanelSays(unittest.TestCase):
             with self.subTest(what):
                 self.assertTrue((REPO / where).is_file(), f"{where} does not exist")
 
+    def test_every_pointer_is_a_public_documentation_page(self):
+        """An installed user has neither the source tree nor the developer pages; the list once
+        named src/arrayprobe/regimes.py and docs/developer/TWO_ENGINES.md (2026-12-12)."""
+        for what, where in run_flight.CONFIRM_REFERENCES:
+            with self.subTest(what):
+                parts = where.split("/")
+                self.assertEqual(len(parts), 2, f"{where} is not directly under docs/")
+                self.assertEqual(parts[0], "docs", where)
+                self.assertTrue(parts[1].endswith(".md"), where)
+        self.assertIn("pages of the documentation site", "\n".join(self._lines()))
+
     def test_engine_3_5_says_so_rather_than_printing_thresholds_it_does_not_use(self):
         text = "\n".join(run_flight.confirmation_lines(_ArgsStub(), None))
         self.assertIn("n/a under --engine 3.5", text)

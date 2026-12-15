@@ -383,3 +383,5 @@ v35_div_fractime_octave_golden.nc	SYNTHETIC-DERIVED: unmodified v3.5 sizeDist.m 
 gdl_soda2_dmt_synthetic_golden.json	DERIVED-SYNTHETIC: unmodified SODA-2 IDL under GDL (soda2_read2dbuffer, buildindex, soda2_process_2d) on dmt_raw_synthetic.cip, scripts/validation/gdl/run_soda2_dmt_bank.py --synthetic (2026-10-19)
 gdl_soda2_multifile_synthetic_golden.json	DERIVED-SYNTHETIC: unmodified SODA-2 IDL under GDL (soda2_process_2d, one file and two files) on dmt_raw_synthetic.cip and its buffer-6 split from make_dmt_synthetic_split.py, scripts/validation/gdl/run_soda2_multifile_bank.py --synthetic (2026-10-19)
 2DS_decoded_synthetic.nc	SYNTHETIC: the v3.5 engine's SPEC decoder (read_binary_spec_v35, H channel) on the synthetic demo_flight_dense_raw.2DS, make_2ds_decoded_synthetic.py (2026-10-19)
+docstring_source_allowlist.txt	SYNTHETIC; allow-list of function names whose docstrings need not cite an upstream file:line, no data
+spif_required_names.json	Variable and attribute names read from the public SPIF definition (graemenott.github.io/SPIF, fetched 2026-12-12); no probe data

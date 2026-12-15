@@ -7,8 +7,8 @@ run`` or to ``arrayprobe-enhanced run``. That is what ``README.md``, the enhance
 page and the example configuration's own comment have always said, and since
 2026-09-16 it is also what the code does.
 
-**What this replaced, and why.** The switchable-enhancements rule (user-directed 2026-09-10: *"all of them will
-have to be in config file as an opt in as default but option for opt out"*) was read as
+**What this replaced, and why.** The switchable-enhancements rule (every enhancement is
+selectable in the configuration file, opt-in by default with an explicit opt-out) was read as
 "the default is a property of which pipeline you invoked": the port default-OFF, this
 package default-ON and opt-out by name, on the argument that installing
 ``arrayprobe-enhancements`` is itself the opt-in. The 2026-09-16 cold-start usability
@@ -17,7 +17,7 @@ resolved **31 of 40** modules ON under the default v3.5 engine and applied four,
 ``hole_edge_swap`` and ``published_dof`` among them -- both of which change numbers. The
 inversion was stated in exactly one place, an inline comment in the configuration page,
 while every other public surface said opt-in. It did not fail; it changed the answer and
-returned 0. The flip was approved on that measurement.
+returned 0. The default was flipped on that measurement.
 
 * **The port** (``arrayprobe``, ``scripts/run_flight.py``) defaults every enhancement
   **OFF**, through :meth:`arrayprobe.config.RunConfig.enabled`. Unchanged, and it must

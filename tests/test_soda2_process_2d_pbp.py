@@ -60,6 +60,7 @@ DRIVER_GOLDEN = DATA / "gdl_soda2_pbp_driver_golden.json"
 #: writes ``HH:MM:SS`` ('06:44:00-06:44:10'), because it read IDL's
 #: ``strmid(...,/reverse_offset)`` as reversing the field order. Fixed in
 #: `pbp_writer._idl_hms_string`; the attribute is compared like the rest now.
+_CF_FLAG_ATTRS = ("long_name", "flag_masks", "flag_meanings")
 _EXCLUDED_GLOBAL_ATTRS = ("DateProcessed", "FN", "OUTDIR",
                           "arrayprobe_engine", "arrayprobe_profile")
 
@@ -246,8 +247,12 @@ class AgainstTheGdlDriverGolden(unittest.TestCase):
                         self.assertEqual(pv.dtype, gv.dtype)
                         np.testing.assert_array_equal(
                             np.asarray(pv[:]), np.asarray(gv[:]), err_msg=f"{vn} data")
+                        # The port adds CF flag attributes to rejectionflag that the IDL
+                        # writer does not write; every other attribute must match the golden.
+                        added = _CF_FLAG_ATTRS if vn == "rejectionflag" else ()
+                        self.assertEqual(set(added) - set(pv.ncattrs()), set())
                         self.assertEqual(
-                            {a: pv.getncattr(a) for a in pv.ncattrs()},
+                            {a: pv.getncattr(a) for a in pv.ncattrs() if a not in added},
                             {a: gv.getncattr(a) for a in gv.ncattrs()})
                 gold_attrs = {a: gold_ds.getncattr(a) for a in gold_ds.ncattrs()
                               if a not in _EXCLUDED_GLOBAL_ATTRS}

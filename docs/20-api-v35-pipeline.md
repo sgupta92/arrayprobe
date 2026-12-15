@@ -126,7 +126,8 @@ def imgproc_variables_v35(*, iRectEllipse: int, iCalcAllDiodeStats: int, iQC: in
 
 The ``netcdf.defVar`` sequence of ``:318-660`` for one configuration.
 
-Source: the ``netcdf.defVar`` block of ``imgProc_sm.m`` (UIOOPS v3.5), from ``:317``; bare line
+Source: the ``netcdf.defVar`` block of ``imgProc_sm.m`` (UIOOPS v3.5), from
+``imgProc_sm.m:317``; bare line
 references here are into that file.
 
 ``extended_ellipse_outputs`` stands in for the ``persistent
@@ -140,11 +141,12 @@ the table -- ``Particle_number_all``'s gate ``:347`` is
 ### `imgproc_sm_v35`
 
 ```python
-def imgproc_sm_v35(infile: Any, outfile: Any, probename: str, n: int, nEvery: int, projectname: str, *, iRectEllipse: int=0, iCalcAllDiodeStats: int=0, iQC: int=0, iNewHabit: int, reject_config: RejectConfig, tas_time: Any, tas: Any, tas_ratio: Any=None, software: str, creation_time: str | None=None, extended_ellipse_outputs: bool | None=None, progress: Any=None, jit: bool=False, prime: tuple[float, float] | None=None, stamp_profile: str | None=None, tas_qc: dict[str, Any] | None=None, shadow_diode: Sequence[int] | np.ndarray | diode_mask.ShadowDiodeMask | None=None, stray_pixel_fix: bool=False, ncar_2dc_timing_fix: bool=False) -> int
+def imgproc_sm_v35(infile: Any, outfile: Any, probename: str, n: int, nEvery: int, projectname: str, *, iRectEllipse: int=0, iCalcAllDiodeStats: int=0, iQC: int=0, iNewHabit: int, reject_config: RejectConfig, tas_time: Any, tas: Any, tas_ratio: Any=None, software: str, creation_time: str | None=None, extended_ellipse_outputs: bool | None=None, progress: Any=None, jit: bool=False, prime: tuple[float, float] | None=None, stamp_profile: str | None=None, tas_qc: dict[str, Any] | None=None, shadow_diode: Sequence[int] | np.ndarray | diode_mask.ShadowDiodeMask | None=None, stray_pixel_fix: bool=False, ncar_2dc_timing_fix: bool=False, particle_provenance: bool=False, hollow_window_fix: bool=False, decision_record: Any=None) -> int
 ```
 
 ``imgProc_sm(infile, outfile, probename, n, nEvery, projectname, iRectEllipse,
-iCalcAllDiodeStats, iQC, iNewHabit, tasTime, tas[, tasRatio])`` (v3.5).
+iCalcAllDiodeStats, iQC, iNewHabit, tasTime, tas[, tasRatio])`` (v3.5),
+``imgProc_sm.m:1``.
 
 Required, no default -- each is a fidelity decision no default may make:
 ``iNewHabit``; ``tas_time`` / ``tas`` (``varargin{1..2}``, arrays, the
@@ -212,10 +214,13 @@ Returns the number of particles written.
 ### `merge_chunks_v35`
 
 ```python
-def merge_chunks_v35(chunk_paths: Any, outfile: Any, *, projectname: Any, infile: Any, probename: Any, iNewHabit: Any, software: Any, iRectEllipse: Any=0, iCalcAllDiodeStats: Any=0, iQC: Any=0, extended_ellipse_outputs: Any=None, creation_time: Any=None, stopped_at: Any=None, primed: Any=False, stamp_profile: Any=None, tas_qc: dict[str, Any] | None=None, stray_pixel_fix: bool=False) -> int
+def merge_chunks_v35(chunk_paths: Any, outfile: Any, *, projectname: Any, infile: Any, probename: Any, iNewHabit: Any, software: Any, iRectEllipse: Any=0, iCalcAllDiodeStats: Any=0, iQC: Any=0, extended_ellipse_outputs: Any=None, creation_time: Any=None, stopped_at: Any=None, primed: Any=False, stamp_profile: Any=None, tas_qc: dict[str, Any] | None=None, stray_pixel_fix: bool=False, particle_provenance: bool=False, hollow_window_fix: bool=False) -> int
 ```
 
 Stitch N chunk-local v3.5 proc files into one whole-file result.
+
+Source: the ``n``/``nEvery`` chunking of ``imgProc_sm.m:12-13`` and its record loop
+``imgProc_sm.m:692`` (UIOOPS v3.5); the merged file equals the ``n=1`` whole-file run.
 
 ``stray_pixel_fix`` must state what every chunk worker ran with: when True the two
 `STRAY_PIXEL_VARIABLES` and the ``arrayprobe_stray_pixel`` attribute are carried into
@@ -330,7 +335,7 @@ serial run.
 
 ``progress`` is called as ``progress(i, stop_record - 1)`` per record.  Pass
 one for a long scan: a chunk worker that is silent for its whole prefix is
-indistinguishable from a hung one to ``--worker-stall-min``.
+indistinguishable from a hung one to the batch driver's ``--worker-stall-min``.
 
 ### `chunk_primes_v35`
 
@@ -339,6 +344,9 @@ def chunk_primes_v35(infile: Any, probename: str, n_every: int, chunks: int, *, 
 ```
 
 Every chunk's ``prime=`` pair, in **one** pass over the file.
+
+Source: the record loop of ``imgProc_sm.m:692`` (UIOOPS v3.5), run over records
+``1 .. (k-1)*nEvery`` for each chunk ``k`` (``n``/``nEvery``, ``imgProc_sm.m:12-13``).
 
 Returns a list of length ``chunks``: element ``k-1`` is what chunk ``k``
 (records ``(k-1)*n_every+1 ..``) must be given.  The first is always
@@ -523,7 +531,8 @@ writes them.
 def call_path(product: Path | str) -> Path
 ```
 
-Where ``product``'s stamp lives: ``<product><CALL_SUFFIX>``, beside it, never inside it.
+Where ``product``'s stamp lives: ``<product><CALL_SUFFIX>``, beside the product and,
+for netCDF products, also inside it
 
 ### `disagreements`
 
@@ -785,6 +794,18 @@ A zero, negative or fractional entry raises ``index_error`` (the earlier
 translation passes its ``MatlabIndexError``), as MATLAB does: *"subscripts must
 be either integers 1 to (2^63)-1 or logicals"*.
 
+## `arrayprobe_uiops.particle_provenance`
+
+Per-particle provenance bit layout for the v3.5 engine's proc file.
+
+*No public API declared (`__all__` empty or absent).*
+
+## `arrayprobe_uiops.provenance_view`
+
+Per-second counts of the particle-provenance flags in a processed file.
+
+*No public API declared (`__all__` empty or absent).*
+
 ## `arrayprobe_uiops.export_oap`
 
 Export decoded 2D-S images in NCAR's RAF OAP file format (``.2d``).
@@ -971,6 +992,12 @@ Return the XML preamble and the byte offset of the first record.
 
 The preamble ends at ``</OAP>`` plus the newline after it. A file without a
 preamble starts its records at offset 0.
+
+## `arrayprobe_uiops.export_spif`
+
+Write a v3.5 2D-S decode as a SPIF file (Single Particle Image Format).
+
+*No public API declared (`__all__` empty or absent).*
 
 ## `arrayprobe_uiops.ncio`
 
@@ -1517,7 +1544,7 @@ import is lazy and guarded: with the module absent, ``mmethod`` 1-3
 refuses by name, so only ``mmethod=0`` runs.
 
 ``software`` is required, no default -- v3.5 reads it from a
-``version.txt`` beside the MATLAB source at runtime (``:2033-2035``,
+``version.txt`` beside the MATLAB source at runtime (``:2030-2032``,
 "Added dynamic software version to netCDF metadata"), the same cwd-relative,
 unchecked-``fopen`` pattern already found and named an upstream finding for
 ``read_binary_SPEC.m`` and ``imgProc_sm.m``.  Reproducing the
@@ -1663,7 +1690,7 @@ OVERLOAD_CAP_SEC: float
 def fix_multiday_particle_times(image_time_hhmmssall: np.ndarray) -> tuple[np.ndarray, bool]
 ```
 
-v3.5's replacement for the ``image_time_hhmmssall`` midnight rollover.
+v3.5's replacement for the ``image_time_hhmmssall`` rollover (``sizeDist.m:788-805``).
 
 v3.1.4 (``:657-658``; the same idiom corrects ``timehhmmss`` at v3.1.4
 ``:98-99`` / v3.5 ``:130-131``, reused here via
@@ -1729,7 +1756,7 @@ this function is v3.5's own copy of the same three lines.
 def resolve_particle_blocks(image_time_hhmmssall: np.ndarray, num_of_part: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]
 ```
 
-v3.5's replacement for the ``start_all``/``count_all`` resolution.
+v3.5's replacement for the ``start_all``/``count_all`` resolution (``sizeDist.m:834-859``).
 
 v3.1.4 finds one-second block starts in file order, sorts them by time,
 de-duplicates by first-occurrence, and only THEN computes ``count_all``
@@ -1774,7 +1801,7 @@ caller does.
 def overload_dead_time(int_arr: np.ndarray, dof_overload: np.ndarray, probetype: int=2) -> float
 ```
 
-v3.1.4 ``:813`` / v3.5 ``:1116-1126``, the ``else`` arm's ``time_interval72``.
+v3.1.4 ``:813`` / v3.5 ``sizeDist.m:1115-1126``, the ``else`` arm's ``time_interval72``.
 
 v3.1.4 computed the same sum and silently reset it to 0 whenever it
 exceeded 1 second ("EXPERIMENTAL correction... Joe Finlon 02/09/18").
@@ -1786,7 +1813,7 @@ discarded it whenever the sum passed 1 s at all.
 ``else`` arm that probetypes 1 AND 2 both reach (``:1111``'s ``if`` takes
 probetypes 0 and 3 down the ``rec_start`` path instead).  So a probetype-1
 (CIP/PIP) run takes the bare ``sum(int_arr(DMT_DOF_SPEC_OVERLOAD~=0))`` of
-``:1116`` with **no warning and no cap** -- a probetype-1 second whose
+``:1115`` with **no warning and no cap** -- a probetype-1 second whose
 overload sum exceeds 1 s writes that value through, where the same sum on a
 2D-S is clamped to 1.  Ported as a gate, not "fixed" to apply everywhere.
 ``probetype`` defaults to 2 so existing probetype-2 call sites are
@@ -2102,7 +2129,8 @@ def load_pecan_params(path: str | PathLike[str], *, ddate: Any=None, probename: 
 ```
 
 Read the CSV described in the module docstring, filtered to ``ddate``/``probename``
-where the file carries ``date``/``probe`` columns.
+where the file carries ``date``/``probe`` columns; it stands in for the ``getPECANparams``
+call at sizeDist.m:164 and sizeDist.m:195.
 
 ### `pecan_intar_threshold`
 
@@ -2112,7 +2140,8 @@ def pecan_intar_threshold(tas_time: Any, params: PecanParams, default_int_arr_th
 
 ``intar_threshold`` exactly as ``sizeDist.m``'s PECAN loop builds it: the default every
 second, then each spiral in file order overwriting the seconds in ``[startT, endT)``, so
-where spirals overlap the later one wins, as the inner loop's last assignment does.
+where spirals overlap the later one wins, as the inner loop's last assignment does
+(sizeDist.m:166-173 for CIP, sizeDist.m:197-204 for PIP).
 
 ### `resolve_pecan_params`
 
@@ -2120,7 +2149,8 @@ where spirals overlap the later one wins, as the inner loop's last assignment do
 def resolve_pecan_params(value: Any, *, ddate: Any, probename: str | None) -> PecanParams
 ```
 
-A `PecanParams` from a path or an existing record.
+A `PecanParams` from a path or an existing record, standing in for the
+``getPECANparams`` call at sizeDist.m:164 and sizeDist.m:195.
 
 ## `arrayprobe_uiops.reject`
 
@@ -2156,7 +2186,7 @@ Source: the output list of ``calculate_reject_unified.m:1`` (UIOOPS v3.5).
 def is_it_hollow(shadow: Any, slices: int, jit: bool=False) -> Any
 ```
 
-``calculate_reject_unified.m``'s v3.5 ``is_it_hollow`` -- CHANGED from
+``calculate_reject_unified.m:332``'s v3.5 ``is_it_hollow`` -- CHANGED from
 the earlier translation's ``is_it_hollow``: no
 middle-third restriction on the diameter scan, and the row-overlap test
 is a direct elementwise ``bitand`` on the character rows rather than a
@@ -2185,10 +2215,10 @@ requested.
 ### `calculate_reject_unified`
 
 ```python
-def calculate_reject_unified(image_buffer: Any, habit: str, ihollow: int, config: Any, jit: bool=False) -> RejectResultV35
+def calculate_reject_unified(image_buffer: Any, habit: str, ihollow: int, config: Any, jit: bool=False, trace: dict | None=None) -> RejectResultV35
 ```
 
-v3.5's ``calculate_reject_unified.m``. ``config`` is a
+v3.5's ``calculate_reject_unified.m:1-2``. ``config`` is a
 `arrayprobe_uiops.reject_core.RejectConfig` (the same dataclass the v3.1.4
 port uses -- ``rej_zero_area``/``rej_split``/``rej_hollow``,
 ``shadowed_area``, ``max_edge_img_ar``, ``max_comp_img_ar`` are unchanged
@@ -2206,6 +2236,12 @@ identical `RejectResultV35` either way
 (checked by a JIT identity test); numba is imported lazily,
 only when ``jit=True`` is actually requested.
 
+``trace`` (opt-in, default ``None``): a dict to fill with the particle's decision
+record -- every test's input value and its own pass/fail, each evaluated on its own
+rather than stopping at the first failure; the caller records the returned code.
+Filling it changes nothing the function returns
+(``tests/test_v35_reject_trace.py``).
+
 ## `arrayprobe_uiops.lwc`
 
 Liquid water content from a particle size distribution.
@@ -2218,7 +2254,7 @@ def lwc_calc(conc: Iterable[Iterable[float]], bins: Iterable[float]) -> list[flo
 
 Liquid water content (g/m^3) from concentration and bin diameters.
 
-Direct port of lwc_calc.m.
+Direct port of lwc_calc.m (the sum at lwc_calc.m:6).
 
 conc: sequence of rows (one per time step), each a sequence of
       concentrations (cm^-3) per bin.
@@ -2386,7 +2422,7 @@ window's incoming airspeed gives the airspeed the next window starts from.
 def read_binary_spec_v35(infilename: Any, outfilename: Any, *, software: str, flt_time: Sequence[float] | None=None, flt_tas: Sequence[float] | None=None, time_offset: float | None=None, creation_time: str, sidecars: bool=True, output_txt: bool=False, fast: bool=True, channels: str='HV', progress: Any=None, stamp_profile: str | None=None) -> Any
 ```
 
-``read_binary_SPEC.m`` (v3.5) -- raw ``.2DS``/``.HVPS`` to ``.H.nc`` + ``.V.nc``.
+``read_binary_SPEC.m:1`` (v3.5) -- raw ``.2DS``/``.HVPS`` to ``.H.nc`` + ``.V.nc``.
 
 Returns ``(n_h, n_v)``, MATLAB's ``kk1-1`` and ``kk2-1``.
 
@@ -2430,6 +2466,8 @@ def read_binary_spec_v35_parallel(infilename: Any, outfilename: Any, *, jobs: in
 ```
 
 `read_binary_spec_v35` across ``jobs`` processes, byte-identical output.
+
+Source: ``read_binary_SPEC.m:1`` (UIOOPS v3.5), the same translation, split by record.
 
 Returns the same ``(n_h, n_v)``. ``jobs <= 1``, or a file with no decode
 window, delegates to the serial function. Every other keyword means what it
@@ -3086,7 +3124,7 @@ def hhmmss_to_insec(time_hhmmss)
 
 Convert an HHMMSS-formatted time (e.g. 134502) to seconds since midnight.
 
-Direct port of hhmmss2insec.m. Values are treated as non-negative,
+Direct port of hhmmss2insec.m (formula at hhmmss2insec.m:5). Values are treated as non-negative,
 matching the original's assumed domain (a time-of-day field). Every term is
 floored, seconds included (Octave: ``hhmmss2insec(120000.5)`` is 43200).
 
@@ -3098,7 +3136,8 @@ def insec_to_hhmmss(insec)
 
 Convert seconds-since-midnight to HHMMSS format.
 
-Direct port of insec2hhmmss.m, every term floored (``insec2hhmmss(43200.5)``
+Direct port of insec2hhmmss.m (formula at insec2hhmmss.m:5), every term
+floored (``insec2hhmmss(43200.5)``
 is 120000).
 
 ## `arrayprobe_uiops.constants`
@@ -3276,6 +3315,7 @@ site) performs the iteratively-reweighted loop: fit, compute a MAD-based
 robust scale of the residuals, compute bisquare weights from the scaled
 residuals, refit weighted, repeat until the parameter vector stops moving
 (or ``max_iter`` is reached -- MATLAB's own ``MaxIter`` cap, matched here).
+The MATLAB call it stands in for is ``IntArrAnalysis_time.m:153-154``.
 
 ### `fit_bimodal_intarr`
 
@@ -3319,6 +3359,8 @@ def combine_sizedist(sd_files, outfile, *, flight_date, summary_time, current_ye
 ```
 
 ``combine_sizedist.m`` -- stitch several ``sd`` files into one flight product.
+
+Source: ``combine_sizedist.m:1-231`` (production variant, delivered 2026-08-20).
 
 Parameters
 ----------
@@ -3383,12 +3425,14 @@ CONTOUR_BINS: logspace
 def inter_arrival(time_in_seconds)
 ```
 
-``:73-75``, ``:93``, ``:105-111`` -- the source's inter-arrival vector, in its own order.
+``:73-75``, ``:91``, ``:105-117`` -- the source's inter-arrival vector, in its own order.
 
 The first particle gets 0, the rest are differences; then ``<= 0`` becomes NaN (which takes
 that leading 0 with it), and anything above 0.1 s is set to **0, not dropped**. The two steps
-are ordered as the source orders them: the ``< 0 -> 0`` line at ``:110`` is a no-op once the
+are ordered as the source orders them: the ``< 0 -> 0`` line at ``:116`` is a no-op once the
 NaN step has run, and is kept for transcription completeness.
+Translates ``IntArrAnalysis_time.m:73-75``, ``:91`` and ``:116-117``
+of the campaign-specific variant.
 
 ### `population_size`
 
@@ -3396,11 +3440,12 @@ NaN step has run, and is kept for transcription completeness.
 def population_size(timehhmmss, n_blocks)
 ```
 
-``:112-119`` -- how many particles go into each bimodal fit.
+``:121-127`` -- how many particles go into each bimodal fit.
 
 ``ceil(N / n_blocks)`` unless the most crowded second holds at least that many, in which case
 the block is that second's count rounded **up to the next quarter** of the base size. Coarse
 by design; reproduced as written.
+Translates ``IntArrAnalysis_time.m:122-127`` of the campaign-specific variant.
 
 ### `block_thresholds`
 
@@ -3412,7 +3457,8 @@ def block_thresholds(counts, *, beta0=_BETA0)
 
 ``counts`` is the raw histogram of the block's inter-arrival times over `HIST_BINS`.
 All three of the source's thresholds are returned; only ``threshold_ak`` is written to the
-output file, as the source writes it (``:367``).
+output file, as the source writes it (``:363``).
+Translates ``IntArrAnalysis_time.m:152-190`` of the campaign-specific variant.
 
 ### `analyse`
 
@@ -3425,14 +3471,16 @@ Run the whole population loop.  Returns a dict of per-particle arrays.
 Keys: ``threshold``, ``threshold_ww``, ``threshold_ak`` (each one value per particle, constant
 within a block), ``tau`` (one row per block), ``population_size``, ``block_starts``. All
 three thresholds are always returned -- the source itself computes all three and writes only
-``threshold_ak`` (``:367``); returning the other two here writes nothing and changes no file,
+``threshold_ak`` (``:363``); returning the other two here writes nothing and changes no file,
 so it needs no opt-in (see the module docstring's note on the remaining inter-arrival work).
 
 ``collect_histograms=False`` (default) leaves this function's return value byte-for-byte
 identical to a call without the option: no extra key appears and nothing above is computed
 differently. ``collect_histograms=True`` additionally returns ``hist2dc``
--- ``:106,148`` -- the raw 34-bin histogram counts per block (one row per block), needed only by
+-- ``:118,148`` -- the raw 34-bin histogram counts per block (one row per block), needed only by
 `write_mat_workspace`.
+Translates the population loop ``IntArrAnalysis_time.m:139-191``
+of the campaign-specific variant.
 
 ### `write_threshold_file`
 
@@ -3444,6 +3492,7 @@ def write_threshold_file(filename, timehhmmss, threshold, *, probename, flight_d
 
 Attribute names, order, units and variable names follow the source exactly; ``Creation Time``
 is overridable so two runs can be compared byte for byte.
+Translates ``IntArrAnalysis_time.m:336-365`` of the campaign-specific variant.
 
 ### `contour_data`
 
@@ -3460,6 +3509,7 @@ without any fitting -- the source only ever plots this one, it does not fit it.
 Returns ``(hist2dc_contour, new_time2dc, new_date2dc)``. ``:235-236`` overwrites the *last*
 block's own recorded start time/date with the sequence's very last particle's time/date --
 reproduced here exactly, including on a single-block input.
+Translates ``IntArrAnalysis_time.m:220-236`` of the campaign-specific variant.
 
 ### `overlay_time_axis`
 
@@ -3476,6 +3526,7 @@ so in a file spanning 10:00:00 every row before it is left-padded with a space a
 ``< 100000`` branch reads that pad as the hour digit -- ``str2double`` of a blank is NaN.
 ``fix_b8=True`` computes the same value directly from the integer,
 never touching a string.
+Translates ``IntArrAnalysis_time.m:243-250`` of the campaign-specific variant.
 
 ### `contour_time_axis`
 
@@ -3490,6 +3541,7 @@ NaN: it branches on ``size(y,2)`` (the char matrix's actual width) rather than a
 the same fixed columns, so the width-6 case correctly reads column 2 (a single digit) as the
 hour rather than column 1 (the padding space). Kept faithfully rather than "fixed", since it
 is not a bug -- the source got this one right.
+Translates ``IntArrAnalysis_time.m:258-269`` of the campaign-specific variant.
 
 ### `expand_tau_per_particle`
 
@@ -3503,6 +3555,7 @@ every particle in that block, needed only for `write_mat_workspace`'s ``tau_all`
 The inner ``for j`` loop runs unconditionally (both the NaN and non-NaN branches reach it),
 so a block whose fit failed still broadcasts its ``[NaN, NaN, NaN]`` row to every one of its
 particles, exactly like a successful block broadcasts its real ``tau``.
+Translates ``IntArrAnalysis_time.m:162-164`` of the campaign-specific variant.
 
 ### `write_extra_thresholds_sidecar`
 
@@ -3519,6 +3572,8 @@ compare the three techniques; `analyse` already returns all three unconditionall
 (see the module docstring), so this function only decides where the extra two get
 *persisted*, and the fidelity doctrine's "an enhancement writes a variable MATLAB never
 wrote" line draws that boundary at the ``.cdf`` file specifically, not at "on disk at all".
+The values come from ``IntArrAnalysis_time.m:159`` and ``:189``; the source writes only
+``threshhold_ak`` (``IntArrAnalysis_time.m:363``).
 
 ### `write_mat_workspace`
 
@@ -3557,6 +3612,7 @@ after the fit loop, so that is what is left in the workspace), ``width`` (the *f
 touched again), ``num_particles``, ``numparticles``, ``timehhmmss``, ``date``, ``int_arr``,
 ``intarr``, ``Dmax``, ``n`` (the *contour* loop's final counter, since ``:224`` resets it),
 ``dateString``, ``probeName``, ``infile``.
+Translates the ``save`` at ``IntArrAnalysis_time.m:331`` of the campaign-specific variant.
 
 ## `arrayprobe_uiops.intarr_plots`
 
@@ -3570,6 +3626,8 @@ def plot_intarr_contour(int_arr, timehhmmss, date, threshold, threshold_ww, thre
 
 ``:220-291`` -- draw the contoured inter-arrival-time figure with matplotlib.
 
+Source: ``IntArrAnalysis_time.m:220-291`` (production variant).
+
 ``int_arr``, ``timehhmmss``, ``date`` are the same per-particle arrays
 `arrayprobe.intarr_analysis.analyse` and `arrayprobe.intarr_analysis.
 contour_data` take. ``threshold``, ``threshold_ww``, ``threshold_ak`` are ``analyse``'s own
@@ -3579,6 +3637,97 @@ per-particle outputs (all three are always returned; see that module's docstring
 re-deriving it.
 
 Returns ``(fig, ax)``. Never called at import time; matplotlib is imported here, lazily.
+
+### `fit_and_cut_figure`
+
+```python
+def fit_and_cut_figure(inter_arrival_s, *, threshold_s=None, ax=None)
+```
+
+Histogram of the gaps between particles, with the two-mode fit and the cut lines.
+
+Positive gaps are binned on the logarithmic bins the threshold analysis itself uses
+(`arrayprobe_uiops.intarr_analysis.HIST_BINS`, 34 bins, 1e-7 to 1 s). The bars are
+**frequency per logarithmic width**: each bin's count divided by the total count and by the
+bin's width in natural-log units, so bars from samples of different size are comparable and
+sit on the same scale as the fitted curve. The y axis is labelled accordingly.
+
+The curve is the existing two-mode fit (`arrayprobe_uiops.intarr_analysis.
+block_thresholds`, which calls `arrayprobe_uiops.intarr.fit_bimodal_intarr`), drawn in
+full and as its two modes. Vertical lines mark the three thresholds that analysis returns:
+twice the short-gap peak, the fit minimum between the peaks and the histogram minimum between
+the peaks; ``threshold_s``, if given, adds the cut the run applied.
+
+When there are too few gaps, or the fit cannot be made, the histogram (and the run's cut) is
+still drawn and a note on the axes says why the fit and its lines are absent. Nothing here
+raises for a small or one-mode sample. ``ax`` draws onto an existing axes; otherwise a new
+figure is made. Returns the matplotlib Figure. Matplotlib is imported lazily.
+
+### `gap_size_figure`
+
+```python
+def gap_size_figure(inter_arrival_s, size_um, *, cut_s=None, ax=None, size_step_um=None)
+```
+
+Particle size against the time between particles, with the run's cut.
+
+A two-dimensional histogram of every particle on logarithmic axes: x is the time since the
+previous particle (s), y the particle size (um), colour the number of particles on a
+logarithmic scale. A fragment from a shattering event is expected short-gap and small; a
+naturally arriving particle spans the sizes and has long gaps. ``cut_s``, if given, is drawn
+as a vertical line labelled "cut applied in this run". The right-hand panel gives the size
+distribution (particles per size bin, logarithmic x) of the particles whose gap is shorter
+than the cut, against all particles.
+
+Gaps and sizes that are not finite and positive are dropped, and the note on the figure says
+how many particles that was. With fewer than 100 usable particles the figure carries a note
+instead of the density. Nothing is subsampled. ``ax`` draws the main panel onto an existing
+axes (the side panel is then inset to its right); otherwise a new figure is made. Returns the
+matplotlib Figure. Matplotlib is imported lazily.
+
+Size bins are log-spaced, but where sizes come in steps (``size_step_um``; None infers the
+step as the smallest positive difference between distinct sizes, ignored below 1 um) the bins
+below the size where a log bin exceeds the step are aligned to the step, so none is empty.
+
+### `cut_over_time_figure`
+
+```python
+def cut_over_time_figure(inter_arrival_s, seconds_of_day, *, cut_s, ax=None)
+```
+
+Particles per second and the share of short gaps, against time through the flight.
+
+Two strips share one time axis (HH:MM, UTC). Top: particles per second, all particles and
+those left after the cut (gap of at least ``cut_s`` seconds). Bottom: each second's share
+of particles whose gap is shorter than the cut, in per cent, with the flight-wide share as a
+dashed line labelled with its value. ``inter_arrival_s`` and ``seconds_of_day`` are
+per-particle and equally long. A time that decreases by more than 12 h is a midnight
+crossing and gets 86 400 s added from there on. Seconds with no particles are gaps in the
+lines, not zeros. Non-finite or negative gaps (and non-finite times) are dropped and their
+count noted on the figure. With fewer than 100 particles left the figure carries a note
+instead of lines. ``ax`` is the top strip of an existing figure; the bottom strip is then
+placed beneath it. Returns the matplotlib Figure. Matplotlib is imported lazily.
+
+### `poisson_check_figure`
+
+```python
+def poisson_check_figure(inter_arrival_s, seconds_of_day, *, cut_s=None, ax=None)
+```
+
+Do the gaps follow a Poisson (exponential) law at the local rate?
+
+Left: the share of gaps up to t against t (seconds, logarithmic), with the
+exponential law 1 - exp(-rate * t) at the median of the per-10-second-block rates (blocks
+of at least 50 particles; the rate is that block's particles divided by 10 s). Right: for
+each such block, the number of gaps shorter than ``cut_s`` seen against the number a
+Poisson stream at that block's own rate predicts, n * (1 - exp(-rate * cut_s)); logarithmic
+axes with a 1:1 line. Points above the line are blocks with more short gaps than chance
+allows. A block that saw none is drawn at 0.5. ``cut_s`` defaults to the shortest cut the
+figure can be asked about, 6e-6 s. Non-finite or negative gaps (and non-finite times) are
+dropped and their count noted; a midnight crossing gets 86 400 s added from there on. With
+fewer than 100 usable particles the figure carries a note instead of curves. ``ax`` is the
+left panel of an existing figure; the right panel is then placed beside it. Returns the
+matplotlib Figure. Matplotlib is imported lazily.
 
 ## `arrayprobe_uiops.sizedist_core`
 
@@ -3760,7 +3909,7 @@ The size measure available where the hollow decision is made.
 multiplication and then converts mm to micrometres (``* 1000``) to
 match the units `DEFAULT_THRESHOLD_UM` and the hand labels are
 stated in. Not a new geometric computation -- the same quantity, read
-one call earlier and in different units.
+one call earlier and in different units; the MATLAB write it mirrors is imgProc_sm.m:1356.
 
 ### `threshold_from_evidence`
 
@@ -3978,6 +4127,8 @@ def check_sd_schema(path: Any) -> None
 Assert ``path`` carries every variable `arrayprobe.combine.MATLAB_VARID`
 names, each at the on-disk index the MATLAB source reads by number.
 
+Source: the index reads at ``combine_sizedist.m:41-54`` (production variant).
+
 ``arrayprobe.combine`` itself reads by NAME (the combine stage's design rule:
 "read by name, assert by index") and trusts a v3.1.4-shaped ``sd`` file to
 have named things consistently with that hard-coded index table. A v3.5
@@ -3991,6 +4142,8 @@ def combine_sizedist(sd_files: Any, outfile: Any, *, flight_date: Any, summary_t
 ```
 
 The production fork's ``combine_sizedist.m``, over v3.5 ``sd`` files.
+
+Source: ``combine_sizedist.m:1-231`` (production variant, delivered 2026-08-20).
 
 Same contract as `arrayprobe.combine.combine_sizedist` -- this
 calls that function unmodified, after guarding the input schema -- plus
@@ -4014,3 +4167,9 @@ SdSchemaMismatch
 
 Returns the path written, and stamps a ``<outfile>.call`` sidecar
 recording the borrowing (`CALL_STAMP`) and the input file names.
+
+## `arrayprobe_uiops.atomic_io`
+
+Atomic partial-then-rename, retried briefly while a file is locked.
+
+*No public API declared (`__all__` empty or absent).*

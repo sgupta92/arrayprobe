@@ -136,6 +136,17 @@ PBPPROPS: tuple[tuple[str, str, str, str, str], ...] = (
     ("diodegaps", "Number of unshaded diodes between the first and last shaded diodes", "count", "short", "i0"),
 )
 
+#: CF attributes for ``rejectionflag`` (additive: no value changes). The column is a SUM of
+#: powers of two (``soda2_reject.pro``; bits combine, 255 unreachable), so CF
+#: ``flag_masks`` (bit tests), not ``flag_values`` (mutually exclusive values), is the
+#: fit. Masks are int8 like the variable, so bit 128 is stored as -128.
+REJECTIONFLAG_MASKS = (1, 2, 4, 8, 16, 32, 64, -128)
+REJECTIONFLAG_MEANINGS = (
+    "low_area_ratio below_interarrival out_of_size_range all_in_centre_in_violated"
+    " cluster water irregular_only depth_of_field_flag_clear"
+)
+REJECTIONFLAG_LONG_NAME = "Particle rejection code: sum of bits, 0 = accepted"
+
 #: The two PBP columns that are not tags of ``x`` (``soda2_particlesort.pro:293-294``).
 _NOT_X_TAGS = {"time", "rejectionflag"}
 
@@ -396,8 +407,12 @@ def open_pbp_ncdf(
                                 shuffle=False)  # :275-279
         var.longname = longname
         var.units = unit
+        if name == "rejectionflag":
+            var.setncattr("long_name", REJECTIONFLAG_LONG_NAME)
+            var.setncattr("flag_masks", np.array(REJECTIONFLAG_MASKS, dtype=np.int8))
+            var.setncattr("flag_meanings", REJECTIONFLAG_MEANINGS)
 
-    ncdfparticlefile = int(lower.get("ncdfparticlefile", 1))
+    ncdfparticlefile =int(lower.get("ncdfparticlefile", 1))
     if ncdfparticlefile == 2:
         # `:286-306` (particle-image output). IDL's `[diodedimid, slicedimid]` is
         # column-major, so the file declares (Slice, Diode) -- the package's

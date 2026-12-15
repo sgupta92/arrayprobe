@@ -1247,3 +1247,84 @@ def _load_soda2_config(doc: dict, path: Path, problems: _Problems) -> RunConfig:
                      enhancements_declared="enhancements" in doc,
                      run=run, source=str(path), soda2=dict(soda2),
                      outputs=outputs, arm=arm)
+
+
+#: Value kind of each setting :func:`schema` reports, keyed by ``(table, key)``. Only the kind is
+#: written here; which keys exist comes from the loader's own key sets, and :func:`schema` raises
+#: when a key has no kind (or a kind has no key), so a key added to the loader cannot be
+#: silently missing from a form built on the schema.
+_KIND: dict[tuple[str, str], str] = {
+    ("run", "engine"): "str", ("run", "preset"): "str", ("run", "raw"): "paths",
+    ("run", "out"): "path", ("run", "stages"): "str", ("run", "tas_file"): "path",
+    ("run", "probe"): "str", ("run", "tas_from_probe"): "paths", ("run", "presets"): "path",
+    ("run", "probe_case"): "str", ("run", "probe_case_module"): "str", ("run", "jit"): "bool",
+    ("fidelity", "profile"): "str", ("fidelity", "profile_module"): "str",
+    ("fidelity", "authordefaults"): "path",
+    ("shattering", "threshold_file"): "path", ("shattering", "ia_thresh_type"): "int",
+    ("export", "format"): "str",
+    ("combine", "borrowed"): "bool",
+    ("v35", "iQC"): "int", ("v35", "iNewHabit"): "int",
+    ("tas", "source"): "str", ("tas", "search"): "paths", ("tas", "cutoff_mps"): "float",
+    ("tas", "default_mps"): "float",
+    ("time_offset", "seconds"): "int", ("time_offset", "evidence"): "str",
+    ("time_offset", "tas_clock"): "str",
+    ("outputs", "faithful_attributed"): "bool", ("outputs", "enhanced_attributed"): "bool",
+    ("outputs", "arm"): "str", ("outputs", "analysis_ready"): "bool",
+    ("outputs", "zarr"): "bool", ("outputs", "parquet"): "bool",
+}
+
+
+def schema() -> list[dict[str, Any]]:
+    """Every setting a config file may carry, one row per key, for a form or a template.
+
+    Each row is ``{"table", "key", "kind", "engines"}`` plus ``"default"`` where the loader or
+    the policy class states one. ``kind`` is one of ``bool``, ``int``, ``float``, ``str``,
+    ``path``, ``paths``; ``engines`` lists the engines whose files accept the key.
+
+    The key sets are the loader's own (``_RUN_KEYS``, ``_SODA2_RUN_KEYS``, ``_SECTION_KEYS``,
+    ``_COMBINE_KEYS``, ``_V35_KEYS``, ``_TAS_KEYS``, ``_TIME_OFFSET_KEYS``, ``_OUTPUTS_KEYS``).
+    Left out on purpose: keys in ``_FORBIDDEN``; ``[thresholds]`` and ``[arm]``; ``[soda2]``
+    (the SODA-2 driver's own fields); ``[enhancements]`` (an open table of on/off switches
+    named by the installed enhancements package); and ``[masking].diodes``, a per-file table
+    rather than a single value. The result is deterministic and a fresh list on every call.
+    """
+    uiops = tuple(sorted(_ENGINES - {"soda2"}))
+    every = tuple(sorted(_ENGINES))
+    tables: list[tuple[str, tuple[str, ...], list[str]]] = [
+        ("run", uiops, sorted(_RUN_KEYS - {"engine"})),
+        ("run", every, ["engine"]),
+        ("run", ("soda2",), sorted(_SODA2_RUN_KEYS - {"engine"})),
+    ]
+    for name, section_keys in _SECTION_KEYS.items():
+        if name != "masking":
+            tables.append((name, uiops, sorted(section_keys)))
+    tables += [
+        ("combine", uiops, sorted(_COMBINE_KEYS)),
+        ("v35", ("3.5",), sorted(_V35_KEYS)),
+        ("tas", uiops, sorted(_TAS_KEYS)),
+        ("time_offset", ("3.5",), list(_TIME_OFFSET_KEYS)),
+        ("outputs", every, sorted(_OUTPUTS_KEYS)),
+    ]
+    policy = TasPolicy()
+    defaults: dict[tuple[str, str], Any] = {
+        ("tas", "cutoff_mps"): policy.cutoff_mps, ("tas", "default_mps"): policy.default_mps,
+        ("outputs", "analysis_ready"): True, ("outputs", "zarr"): False,
+        ("outputs", "parquet"): False,
+    }
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for table, engines, keys in tables:
+        for key in keys:
+            if (table, key) not in _KIND:
+                raise ConfigError(f"schema(): [{table}].{key} is accepted by the loader but "
+                                  f"has no entry in _KIND")
+            row: dict[str, Any] = {"table": table, "key": key, "kind": _KIND[(table, key)],
+                                   "engines": list(engines)}
+            if (table, key) in defaults:
+                row["default"] = defaults[(table, key)]
+            rows.append(row)
+            seen.add((table, key))
+    stale = sorted(set(_KIND) - seen)
+    if stale:
+        raise ConfigError(f"schema(): _KIND names {stale}, which the loader no longer accepts")
+    return rows

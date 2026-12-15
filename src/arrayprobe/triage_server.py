@@ -53,6 +53,8 @@ from pathlib import Path
 import netCDF4
 import numpy as np
 
+from arrayprobe_uiops.atomic_io import replace_with_retry
+
 from . import __version__, provenance
 from .constants import IMGPROC_CONFIG
 from .matlab_compat import HOLROYD_HABITS, REJECT_CODE_WORDS
@@ -370,7 +372,7 @@ def describe_queue(name: str) -> str:
     u_tok, _, s_tok = name[2:].partition("__S-")
     u = _describe_reason(u_tok, _UIOPS_REASON_TEXT)
     s = _describe_reason(s_tok, _SODA2_REASON_TEXT)
-    u_side = "UIOPS accepts" if u_tok == "accepted" else f"UIOPS rejects: {u}"
+    u_side = "UIOOPS accepts" if u_tok == "accepted" else f"UIOOPS rejects: {u}"
     s_side = "SODA-2 accepts" if s_tok == "accepted" else f"SODA-2 rejects: {s}"
     return f"{u_side} · {s_side}"
 
@@ -705,7 +707,7 @@ _QUEUE_LEGEND = (
     "Reject code: what the automatic screen said about this particle (H/h = hollow, "
     "accepted here). Smallest circle: diameter of the smallest circle enclosing the "
     "shadow. Habit: the Holroyd shape class from the shape test re-run on each image (a "
-    "UIOPS v3.5 file writes 's' for any small particle with an open centre, whatever its "
+    "UIOOPS v3.5 file writes 's' for any small particle with an open centre, whatever its "
     "shape); see the field guide below."
 )
 
@@ -1190,6 +1192,21 @@ VALID_PHASES = frozenset({"ice", "drizzle", "unsure"})
 #: question mark's key for "phase unsure", because ``u`` is the verdict's.
 _PHASE_KEYS = {"ice": "i", "drizzle": "d", "unsure": "q"}
 
+#: The keys the particle page handles itself, beyond the verdict, phase and count
+#: buttons (those carry their own ``data-key``). The page script reads this one map both to
+#: act on a key and to draw the "Keys" overlay, so the help cannot list a key the page ignores.
+#: ``action`` is what the handler does; ``text`` is the plain-words line the overlay shows.
+_PAGE_KEYS = {
+    "n": {"action": "next", "text": "Next particle"},
+    "ArrowRight": {"action": "next", "text": "Next particle"},
+    "p": {"action": "prev", "text": "Previous particle"},
+    "ArrowLeft": {"action": "prev", "text": "Previous particle"},
+    "?": {"action": "help", "text": "Show or hide this list of keys"},
+    "Escape": {"action": "escape",
+               "text": "Close this list, or leave the comment box so the keys work again"},
+    "Ctrl+Enter": {"action": "save-comment", "text": "Save the comment (in the comment box)"},
+}
+
 #: Labels that must not be fed to a classifier as ground truth. ``"unsure"``
 #: says the reviewer could not decide; ``"mixed"`` says the image holds more
 #: than one particle, so a single label is the wrong shape for it. Both are
@@ -1381,7 +1398,7 @@ def _save_second_verdict(decoded_dir: Path, flight: str, second: int, verdict: s
         p = _second_verdicts_path(decoded_dir, flight)
         tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8")
-        os.replace(tmp, p)
+        replace_with_retry(tmp, p)
         return data
 
 
@@ -2551,6 +2568,9 @@ STYLE = """<style>
         border:1px solid currentColor; border-radius:3px; padding:0 0.28em;
         opacity:0.75; margin-left:0.35em; }
   .keyhint { margin-top:var(--space-2); font-size:var(--text-s); }
+  .keys-overlay { margin-top:var(--space-2); padding:var(--space-2); border:1px solid var(--line);
+    border-radius:6px; background:var(--surface); color:var(--ink); font-size:var(--text-s); }
+  .keys-overlay td { padding:1px 8px 1px 0; }
   .keyhint kbd { margin-left:0; }
   .qh { font-size:1.1rem; margin:1.4rem 0 0.2rem; }
   .qcode { font-family:var(--font-data); font-size:0.72rem; color:var(--muted); }
@@ -2983,6 +3003,7 @@ class TriageServer(BaseHTTPRequestHandler):
     #: ``--run-root``. ``None`` until then: the first run launched from ``/run`` sets it to the
     #: output folder typed on the form, so its record is listed without a restart.
     run_root: Path | None = None
+    browse_root: Path | None = None
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *args):  # noqa: A003 -- quiet the default stderr spam
@@ -2997,10 +3018,24 @@ class TriageServer(BaseHTTPRequestHandler):
     def _flights(self) -> dict:
         return _discover_flights(self.decoded_dir, self.accept_unstamped)
 
-    def _send(self, body: bytes, content_type: str = "text/html; charset=utf-8", status: int = 200):
+    def _send(self, body: bytes, content_type: str = "text/html; charset=utf-8", status: int = 200,
+              etag: str | None = None, attachment: str | None = None):
         self.send_response(status)
+        if attachment is not None:
+            self.send_header("Content-Disposition", f'attachment; filename="{attachment}"')
+        if etag is not None:
+            self.send_header("ETag", etag)
+        if status == 304:
+            # Not Modified carries no body and no Content-Length (RFC 9110 15.4.5).
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            return
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        # Pages and JSON change with every poll; images are revalidated rather than reused
+        # blind, because a quick-look PNG's URL does not change when its file does.
+        self.send_header("Cache-Control",
+                         "no-cache" if content_type.startswith("image/") else "no-store")
         self.end_headers()
         self.wfile.write(body)
 
@@ -3015,6 +3050,25 @@ class TriageServer(BaseHTTPRequestHandler):
         of bad characters."""
         return flight in self._flights()
 
+    def _host_ok(self) -> bool:
+        """Accept only ``127.0.0.1:<port>``, ``localhost:<port>`` and the bound address.
+
+        A page on another site that rebinds its DNS name to 127.0.0.1 still sends its own
+        name in ``Host``, so this refuses it before any route runs."""
+        from arrayprobe import run_page
+        addr = self.server.server_address
+        assert isinstance(addr, tuple)  # an AF_INET/AF_INET6 server: (host, port, ...)
+        host, port = addr[:2]
+        return run_page.host_ok(self.headers, port, host)
+
+    def _refuse_foreign(self) -> bool:
+        """Send 403 and return True when the Host header is not this server's."""
+        if self._host_ok():
+            return False
+        self._send(json.dumps({"ok": False, "errors": ["host not allowed"]}).encode(),
+                   "application/json", status=403)
+        return True
+
     def do_GET(self):  # noqa: N802 -- required BaseHTTPRequestHandler name
         """Route a read request: the index, a flight, a particle, a rendered
         image, a cluster view, or a review queue.
@@ -3023,6 +3077,8 @@ class TriageServer(BaseHTTPRequestHandler):
         table, so the flight-name validation above sits on the one path each
         route takes to the filesystem and cannot be skipped by a new entry.
         """
+        if self._refuse_foreign():
+            return
         parsed = urllib.parse.urlparse(self.path)
         parts = [p for p in parsed.path.split("/") if p]
         qs = urllib.parse.parse_qs(parsed.query)
@@ -3033,9 +3089,183 @@ class TriageServer(BaseHTTPRequestHandler):
         try:
             if not parts:
                 self._send(self._render_index())
+            elif parts == ["browse"]:
+                from arrayprobe import run_page
+                if not run_page.same_origin(self.headers, self.server.server_address[1]):
+                    self._send(json.dumps({"ok": False,
+                                           "errors": ["cross-origin request refused"]}).encode(),
+                               "application/json", status=403)
+                else:
+                    status, body = run_page.list_dir(qs.get("dir", [""])[0], self.browse_root)
+                    self._send(json.dumps(body).encode(), "application/json", status=status)
             elif parts == ["run"]:
                 from arrayprobe import run_page
-                self._send(run_page.render_form().encode())
+                load = qs.get("load", [""])[0]
+                if load:
+                    loaded, problem = run_page.load_values(load, self.browse_root)
+                    page = run_page.render_form(values=loaded, message=problem)
+                else:
+                    page = run_page.render_form()
+                self._send(page.encode())
+            elif (parts[0] == "runs" and len(parts) == 3
+                  and parts[2] == "status.json"):
+                from arrayprobe import run_page
+                status, body = run_page.get_run_status_json(self.run_root, parts[1])
+                self._send(json.dumps(body).encode(), "application/json", status=status)
+            elif (parts[0] == "runs" and len(parts) == 3
+                  and parts[2] in ("levers", "levers.png")):
+                from arrayprobe import levers_page, run_page
+                record = run_page.lookup_run(self.run_root, parts[1])
+                if record is None:
+                    self._send(b"unknown run", "text/plain", status=404)
+                elif parts[2] == "levers":
+                    status, page = levers_page.render_levers(record, qs)
+                    self._send(page.encode(), status=status)
+                else:
+                    try:
+                        want_zip = qs.get("download", [""])[0] == "1"
+                        png = levers_page.levers_png(
+                            record, qs, qs.get("dark", [""])[0] == "1" and not want_zip)
+                        if want_zip:
+                            from arrayprobe import figure_export
+                            proc, _stamp = levers_page._proc_and_stamp(record)
+                            meta = figure_export.levers_metadata(record, qs, proc)
+                            self._send(figure_export.build_zip(png, meta, "levers"),
+                                       "application/zip",
+                                       attachment=figure_export.zip_filename(
+                                           f"{parts[1]}_levers"))
+                        else:
+                            self._send(png, "image/png")
+                    except (FileNotFoundError, ValueError, OSError, KeyError) as exc:
+                        self._send(str(exc).encode(), "text/plain", status=404)
+            elif parts[0] == "runs" and len(parts) == 3 and parts[2] == "levers_intarr.png":
+                from arrayprobe import levers_page, run_page
+                record = run_page.lookup_run(self.run_root, parts[1])
+                if record is None:
+                    self._send(b"unknown run", "text/plain", status=404)
+                else:
+                    try:
+                        _proc, stamp = levers_page._proc_and_stamp(record)
+                        self._send(levers_page.intarr_png(
+                            record, levers_page.intarr_us_from_query(stamp, qs),
+                            dark=qs.get("dark", [""])[0] == "1"), "image/png")
+                    except (FileNotFoundError, ValueError, OSError, KeyError) as exc:
+                        self._send(str(exc).encode(), "text/plain", status=404)
+            elif parts[0] == "runs" and len(parts) == 3 and parts[2] == "levers_intarr_time.png":
+                from arrayprobe import levers_page, run_page
+                record = run_page.lookup_run(self.run_root, parts[1])
+                if record is None:
+                    self._send(b"unknown run", "text/plain", status=404)
+                else:
+                    try:
+                        _proc, stamp = levers_page._proc_and_stamp(record)
+                        self._send(levers_page.intarr_time_png(
+                            record, levers_page.intarr_us_from_query(stamp, qs),
+                            dark=qs.get("dark", [""])[0] == "1"), "image/png")
+                    except (FileNotFoundError, ValueError, OSError, KeyError) as exc:
+                        self._send(str(exc).encode(), "text/plain", status=404)
+            elif (parts[0] == "runs" and len(parts) == 4 and parts[2] == "particle"
+                  and parts[3].endswith(".png") and parts[3][:-4].isdigit()):
+                from arrayprobe import levers_page, run_page
+                record = run_page.lookup_run(self.run_root, parts[1])
+                if record is None:
+                    self._send(b"unknown run", "text/plain", status=404)
+                else:
+                    try:
+                        self._send(levers_page.particle_png(record, int(parts[3][:-4])),
+                                   "image/png")
+                    except (FileNotFoundError, ValueError, OSError, KeyError) as exc:
+                        self._send(str(exc).encode(), "text/plain", status=404)
+            elif parts[0] == "runs" and len(parts) == 4 and parts[2] == "rejected":
+                from arrayprobe import levers_page, run_page
+                record = run_page.lookup_run(self.run_root, parts[1])
+                if record is None:
+                    self._send(b"unknown run", "text/plain", status=404)
+                else:
+                    status, page = levers_page.render_rejected(
+                        record, urllib.parse.unquote(parts[3]))
+                    self._send(page.encode("utf-8"), status=status)
+            elif parts[0] == "runs" and len(parts) == 3 and parts[2] == "window":
+                from arrayprobe import levers_page, run_page
+                record = run_page.lookup_run(self.run_root, parts[1])
+                if record is None:
+                    self._send(b"unknown run", "text/plain", status=404)
+                else:
+                    status, page = levers_page.render_window(
+                        record, qs.get("from", [""])[0], qs.get("to", [""])[0])
+                    self._send(page.encode("utf-8"), status=status)
+            elif (parts[0] == "runs" and len(parts) == 3
+                  and parts[2] in ("psd.json", "timeseries.json")):
+                from arrayprobe import run_page
+                status, data = run_page.get_run_plot_data(
+                    self.run_root, parts[1], parts[2].split(".")[0], qs.get("file", [""])[0])
+                if data is None:
+                    self._send(b"not found", "text/plain", status=404)
+                else:
+                    self._send(json.dumps(data).encode(), "application/json")
+            elif (parts[0] == "runs" and len(parts) == 3
+                  and parts[2] in ("results", "psd.png", "timeseries.png",
+                                    "rejects.png")):
+                from arrayprobe import run_page
+                if parts[2] == "results":
+                    status, page = run_page.get_run_results(self.run_root, parts[1])
+                    self._send(page.encode(), status=status)
+                else:
+                    tags: list[str] = []
+                    want_zip = qs.get("download", [""])[0] == "1"
+                    status, png = run_page.get_run_png(
+                        self.run_root, parts[1], parts[2].split(".")[0],
+                        qs.get("file", [""])[0],
+                        dark=qs.get("dark", [""])[0] == "1" and not want_zip,
+                        if_none_match=None if want_zip else self.headers.get("If-None-Match"),
+                        etag_out=tags)
+                    if want_zip and status == 200:
+                        from arrayprobe import figure_export
+                        kind = parts[2].split(".")[0]
+                        rec = run_page.lookup_run(self.run_root, parts[1]) or {}
+                        meta = figure_export.run_figure_metadata(rec, kind,
+                                                                 qs.get("file", [""])[0])
+                        self._send(figure_export.build_zip(png, meta, kind),
+                                   "application/zip",
+                                   attachment=figure_export.zip_filename(f"{parts[1]}_{kind}"))
+                        return
+                    self._send(png, "image/png" if status in (200, 304) else "text/plain",
+                               status=status,
+                               etag=tags[0] if tags and status in (200, 304) else None)
+            elif parts == ["compare"] or parts == ["compare.png"]:
+                from arrayprobe import compare_runs
+                qa, qb = qs.get("a", [""])[0], qs.get("b", [""])[0]
+                if parts == ["compare"]:
+                    status, page = compare_runs.render_compare(self.run_root, qa, qb)
+                    self._send(page.encode(), status=status)
+                else:
+                    want_zip = qs.get("download", [""])[0] == "1"
+                    status, png = compare_runs.get_compare_png(
+                        self.run_root, qa, qb,
+                        dark=qs.get("dark", [""])[0] == "1" and not want_zip)
+                    if want_zip and status == 200:
+                        from arrayprobe import figure_export
+                        meta = compare_runs.compare_export_metadata(self.run_root, qa, qb)
+                        self._send(figure_export.build_zip(png, meta, "compare"),
+                                   "application/zip",
+                                   attachment=figure_export.zip_filename(f"{qa}_vs_{qb}"))
+                        return
+                    self._send(png, "image/png" if status == 200 else "text/plain",
+                               status=status)
+            elif parts[0] == "notebooks":
+                from arrayprobe import notebook_pages
+                if len(parts) == 1:
+                    self._send(notebook_pages.render_list().encode())
+                else:
+                    status, page = notebook_pages.render_notebook(
+                        urllib.parse.unquote("/".join(parts[1:])))
+                    self._send(page.encode(), status=status)
+            elif parts == ["glossary"]:
+                from arrayprobe import run_page
+                self._send(run_page.render_glossary().encode())
+            elif parts == ["start"]:
+                from arrayprobe import run_page
+                self._send(run_page.render_start().encode())
             elif parts[0] == "runs" and len(parts) <= 2:
                 from arrayprobe import run_page
                 run_root = self.run_root
@@ -3235,16 +3465,60 @@ class TriageServer(BaseHTTPRequestHandler):
         per verdict, separate namespaces — is the first item of the Track V
         modernisation plan.
         """
+        from arrayprobe import run_page
+        if self._refuse_foreign():
+            return
+        # Every POST route (/run, /state-file, /second-verdict, /verdict, /verdict_bulk,
+        # /phase, /comment, /parts) writes, so every one needs a same-origin request.
+        if not run_page.same_origin(self.headers, self.server.server_address[1],
+                                    self.server.server_address[0]):
+            self._send(json.dumps({"ok": False,
+                                   "errors": ["cross-origin request refused"]}).encode(),
+                       "application/json", status=403)
+            return
         try:
             parsed = urllib.parse.urlparse(self.path)
             length = int(self.headers.get("Content-Length", 0))
+            if parsed.path == run_page.DEMO_ROUTE:
+                # A plain HTML form post: the body is ignored and the reply is a redirect.
+                self.rfile.read(length)
+                if TriageServer.run_root is None:
+                    self._send(run_page.DEMO_NO_RUN_ROOT.encode(),
+                               "text/plain; charset=utf-8", status=400)
+                    return
+                status, where = run_page.start_demo(
+                    self.headers, self.server.server_address[1], TriageServer.run_root,
+                    bound_host=self.server.server_address[0])
+                if status != 303:
+                    self._send(where.encode(), "text/plain; charset=utf-8", status=status)
+                    return
+                self.send_response(303)
+                self.send_header("Location", where)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             body = json.loads(self.rfile.read(length) or b"{}")
             if parsed.path == "/run":
                 from arrayprobe import run_page
                 status, reply = run_page.handle_post(body, self.headers,
-                                                     self.server.server_address[1])
+                                                     self.server.server_address[1],
+                                                     runs_root=TriageServer.run_root,
+                                                     bound_host=self.server.server_address[0])
                 if reply.get("run_id") and TriageServer.run_root is None:
                     TriageServer.run_root = Path(str(body["out"])).resolve()
+                self._send(json.dumps(reply).encode(), "application/json", status=status)
+                return
+            if parsed.path == "/run/open-folder":
+                from arrayprobe import open_folder
+                status, reply = open_folder.open_folder(str(body.get("folder", "")),
+                                                        TriageServer.run_root)
+                self._send(json.dumps(reply).encode(), "application/json", status=status)
+                return
+            if parsed.path == "/run/save":
+                root = TriageServer.browse_root or TriageServer.run_root or Path.cwd()
+                status, reply = run_page.save_settings(body, self.headers,
+                                                       self.server.server_address[1], root,
+                                                       bound_host=self.server.server_address[0])
                 self._send(json.dumps(reply).encode(), "application/json", status=status)
                 return
             if parsed.path == "/state-file":
@@ -4253,7 +4527,10 @@ document.querySelectorAll('button.bulk').forEach(function(b) {{
                    # the other way round.
                    "<kbd>&larr;</kbd>/<kbd>p</kbd> prev &middot; "
                    "<kbd>&rarr;</kbd>/<kbd>n</kbd> next &middot; "
-                   "<kbd>Esc</kbd> leaves the comment box so the keys work again</div>")
+                   "<kbd>Esc</kbd> leaves the comment box so the keys work again &middot; "
+                   "<a href='#' id='keys-link'>Keys (<kbd>?</kbd>)</a></div>"
+                   "<div id='keys-overlay' class='keys-overlay' role='dialog' "
+                   "aria-label='Keyboard keys' hidden></div>")
         phase_js = json.dumps(current_phase if current_phase in VALID_PHASES else None)
         habit_js = json.dumps(current_habit if current_habit in _habit_choices() else None)
         at_js = json.dumps(saved_hms)   # digits and colons, or null: safe in a script
@@ -4265,6 +4542,7 @@ document.querySelectorAll('button.bulk').forEach(function(b) {{
             "Comment not saved — Ctrl+Enter saves it, then the queue moves on."
             if on_saved_js else
             "Comment not saved — Ctrl+Enter or Save comment saves it.")
+        keymap_js = json.dumps(_PAGE_KEYS)
         script = f"""
 // One save path: every POST this page makes goes through post(), so the keyboard, the
 // verdict buttons and the phase buttons all write the same way.
@@ -4340,7 +4618,10 @@ function saveComment() {{
 if (commentBox) {{
   commentBox.addEventListener('input', markComment);
   commentBox.addEventListener('keydown', function(e) {{
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {{ e.preventDefault(); saveComment(); }}
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'
+        && KEYMAP['Ctrl+Enter'].action === 'save-comment') {{
+      e.preventDefault(); saveComment();
+    }}
   }});
 }}
 var commentSaveButton = document.getElementById('comment-save');
@@ -4550,6 +4831,55 @@ document.querySelectorAll('a[data-nav]').forEach(function(a) {{
   }});
 }});
 
+// The keys this page handles apart from the buttons' own data-key. One map: the handler below
+// acts on it and the overlay is drawn from it, so neither can drift from the other.
+var KEYMAP = {keymap_js};
+var keysOverlay = document.getElementById('keys-overlay');
+function keyName(k) {{
+  return k === 'ArrowRight' ? 'Right arrow' : k === 'ArrowLeft' ? 'Left arrow' : k;
+}}
+function drawKeys() {{
+  if (!keysOverlay || keysOverlay.dataset.drawn) return;
+  var rows = [];
+  document.querySelectorAll('button[data-key]').forEach(function(b) {{
+    var key = b.dataset.key;
+    var label = b.textContent.replace(/\\s+/g, ' ').trim();
+    if (label.slice(-key.length) === key) {{ label = label.slice(0, -key.length).trim(); }}
+    var what = b.classList.contains('phase') ? 'Phase: ' + label
+             : b.classList.contains('two-n') ? 'Two particles, how many are real: ' + label
+             : 'Label: ' + label;
+    rows.push([key, what]);
+  }});
+  var byAction = {{}};
+  Object.keys(KEYMAP).forEach(function(k) {{
+    var a = KEYMAP[k].action;
+    if (!byAction[a]) {{ byAction[a] = {{keys: [], text: KEYMAP[k].text}}; }}
+    byAction[a].keys.push(keyName(k));
+  }});
+  Object.keys(byAction).forEach(function(a) {{
+    rows.push([byAction[a].keys.join(' or '), byAction[a].text]);
+  }});
+  var table = document.createElement('table');
+  rows.forEach(function(r) {{
+    var tr = table.insertRow();
+    var kbd = document.createElement('kbd'); kbd.textContent = r[0];
+    tr.insertCell().appendChild(kbd);
+    tr.insertCell().textContent = r[1];
+  }});
+  var head = document.createElement('b'); head.textContent = 'Keys';
+  keysOverlay.appendChild(head); keysOverlay.appendChild(table);
+  keysOverlay.dataset.drawn = '1';
+}}
+function toggleKeys(show) {{
+  if (!keysOverlay) return;
+  drawKeys();
+  keysOverlay.hidden = (show === undefined) ? !keysOverlay.hidden : !show;
+}}
+var keysLink = document.getElementById('keys-link');
+if (keysLink) {{
+  keysLink.addEventListener('click', function(e) {{ e.preventDefault(); toggleKeys(); }});
+}}
+
 // Keyboard labelling: a labelling pass is hundreds
 // of particles, and reaching for the mouse each time is the whole cost. Keys
 // dispatch a CLICK on the existing button rather than POSTing themselves, so
@@ -4562,17 +4892,19 @@ document.addEventListener('keydown', function(e) {{
     // Escape hands the keyboard back, so a reviewer who has just typed a
     // comment can label with a keystroke instead of reaching for the mouse --
     // which is the whole reason the keys exist.
-    if (e.key === 'Escape') {{ t.blur(); }}
+    if (KEYMAP[e.key] && KEYMAP[e.key].action === 'escape') {{ t.blur(); }}
     return;
   }}
+  var spec = KEYMAP[e.key] || KEYMAP[e.key.toLowerCase()];
+  if (spec && spec.action === 'help') {{ e.preventDefault(); toggleKeys(); return; }}
+  if (spec && spec.action === 'escape') {{ toggleKeys(false); return; }}
   var k = e.key.toLowerCase();
   var b = document.querySelector("button.verdict[data-key='" + k + "']")
        || document.querySelector("button.phase[data-key='" + k + "']")
        || (twoRow && !twoRow.hidden
            && document.querySelector("button.two-n[data-key='" + k + "']"));
   if (b) {{ e.preventDefault(); b.click(); return; }}
-  var dir = (k === 'n' || e.key === 'ArrowRight') ? 'next'
-          : (k === 'p' || e.key === 'ArrowLeft') ? 'prev' : null;
+  var dir = (spec && (spec.action === 'next' || spec.action === 'prev')) ? spec.action : null;
   if (dir) {{
     var a = document.querySelector("a[data-nav='" + dir + "']");
     if (a) {{ e.preventDefault(); goWhenIdle(a.getAttribute('href')); }}
@@ -5061,11 +5393,16 @@ def _with_labelled_status(actions_html: str, record) -> str:
 def run(decoded_dir: Path, port: int = 8765, queue_file: Path | None = None,
         reviewer: str | None = None, accept_unstamped: bool = False,
         met_dir: Path | None = None, state_file: Path | None = None,
-        state_var: str | None = None, run_root: Path | None = None):
+        state_var: str | None = None, run_root: Path | None = None,
+        browse_root: Path | None = None):
     """Start the server on localhost and block until interrupted.
 
     ``run_root`` is the folder whose ``_runs/`` the Run page lists at ``/runs``. Left ``None``,
     the first run launched from ``/run`` sets it to the output folder typed on the form.
+
+    ``browse_root`` confines the Run page's folder picker (``/browse``) and its run-file
+    loader (``/run?load=``) to one folder. ``arrayprobe gui`` sets it to the working folder
+    unless ``--browse-anywhere`` is given; left ``None``, neither is confined.
 
     ``accept_unstamped`` indexes products whose provenance is unrecorded. Default False: they
     are refused and named on the index page instead (:func:`_discover_flights`). The banner
@@ -5093,6 +5430,7 @@ def run(decoded_dir: Path, port: int = 8765, queue_file: Path | None = None,
     TriageServer.purposes = _queue_purposes(queue_data)
     TriageServer.second_choices = _second_choices(queue_data)
     TriageServer.run_root = run_root
+    TriageServer.browse_root = browse_root
     server = ThreadingHTTPServer(("127.0.0.1", port), TriageServer)
     print(f"Particle Triage running at http://127.0.0.1:{port}/  (Ctrl+C to stop)")
     print(f"Decoded dir: {decoded_dir}")

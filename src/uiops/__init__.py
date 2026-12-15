@@ -257,6 +257,29 @@ CATALOGUE: dict[str, Entry] = {
         "TOOLING: it reproduces no MATLAB file and computes nothing"),
     "triage_server": _t("the triage GUI"),
     "run_page": _t("the triage GUI's Run page"),
+    "compare_runs": _t(
+        "the GUI's side-by-side comparison of two runs' written products; "
+        "reads only"),
+    "figure_export": _t(
+        "packs a GUI figure and the data behind it into a zip for download; "
+        "reads only"),
+    "gallery": _t(
+        "the notebook gallery's registry, run roles and parameter injection; "
+        "computes no product"),
+    "gui_glossary": _t("the GUI's glossary of terms; text only"),
+    "gui_plot": _t("the GUI's interactive figure drawing (canvas plots); computes no product"),
+    "levers": _t(
+        "re-judges a run's particles under reject thresholds chosen on the GUI's settings page, "
+        "using the engine's own tests; writes no product"),
+    "levers_page": _t("the GUI's acceptance-settings page around levers; writes no product"),
+    "notebook_pages": _t("lists and renders the example notebooks in the GUI; reads only"),
+    "open_folder": _t("opens a run's output folder in the file browser from the GUI"),
+    "quicklook": _t(
+        "quick-look plots and a summary of a written size-distribution file; "
+        "reads only"),
+    "tools.make_realistic_demo_flight": _t(
+        "builds the synthetic demo flight the GUI and quick start run; synthetic data, "
+        "reproduces no MATLAB file"),
     "triage_context": _t("what the triage pages show beside a particle"),
     "tune": _t("the tune package root"),
     "tune.settings": _t(

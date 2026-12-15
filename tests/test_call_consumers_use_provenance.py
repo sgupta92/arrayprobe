@@ -56,6 +56,10 @@ PROVENANCE_IMPORTS = ("arrayprobe.provenance", "provenance")
 #: The work package that introduced this check
 #: owns only the parser and these two tests, so nothing below is edited by it.
 EXEMPT: dict[str, str] = {
+    "src/arrayprobe/gallery/__init__.py":
+        "Classifies the output names a run recorded into fixed roles by suffix alone "
+        "(_role_of: a name ending '.call' is the 'call' role); it never opens or parses a "
+        "sidecar, so it reads no stamp and cannot infer an engine from one's absence.",
     "src/arrayprobe/cli.py":
         "Uses arrayprobe.provenance for every stamp it writes or reads (provenance.write, "
         "provenance.report, provenance.engine_of), but through a stand-in, provenance = "

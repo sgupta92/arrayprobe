@@ -209,10 +209,15 @@ PAGE_GROUPS: list[tuple[str, str, str, list[str]]] = [
     ("arrayprobe", "18-api-cli-tools.md",
      "API reference: the CLI and visualisation tool", [
         "cli.py", "config_init.py", "__main__.py", "triage_server.py", "triage_context.py",
-        "run_page.py",
+        "run_page.py", "quicklook.py", "gallery/__init__.py",
+        # The GUI pages.
+        "levers.py", "levers_page.py", "compare_runs.py",
+        "gui_plot.py", "figure_export.py", "notebook_pages.py",
+        "gui_glossary.py", "open_folder.py",
         "diagnostic_views.py",
         "review_sampling.py", "review_agreement.py",
-        "tools/__init__.py", "tools/make_demo_flight.py", "tools/make_tas_file.py",
+        "tools/__init__.py", "tools/make_demo_flight.py",
+        "tools/make_realistic_demo_flight.py", "tools/make_tas_file.py",
         "tools/probe_comparison.py",
         # Arrived 2026-09-16 with a merged lane. The coverage check refused to
         # build until it was classified, which is the check doing its job: a
@@ -257,9 +262,13 @@ PAGE_GROUPS: list[tuple[str, str, str, list[str]]] = [
     ("arrayprobe_uiops", "20-api-v35-pipeline.md",
      "API reference: the v3.5 port -- pipeline, reader and reject", [
         "imgproc.py", "provenance.py", "decode_naming.py", "diode_mask.py",
+        # The per-particle decision-path bit layout (constants and encode/decode, no I/O).
+        "particle_provenance.py", "provenance_view.py",
         # The opt-in export of decoded 2D-S images to NCAR's RAF OAP format, and the reader
         # its round-trip test uses: post-processing beside the S2 decoder.
         "export_oap.py", "oap_read.py",
+        # The opt-in SPIF (Single Particle Image Format) export of the same decode.
+        "export_spif.py",
         # The netCDF layer both engines share (nothing outside v3.1.4 imports it); arrayprobe.ncio
         # re-exports it, so the v3.1.4 page keeps documenting the shim.
         "ncio.py",
@@ -325,6 +334,8 @@ PAGE_GROUPS: list[tuple[str, str, str, list[str]]] = [
         # 2026-10-04: the sd/proc gross-failure sanity check.
         "product_sanity.py",
         "combine.py",
+        # The retrying rename the stamp writers and the driver share for .partial files.
+        "atomic_io.py",
     ]),
     ("arrayprobe_soda2", "21-api-soda2.md",
      "API reference: the SODA-2 port", [

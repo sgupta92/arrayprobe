@@ -44,13 +44,13 @@ exist for this module.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Any
 
 from arrayprobe_uiops import combine_fork as _fork_combine
 
 from . import ncio
+from .atomic_io import replace_with_retry
 
 __all__ = [
     "BORROWED_FROM",
@@ -96,6 +96,8 @@ def check_sd_schema(path: Any) -> None:
     """Assert ``path`` carries every variable :data:`arrayprobe.combine.MATLAB_VARID`
     names, each at the on-disk index the MATLAB source reads by number.
 
+    Source: the index reads at ``combine_sizedist.m:41-54`` (production variant).
+
     ``arrayprobe.combine`` itself reads by NAME (the combine stage's design rule:
     "read by name, assert by index") and trusts a v3.1.4-shaped ``sd`` file to
     have named things consistently with that hard-coded index table. A v3.5
@@ -133,7 +135,7 @@ def _write_call_sidecar(outfile: Path, sd_files: Any) -> None:
     sidecar = outfile.with_name(f"{outfile.name}.call")
     partial = sidecar.with_name(f"{sidecar.name}.partial")
     partial.write_text(content, encoding="utf-8")
-    os.replace(partial, sidecar)
+    replace_with_retry(partial, sidecar)
 
 
 def combine_sizedist(
@@ -147,6 +149,8 @@ def combine_sizedist(
     creation_time: Any = None,
 ) -> Any:
     """The production fork's ``combine_sizedist.m``, over v3.5 ``sd`` files.
+
+    Source: ``combine_sizedist.m:1-231`` (production variant, delivered 2026-08-20).
 
     Same contract as :func:`arrayprobe.combine.combine_sizedist` -- this
     calls that function unmodified, after guarding the input schema -- plus

@@ -73,7 +73,7 @@ python -m unittest discover -s tests -p "test_*.py"
 ```
 
 From a clone, **a run collects 4,728 tests on this release, no MATLAB, no Octave, no reference
-data required** (the shipped source holds 5311 test methods; modules that need the upstream
+data required** (the shipped source holds 5840 test methods; modules that need the upstream
 source trees skip as a whole). The upstream sources are not redistributed:
 `python scripts/fetch_upstream.py --dest <dir>` downloads them at the pinned commit, checks each
 against the SHA-256 manifests in `scripts/upstream/`, and prints the environment-variable lines the
@@ -140,7 +140,7 @@ Started from `examples/`, every notebook fails on its second cell with
 ### Verifying a download
 
 `SHA256SUMS` is attached to each GitHub Release (for this one, the
-[v0.2.0 GitHub Release](https://github.com/sgupta92/arrayprobe/releases/tag/v0.2.0)). Put it in
+[v0.3.0 GitHub Release](https://github.com/sgupta92/arrayprobe/releases/tag/v0.3.0)). Put it in
 the root of the unpacked source and run:
 
 ```bash

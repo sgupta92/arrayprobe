@@ -85,12 +85,17 @@ arrayprobe run demo/run.toml demo/base160101000000.2DS --yes
 
 Off on the ORACLES 2D-S/HVPS lineage, which reproduces an archived product. The empty-size-distribution refusal (`--accept-implausible`) changes no number and is not a correction.
 
+`hollow_window_fix` is not in this table because it is off by default: the v3.5 hollow test
+samples one pixel off the particle centre, so solid particles 2-4 pixels across are flagged hollow
+and their habit set to `'s'`. Turn it on with `[enhancements] hollow_window_fix = true` or
+the batch driver's `--hollow-window on`.
+
 Each off-switch is a key in the run file's `[enhancements]` table, which `arrayprobe run` reads;
 `protective = false` turns off every correction in the table except `stray_pixel_fix` and
 `ncar_2dc_timing_fix`. Each correction is recorded in the stage's `.call` stamp. Detail, stamps and
 the reasoning behind each are in [the developer documentation](developer/README.md).
 
-A 2D-S with no archived product defaults to `--tas-grid regular` when the run has
+A 2D-S with no archived product defaults to `--tas-grid regular` when a batch driver run has
 a `--tas-source` chain; `--tas-grid probe`, `protective = false` or `tas_grid_fix = false` keeps the
 probe's own grid.
 

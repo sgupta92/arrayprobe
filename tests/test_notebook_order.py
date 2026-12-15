@@ -87,7 +87,7 @@ class TestOrderRegistry(unittest.TestCase):
         self.assertEqual(list(range(len(order))), [e["number"] for e in order])
         for e in order:
             # A track folder, then the notebook's position within that track.
-            self.assertRegex(e["name"], r"^[1-7]_[a-z0-9_]+/\d{2}_[a-z0-9_]+\.ipynb$")
+            self.assertRegex(e["name"], r"^[0-7]_[a-z0-9_]+/\d{2}_[a-z0-9_]+\.ipynb$")
             self.assertEqual(e["track"], e["name"].split("/")[0])
 
     def test_a_every_notebook_is_listed_and_every_entry_exists(self):

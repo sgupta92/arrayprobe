@@ -57,7 +57,9 @@ def notebook_problems(path: Path) -> list[str]:
 class TestNoCollapsedContinuations(unittest.TestCase):
 
     def test_no_example_notebook_cell_has_a_collapsed_line(self):
+        gallery = REPO_ROOT / "src" / "arrayprobe" / "gallery" / "notebooks"
         notebooks = [p for p in sorted((REPO_ROOT / "examples").rglob("*.ipynb"))
+                     + sorted(gallery.glob("*.ipynb"))
                      if ".ipynb_checkpoints" not in p.parts]
         self.assertTrue(notebooks, "no example notebooks found")
         self.assertEqual([m for nb in notebooks for m in notebook_problems(nb)], [])

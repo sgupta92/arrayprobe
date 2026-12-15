@@ -129,6 +129,7 @@ def robust_nlinfit(x, y, model, beta0, *, robust=True, tune=_BISQUARE_TUNE,
     robust scale of the residuals, compute bisquare weights from the scaled
     residuals, refit weighted, repeat until the parameter vector stops moving
     (or ``max_iter`` is reached -- MATLAB's own ``MaxIter`` cap, matched here).
+    The MATLAB call it stands in for is ``IntArrAnalysis_time.m:153-154``.
     """
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)

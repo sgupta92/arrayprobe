@@ -107,6 +107,45 @@ def _cli_string_hits() -> list[str]:
     return found
 
 
+# Who decided something, in a shipped comment or docstring: "user-directed 2026-08-22",
+# "Author's airspeed ruling". State the behaviour and its reason instead. Not matched: the
+# "author-editable" defaults feature and the original MATLAB/SODA-2 authors.
+_ATTRIBUTION = re.compile(r"\buser-directed\b|\bauthor-directed\b|\bauthor's\b[^\n]*\bruling\b"
+                          r"|\bper the author\b|\bthe author said\b", re.I)
+
+# Exact (file, phrase) pairs allowed to match _ATTRIBUTION; empty while none is needed.
+_ATTRIBUTION_ALLOWED: set[tuple[str, str]] = set()
+
+_SOURCE_ROOTS = ("src", "enhancements_uiops/src", "enhancements_soda2/src")
+
+
+def _attribution_hits(base: Path = ROOT, roots: tuple[str, ...] = _SOURCE_ROOTS) -> list[str]:
+    """Comments and docstrings in the shipped packages, scanned for decision attributions."""
+    import ast
+    import io
+    import tokenize
+    found = []
+    for py in sorted(p for r in roots if (base / r).is_dir() for p in (base / r).rglob("*.py")):
+        text = py.read_text(encoding="utf-8")
+        rel = py.relative_to(base).as_posix()
+        spans = [(tok.start[0], tok.string)
+                 for tok in tokenize.generate_tokens(io.StringIO(text).readline)
+                 if tok.type == tokenize.COMMENT]
+        for n in ast.walk(ast.parse(text)):
+            if (isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                    and n.body and isinstance(n.body[0], ast.Expr)
+                    and isinstance(n.body[0].value, ast.Constant)
+                    and isinstance(n.body[0].value.value, str)):
+                first = n.body[0].value.lineno
+                spans += [(first + i, line)
+                          for i, line in enumerate(n.body[0].value.value.splitlines())]
+        for lineno, line in sorted(spans):
+            m = _ATTRIBUTION.search(line)
+            if m and (rel, m.group(0).lower()) not in _ATTRIBUTION_ALLOWED:
+                found.append(f"{rel}:{lineno}: {line.strip()[:100]}")
+    return found
+
+
 class TheUserPagesKeepTheReviewedWording(unittest.TestCase):
 
     def test_pages_were_found(self):
@@ -144,6 +183,11 @@ class TheUserPagesKeepTheReviewedWording(unittest.TestCase):
         self.assertEqual(found, [], "a user-visible page, help text or message names no internal "
                                     "decision or its date; state the behaviour instead")
 
+    def test_no_shipped_comment_or_docstring_credits_a_decision(self):
+        self.assertEqual(_attribution_hits(), [],
+                         "a shipped comment or docstring says what the code does and why, not "
+                         "who decided it or when")
+
     def test_page_numbers_are_unique(self):
         prefixes: dict[str, list[str]] = {}
         for page in sorted(DOCS.glob("[0-9][0-9]-*.md")):
@@ -177,6 +221,21 @@ class TheGuardsFire(unittest.TestCase):
         self.assertTrue(_DECISION_NOTE.search("the largest UIOPS tas_max, author-confirmed)"))
         self.assertFalse(_campaign_prose("``ORACLES_REJECT`` (area_ratio_z 0.5)"))
         self.assertFalse(_campaign_prose("Default to ``\"ORACLES\"``/``\"2DS\"``"))
+        self.assertFalse(_ATTRIBUTION.search("author-editable defaults"))
+        self.assertFalse(_ATTRIBUTION.search("as the original MATLAB author wrote it"))
+
+    def test_the_attribution_scan_catches_a_planted_comment_and_docstring(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg = Path(tmp) / "src" / "pkg"
+            pkg.mkdir(parents=True)
+            (pkg / "mod.py").write_text(
+                '"""Module.\n\nUser-directed 2026-08-22: keep it."""\n'
+                "x = 1  # Author's airspeed ruling: never drop\n"
+                "y = 'per the author'  # a string literal, not a comment\n",
+                encoding="utf-8")
+            hits = _attribution_hits(Path(tmp), ("src",))
+        self.assertEqual([h.split(":")[1] for h in hits], ["3", "4"], hits)
 
 
 # A repository sweep: run before every full suite by the pre-suite gate

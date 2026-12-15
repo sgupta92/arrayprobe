@@ -1,0 +1,16 @@
+{
+  "source_urls": [
+    "https://graemenott.github.io/SPIF/spif_definition.html",
+    "https://graemenott.github.io/SPIF/_sources/structure.rst.txt"
+  ],
+  "fetched": "2026-12-12",
+  "note": "spif_definition's rst source returned 404; names read from the rendered HTML. The page lists timestamp attributes under the prefix 'time:' but its prose names 'timestamp:units' and 'timestamp:comment'; the attributes are written on 'timestamp'. No concrete version number is published (only 'SPIF-n.m').",
+  "root_attributes": ["Conventions", "title"],
+  "instrument_variables": ["value", "shadow", "start_time", "resolution", "resolution_err", "array_rate", "array_size", "image_size", "wavelength", "arm_separation", "antishatter_tips"],
+  "instrument_dimensions": ["pixel", "bit"],
+  "groups": ["core", "raw"],
+  "core_dimensions": ["image_num", "pixel"],
+  "core_variables": ["image", "timestamp", "startpixel", "width", "height", "overload"],
+  "timestamp_attributes": ["standard_name", "timezone", "long_name", "units", "ancillary_variables"],
+  "raw_dimensions": ["buffer"]
+}

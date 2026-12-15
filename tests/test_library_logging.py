@@ -131,6 +131,9 @@ PRINT_ALLOWLIST = frozenset({
     # whoever typed it. Same class as attributed_export.py above; the library functions in
     # both modules print nothing. Added 2026-10-05 when both landed.
     "arrayprobe_uiops/export_oap.py",
+    # `python -m arrayprobe_uiops.export_spif` -- one print, inside `main()`, its result line
+    # ("<out>: N images"). Same class. Added 2026-12-12.
+    "arrayprobe_uiops/export_spif.py",
     # Listed only where the module exists: the public release holds `populations` back.
     *(("arrayprobe_uiops/populations.py",)
       if (SRC / "arrayprobe_uiops/populations.py").is_file() else ()),

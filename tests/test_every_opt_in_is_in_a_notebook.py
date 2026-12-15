@@ -363,6 +363,28 @@ V314_ENGINE_ONLY_PENDING = frozenset({"keyword:write_provenance"})
 NASA_AMES_ONLY_PENDING = frozenset({"keyword:round_seconds", "keyword:drop_missing"})
 
 PENDING: dict[str, str] = {
+    "cli-flag:--realistic": "arrayprobe make-demo-flight --realistic writes the synthetic "
+                            "demo flight used by the GUI's Start page; a test-data choice, "
+                            "not a processing one.",
+    "keyword:return_truth": "make_realistic_demo_flight.build_realistic_demo_flight("
+                            "return_truth=True) also returns the invented truth; for tests.",
+    "keyword:dark": "arrayprobe.quicklook and run_page figure helpers (dark=True): the GUI's "
+                    "dark-theme figure variant, chosen by the browser; no processing choice.",
+    "keyword:ended": "run_page.stage_timeline(ended=...): the GUI run page's stage display "
+                     "for a run that has stopped; no processing choice.",
+    "keyword:finished_ok": "run_page.stage_timeline(finished_ok=...): marks stages a "
+                           "successful run never needed; GUI display only.",
+    "cli-flag:--no-browser": "arrayprobe gui --no-browser starts the Run page server without "
+                             "opening a browser; a GUI launch flag has no notebook.",
+    "cli-flag:--browse-anywhere": "arrayprobe gui --browse-anywhere lets the Run page's folder "
+                                  "picker and run-file loader leave the working folder; a GUI "
+                                  "launch flag has no notebook.",
+    "keyword:particle_provenance": "imgproc_sm_v35(particle_provenance=True) writes the "
+                                   "per-particle provenance variable; the driver flag "
+                                   "--provenance on|off selects it. Covered by "
+                                   "tests/test_particle_provenance.py and "
+                                   "test_particle_provenance_driver.py; no example "
+                                   "notebook demonstrates it yet.",
     "cli-flag:--json": "arrayprobe tune settings --json (the table with every source line) and "
                        "arrayprobe tune diodes --json (the stuck-diode report); owned by the "
                        "tuning-loop notebook queued with the notebook work of 2026-10-01 "

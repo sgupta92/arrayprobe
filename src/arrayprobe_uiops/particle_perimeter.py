@@ -23,6 +23,8 @@ BACKGROUND = 49  # ASCII '1': background, also used for the padded border
 def particle_perimeter(image_buffer):
     """Faithful port of ParticlePerimeter.m.
 
+    Source: ``ParticlePerimeter.m:11-20`` (UIOOPS v3.5; v3.1.4 identical).
+
     image_buffer: 2D sequence of ASCII codes (int), where SHADOWED (48)
     marks a shadowed pixel and any other value is background.
 
@@ -60,6 +62,8 @@ def particle_perimeter(image_buffer):
 
 def particle_perimeter_setbased(image_buffer):
     """Independent re-derivation of the same quantity, for cross-validation.
+
+    Computes the quantity of ``ParticlePerimeter.m:11-20``; not a port of it.
 
     Treats shadowed pixels as a coordinate set and counts those with at
     least one of their 4 neighbors missing from the set -- neighbors

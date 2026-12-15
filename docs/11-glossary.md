@@ -105,7 +105,7 @@ populations, each measured on its own.
 | **engine** | Which translated codebase runs: `3.5` (the default) or another named in [Choosing an engine](27-choosing-an-engine.md). |
 | **profile** | The variant of an engine's behaviour and reject thresholds a run follows, such as `stock-v3.5`; chosen explicitly, never a tuning knob ([Configuration](06-configuration.md#step-3--choose-the-engine-and-profile)). |
 | **preset** | A named set of one campaign's settings for one probe (probe, channel, project, sizing method, sample-area method, pressure and temperature), chosen with `--preset` or `[run].preset`. |
-| **regime** | A named set of eight thresholds for a cloud type (`liquid-warm`, `ice`, `mixed`), chosen with `--regime` ([what a regime carries](06-configuration.md#what-a-regime-carries)). |
+| **regime** | A named set of eight thresholds for a cloud type (`liquid-warm`, `ice`, `mixed`), chosen with the batch driver's `--regime` ([what a regime carries](06-configuration.md#what-a-regime-carries)). |
 | **S2** | The decode stage (`2` in the `stages` setting of `arrayprobe run`): turns a raw probe file into a decoded image file plus its `.tas.csv` true-air-speed sidecar. The driver's log lines for it begin `S2`. |
 | **S3** | The framing stage (`3` in `stages`): frames particles out of the decoded images and writes the per-particle `proc` file. |
 | **S4** | The size-distribution stage (`4` in `stages`): computes one-second size distributions and writes the `sd` file. The combine step that follows is `c` in `stages` and has no S number. |

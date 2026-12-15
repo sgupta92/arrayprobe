@@ -367,7 +367,7 @@ def _libm_pow(base: np.ndarray, exponent: float) -> np.ndarray:
     return out.reshape(np.shape(base))
 
 def fix_multiday_particle_times(image_time_hhmmssall: np.ndarray) -> tuple[np.ndarray, bool]:
-    """v3.5's replacement for the ``image_time_hhmmssall`` midnight rollover.
+    """v3.5's replacement for the ``image_time_hhmmssall`` rollover (``sizeDist.m:788-805``).
 
     v3.1.4 (``:657-658``; the same idiom corrects ``timehhmmss`` at v3.1.4
     ``:98-99`` / v3.5 ``:130-131``, reused here via
@@ -469,7 +469,7 @@ def apply_flight_day_carryover(
 def resolve_particle_blocks(
     image_time_hhmmssall: np.ndarray, num_of_part: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """v3.5's replacement for the ``start_all``/``count_all`` resolution.
+    """v3.5's replacement for the ``start_all``/``count_all`` resolution (``sizeDist.m:834-859``).
 
     v3.1.4 finds one-second block starts in file order, sorts them by time,
     de-duplicates by first-occurrence, and only THEN computes ``count_all``
@@ -552,7 +552,7 @@ def resolve_particle_blocks(
 def overload_dead_time(
     int_arr: np.ndarray, dof_overload: np.ndarray, probetype: int = 2
 ) -> float:
-    """v3.1.4 ``:813`` / v3.5 ``:1116-1126``, the ``else`` arm's ``time_interval72``.
+    """v3.1.4 ``:813`` / v3.5 ``sizeDist.m:1115-1126``, the ``else`` arm's ``time_interval72``.
 
     v3.1.4 computed the same sum and silently reset it to 0 whenever it
     exceeded 1 second ("EXPERIMENTAL correction... Joe Finlon 02/09/18").
@@ -564,7 +564,7 @@ def overload_dead_time(
     ``else`` arm that probetypes 1 AND 2 both reach (``:1111``'s ``if`` takes
     probetypes 0 and 3 down the ``rec_start`` path instead).  So a probetype-1
     (CIP/PIP) run takes the bare ``sum(int_arr(DMT_DOF_SPEC_OVERLOAD~=0))`` of
-    ``:1116`` with **no warning and no cap** -- a probetype-1 second whose
+    ``:1115`` with **no warning and no cap** -- a probetype-1 second whose
     overload sum exceeds 1 s writes that value through, where the same sum on a
     2D-S is clamped to 1.  Ported as a gate, not "fixed" to apply everywhere.
     ``probetype`` defaults to 2 so existing probetype-2 call sites are
@@ -1045,7 +1045,7 @@ def run(
     refuses by name, so only ``mmethod=0`` runs.
 
     ``software`` is required, no default -- v3.5 reads it from a
-    ``version.txt`` beside the MATLAB source at runtime (``:2033-2035``,
+    ``version.txt`` beside the MATLAB source at runtime (``:2030-2032``,
     "Added dynamic software version to netCDF metadata"), the same cwd-relative,
     unchecked-``fopen`` pattern already found and named an upstream finding for
     ``read_binary_SPEC.m`` and ``imgProc_sm.m``.  Reproducing the
@@ -1165,7 +1165,7 @@ def run(
 
     f = ncio.open(infile, "nowrite")
     try:
-        # v3.5 sizeDist.m:100-108 -- `ncinfo(infile)` / `{pbpinfo.Variables.Name}`,
+        # v3.5 sizeDist.m:115-116 -- `ncinfo(infile)` / `{pbpinfo.Variables.Name}`,
         # read here through `.dataset` deliberately: this is metadata
         # enumeration (variable NAMES), never data, so none of the
         # shape/orientation contract `.dataset`'s own docstring warns ported
@@ -1286,7 +1286,7 @@ def _read_block(gv, i, old_style, i_create_aspect_ratio, probetype, total_pc1, t
     # `:975-977` -- probetype 1 ONLY: every particle in an overloaded
     # DOF sample is marked rejected with 'D'. No such mark exists for
     # probetype 2, which is why the same second on a 2D-S keeps its
-    # particles and only loses the dead TIME (`:1116`) instead.
+    # particles and only loses the dead TIME (`:1115`) instead.
     if probetype == 1:
         auto_reject[dof_overload != 0] = ord("D")
     return (auto_reject, im_width, im_length, area, perimeter, habit1, centerin,
@@ -1314,7 +1314,7 @@ def _interarrival(f, vid, start, count, start_all_max, time_in_seconds, probetyp
     # probetype 2 (`<-10`, 2^32-1) and probetype 0 (`<0`, 2^24-1) ONLY.
     # There is no `elseif 1==probetype` arm, so a CIP/PIP run gets no
     # rollover correction of any kind and its negative interarrival
-    # times fall straight through to `:1046`'s `int_arr(int_arr<0)=0`.
+    # times fall straight through to `:1045`'s `int_arr(int_arr<0)=0`.
     # Preserved as written.
     if probetype == 2:
         roll = int_arr < -10
@@ -1881,7 +1881,7 @@ def _run(
 def fix_time_grid(timehhmmss):
     """Default-on v3.5 correction for the duplicated-and-skipped seconds of the S4 time vector.
 
-    ``read_binary_SPEC.m:301-302`` writes each primary record's header time, and S4 floors it
+    ``read_binary_SPEC.m:418`` writes each primary record's header time, and S4 floors it
     (``run_flight``'s ``np.floor(timehhmmss)``); clock jitter floors two records to the same
     second and skips the next, so second *t* appears twice and *t + 1* never.
     Minimal correction: a duplicate whose immediate successor gap is exactly two seconds moves

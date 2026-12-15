@@ -100,5 +100,154 @@ class UserPagesNameRealRunOptions(unittest.TestCase):
         self.assertEqual([o for o in OPTION.findall(off) if o not in self.ok], ["--stray-pixel"])
 
 
+
+# ---------------------------------------------------------------------------------------------
+# Prose: a paragraph that names a batch-driver-only option says it is the batch driver's.
+# ---------------------------------------------------------------------------------------------
+
+DRIVER_WORDS = ("batch driver", "run_flight")
+PROSE_SKIP = {"13-cli-reference.md"}   # the generated --help of every subcommand
+
+
+class _Parsed(Exception):
+    pass
+
+
+def _driver_options() -> set[str]:
+    """The batch driver's options, read from its own parser.
+
+    The driver builds its parser inside ``main``; ``parse_args`` is intercepted so the built
+    parser is captured before anything runs.
+    """
+    from unittest import mock
+
+    from arrayprobe.driver import run_flight
+
+    def grab(self, *args, **kwargs):
+        raise _Parsed(self)
+
+    with mock.patch.object(argparse.ArgumentParser, "parse_args", grab):
+        try:
+            run_flight.main(["x.2DS"])
+        except _Parsed as got:
+            return {s for a in got.args[0]._actions for s in a.option_strings}
+    raise AssertionError("the batch driver returned without parsing its arguments")
+
+
+def _public_options() -> set[str]:
+    """Every option of ``arrayprobe`` and of every subcommand, nested ones included."""
+    out, todo = set(), [cli.build_parser()]
+    while todo:
+        parser = todo.pop()
+        for a in parser._actions:
+            out.update(a.option_strings)
+            if isinstance(a, argparse._SubParsersAction):
+                todo.extend(a.choices.values())
+    return out
+
+
+def _driver_only() -> set[str]:
+    return _driver_options() - _public_options()
+
+
+def _paragraphs(text: str):
+    """Yield (first line number, lines) for each paragraph outside fenced code blocks."""
+    block, start, fenced = [], 0, False
+    for i, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+            if block:
+                yield start, block
+            block = []
+            continue
+        if fenced:
+            continue
+        if line.strip():
+            if not block:
+                start = i
+            block.append(line)
+        elif block:
+            yield start, block
+            block = []
+    if block:
+        yield start, block
+
+
+def _prose_hits(text: str, only: set[str]) -> list[tuple[int, str]]:
+    hits = []
+    for start, lines in _paragraphs(text):
+        if any(w in " ".join(lines).lower() for w in DRIVER_WORDS):
+            continue
+        for k, line in enumerate(lines):
+            hits += [(start + k, opt) for opt in OPTION.findall(line) if opt in only]
+    return hits
+
+
+def _prose_pages() -> list[Path]:
+    assert ROOT is not None
+    pages = [p for p in sorted((ROOT / "docs").glob("*.md")) if p.name not in PROSE_SKIP]
+    pages.append(ROOT / "docs" / "developer" / "PACKAGE_README.md")
+    return [p for p in pages if p.is_file()]
+
+
+# Paragraphs that name a batch-driver-only option without saying so, as of this check's
+# arrival: (page, option). Each entry goes when its page is reworded; an entry that no longer
+# occurs fails test_every_known_hit_still_occurs, so the list only shrinks.
+KNOWN_HITS: set[tuple[str, str]] = {
+    # KNOWN_HITS_BEGIN
+    # KNOWN_HITS_END
+}
+
+
+@unittest.skipIf(ROOT is None, "the docs tree is not beside this test")
+class ProseNamesTheBatchDriver(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.only = _driver_only()
+        cls.hits: dict[tuple[str, str], list[int]] = {}
+        for page in _prose_pages():
+            rel = page.relative_to(ROOT).as_posix()
+            for line, opt in _prose_hits(page.read_text(encoding="utf-8"), cls.only):
+                cls.hits.setdefault((rel, opt), []).append(line)
+
+    def test_the_driver_only_set_is_read_from_both_parsers(self) -> None:
+        self.assertIn("--tas-source", self.only)
+        self.assertIn("--stray-pixel", self.only)
+        # Accepted by a public subcommand somewhere, so not driver-only.
+        for opt in ("--out", "--preset", "--engine", "--tas-file", "--probe-case"):
+            self.assertNotIn(opt, self.only, opt)
+
+    def test_no_new_paragraph_names_a_driver_only_option_unlabelled(self) -> None:
+        new = sorted(f"{page}:{line}: {opt}" for (page, opt), lines in self.hits.items()
+                     if (page, opt) not in KNOWN_HITS for line in lines)
+        self.assertEqual(new, [], "a paragraph names a batch-driver-only option without "
+                                  "saying 'batch driver' (or run_flight)")
+
+    def test_every_known_hit_still_occurs(self) -> None:
+        stale = sorted(f"{page}: {opt}" for page, opt in KNOWN_HITS
+                       if (page, opt) not in self.hits)
+        self.assertEqual(stale, [], "KNOWN_HITS entries that no longer occur; remove them")
+
+    def test_the_check_fires_on_a_planted_page(self) -> None:
+        bare = "Pass `--tas-source probe` to read the airspeed from the probe."
+        said = "The batch driver takes `--tas-source probe` to read the airspeed."
+        fenced = "```" + chr(10) + "python -m x --tas-source probe" + chr(10) + "```"
+        nl2 = chr(10) * 2
+        self.assertEqual(_prose_hits(bare, self.only), [(1, "--tas-source")])
+        self.assertEqual(_prose_hits(said, self.only), [])
+        self.assertEqual(_prose_hits("Intro." + nl2 + bare, self.only), [(3, "--tas-source")])
+        self.assertEqual(_prose_hits(fenced, self.only), [])
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+def setUpModule():
+    # Restore the driver's UPPER_CASE globals when this module finishes: the option set is
+    # read by calling run_flight.main up to argument parsing.
+    from tests import _run_flight_state
+
+    from arrayprobe.driver import run_flight
+    _run_flight_state.preserve_module(run_flight)

@@ -441,7 +441,7 @@ why it was made.
 INHERIT: Inherit
 ```
 
-The sentinel the three shipped regimes carry on all six reject slots, so every ``--regime``
+The sentinel the three shipped regimes carry on all six reject slots, so every batch driver
 
 ### `REJECT_FIELDS`
 
@@ -472,7 +472,7 @@ Each of the six slots the regime marks `Inherit` takes ``profile_reject``'s valu
 it sets replaces it. ``regime=None`` returns ``profile_reject`` itself, unchanged. With the
 three shipped regimes (all six INHERIT) the result equals ``profile_reject`` field for field,
 so a ``--regime`` run keeps its profile's reject set (``tests/test_regimes_reject_slots.py``).
-Precedence above the regime (a ``user:`` override) is the driver's, not this function's.
+Precedence above the regime (a ``user:`` override) is the batch driver's, not this function's.
 
 ### `regime_reject_values`
 
@@ -843,7 +843,7 @@ def toml_line(stem: str, flagged) -> str
 
 The run-file entry declaring ``flagged`` for raw stem ``stem``: a ``[masking.diodes]``
 table row, which ``arrayprobe.config`` loads into ``RunConfig.diode_masks`` and a run
-applies under ``--diode-corrected``.
+applies under the batch driver's ``--diode-corrected``.
 
 ### `summary_lines`
 

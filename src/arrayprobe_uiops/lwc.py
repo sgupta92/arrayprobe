@@ -21,7 +21,7 @@ from collections.abc import Iterable
 def lwc_calc(conc: Iterable[Iterable[float]], bins: Iterable[float]) -> list[float]:
     """Liquid water content (g/m^3) from concentration and bin diameters.
 
-    Direct port of lwc_calc.m.
+    Direct port of lwc_calc.m (the sum at lwc_calc.m:6).
 
     conc: sequence of rows (one per time step), each a sequence of
           concentrations (cm^-3) per bin.

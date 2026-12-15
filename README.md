@@ -3,7 +3,7 @@
 [![tests](https://github.com/sgupta92/arrayprobe/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/sgupta92/arrayprobe/actions/workflows/tests.yml)
 [![PyPI](https://img.shields.io/pypi/v/arrayprobe)](https://pypi.org/project/arrayprobe/)
 [![docs](https://github.com/sgupta92/arrayprobe/actions/workflows/pages.yml/badge.svg?branch=main)](https://sgupta92.github.io/arrayprobe/)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23574623.svg)](https://doi.org/10.5281/zenodo.23574623)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23574622.svg)](https://doi.org/10.5281/zenodo.23574622)
 
 **Documentation:** https://sgupta92.github.io/arrayprobe/
 
@@ -143,8 +143,8 @@ under the author's direction; the author reviewed and is responsible for the res
 BSD-3-Clause, with the UIOOPS maintainers' permission; derived from UIOOPS (GPLv3 upstream). [LICENSE](LICENSE) and
 [NOTICE.md](NOTICE.md) carry the full text and attribution. An independent port; it is not a UIOOPS or SODA-2 release.
 
-Cite this package as: Gupta, S. (2026). arrayprobe (Version 0.1.0) [Computer software]. Zenodo.
-[`10.5281/zenodo.23574623`](https://doi.org/10.5281/zenodo.23574623)
+Cite this package as: Gupta, S. (2026). arrayprobe [Computer software]. Zenodo.
+[`10.5281/zenodo.23574622`](https://doi.org/10.5281/zenodo.23574622) (all versions; each release also has its own DOI)
 
 Please cite UIOOPS alongside it: McFarquhar et al. (2018),
 [`10.5281/zenodo.1285969`](https://doi.org/10.5281/zenodo.1285969) (the methodology), and UIOOPS v3.5,

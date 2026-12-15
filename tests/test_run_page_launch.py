@@ -229,7 +229,7 @@ class TestStatus(_Tmp):
     def test_dead_without_exit_line_is_named(self):
         rec = self._record("work\n")
         st = run_page.run_status(rec, alive=lambda pid: False)
-        self.assertEqual(st["state"], "ended without an exit line")
+        self.assertEqual(st["state"], "stopped")
 
     def test_another_runs_exit_line_is_not_this_ones(self):
         rec = self._record("=== 20261007-000000-other exited 0 x ===\n")

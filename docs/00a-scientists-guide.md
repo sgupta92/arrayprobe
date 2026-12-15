@@ -10,7 +10,7 @@ processing chain, and runs its four steps: decode raw files into images; describ
 distributions; and stitch a flight's files into one product.
 
 Findings about the MATLAB are written up for its developers ([For UIOOPS
-developers](07-findings.md)). The **v3.5 engine** carries the fixes the developers already made;
+developers](developer/UPSTREAM_REVIEW.md)). The **v3.5 engine** carries the fixes the developers already made;
 a separate package of **opt-in corrections** covers the rest. A port of UIOOPS v3.1.4, faults
 included, was checked against products the original software wrote; it is not part of this
 package ([Validation](04-validation.md)).
@@ -133,5 +133,5 @@ thresholds, aircraft-speed file), because the netCDF file cannot say.
 - [Configuration](06-configuration.md) — the run file, choosing engine and profile.
 - [Validation](04-validation.md) and [Known gaps](10-known-gaps.md) — the evidence, and its limits.
 - [Enhancements](05-enhancements.md) — every correction and its measured effect.
-- [For UIOOPS developers](07-findings.md) — what the port found in the MATLAB.
+- [For UIOOPS developers](developer/UPSTREAM_REVIEW.md) — what the port found in the MATLAB.
 - [Glossary](11-glossary.md) and [CLI reference](13-cli-reference.md).
