@@ -22,7 +22,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests._repo import PKG_ROOT  # noqa: E402
+from tests._repo import PKG_ROOT, release_prep_only  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE_PY = PKG_ROOT / "scripts" / "release.py"
@@ -87,6 +87,7 @@ def _run(td: Path, *args: str) -> subprocess.CompletedProcess[str]:
         cwd=td, capture_output=True, text=True)
 
 
+@release_prep_only
 class ReleaseRewritesTheThreeHolders(unittest.TestCase):
     def test_a_clean_release_rewrites_all_four_files(self):
         with tempfile.TemporaryDirectory() as tds:
@@ -248,6 +249,7 @@ def _cut_with(eol: bytes) -> tuple[dict[str, bytes], subprocess.CompletedProcess
         return {rel: (td / rel).read_bytes() for rel in _HOLDERS}, r
 
 
+@release_prep_only
 class ReleaseKeepsEachFilesBytes(unittest.TestCase):
     """Only the version line changes, and LF stays LF while CRLF stays CRLF.
 
@@ -288,6 +290,7 @@ class ReleaseKeepsEachFilesBytes(unittest.TestCase):
         self._check(b"\r\n")
 
 
+@release_prep_only
 class ReleaseHintsArePasteSafe(unittest.TestCase):
     def test_no_and_and_and_no_push_tags(self):
         """PowerShell 5.1 has no ``&&``, and ``git push --tags`` pushes every

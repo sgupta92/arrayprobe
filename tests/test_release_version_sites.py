@@ -20,7 +20,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from tests._repo import PKG_ROOT, repo_only
+from tests._repo import PKG_ROOT, release_prep_only
 
 RELEASE_PY = PKG_ROOT / "scripts" / "release.py"
 
@@ -71,7 +71,7 @@ def _allowed(rel: str) -> bool:
     return any(rel == k or (k.endswith("/") and rel.startswith(k)) for k in ALLOWED)
 
 
-@repo_only
+@release_prep_only
 def _shipped_files():
     """Tracked files whose path matches a glob in scripts/release_manifest.tsv, the
     list of what the release ships; build output and unshipped folders are skipped."""
@@ -88,7 +88,7 @@ def _shipped_files():
             yield PKG_ROOT / rel
 
 
-@repo_only
+@release_prep_only
 class EveryVersionSiteIsKnown(unittest.TestCase):
 
     def test_each_table_site_holds_the_current_version_the_expected_number_of_times(self):
@@ -131,7 +131,7 @@ class EveryVersionSiteIsKnown(unittest.TestCase):
                          "VERSION_SITES and this test's ALLOWED: " + ", ".join(stray))
 
 
-@repo_only
+@release_prep_only
 class TheBumpMovesEverySite(unittest.TestCase):
 
     def test_bump_sites_on_a_copy_moves_every_site_and_keeps_line_endings(self):

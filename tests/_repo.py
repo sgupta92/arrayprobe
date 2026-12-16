@@ -112,6 +112,17 @@ needs_source = unittest.skipUnless(
     SOURCE_PRESENT,
     "reads the package source under src/, which the installed-package run moves away")
 
+#: True in the release-prep tree, which carries the release tooling's inputs (the ship list
+#: ``scripts/release_manifest.tsv``, and the dev README whose status line ``scripts/release.py``
+#: bumps). The public repository holds neither: its README is built from PACKAGE_README.md. A
+#: test of the release tooling carries ``@release_prep_only``; the public checkout CI job (a
+#: repository, so ``@repo_only`` lets it through) reports it as skipped with the reason.
+RELEASE_PREP_PRESENT = (PKG_ROOT / "scripts" / "release_manifest.tsv").is_file()
+
+release_prep_only = unittest.skipUnless(
+    RELEASE_PREP_PRESENT,
+    "runs the release tooling on the release-prep tree, which the public repository is not")
+
 needs_v314_engine = unittest.skipUnless(
     importlib.util.find_spec("arrayprobe.reject") is not None,
     "V3.1.4 validation engine, which is not part of the public distribution is not distributed "

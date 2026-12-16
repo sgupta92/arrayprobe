@@ -7,7 +7,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from tests._repo import needs_source, repo_only
+from tests._repo import needs_source, release_prep_only
 
 from arrayprobe import gallery
 
@@ -68,7 +68,7 @@ class TestRegistry(unittest.TestCase):
         for p in shipped:
             self.assertIn(p.resolve(), covered, p)
 
-    @repo_only
+    @release_prep_only
     def test_release_manifest_lists_the_gallery_files(self):
         rows = (ROOT / "scripts" / "release_manifest.tsv").read_text(encoding="utf-8")
         globs = {line.split("\t")[0] for line in rows.splitlines()}
