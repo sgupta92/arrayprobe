@@ -17,6 +17,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests._repo import REPO_PRESENT, needs_source
 from tests.test_user_pages_name_real_run_options import (
     OPTION,
     ROOT,
@@ -102,10 +103,15 @@ class DocsNameOnlyRealFlags(unittest.TestCase):
         stale = sorted(f for f in FOREIGN | set(OWNED) if f not in _flags_used())
         self.assertEqual(stale, [], "FOREIGN/OWNED entries no page uses; remove them")
 
+    @needs_source
     def test_every_owned_flag_is_in_its_source(self) -> None:
+        # src/ is moved away in the installed-package run (the decorator); the
+        # repository-only sources (scripts/, docs/_build/) are absent from the sdist.
         assert ROOT is not None
         bad = []
         for flag, rel in OWNED.items():
+            if not rel.startswith("src/") and not REPO_PRESENT:
+                continue
             src = ROOT / rel
             if not src.is_file():
                 bad.append(f"{flag}: {rel} is missing")
