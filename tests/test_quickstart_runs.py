@@ -71,11 +71,13 @@ def _shipped_readme() -> Path:
 
 README = _shipped_readme()
 PYPROJECT = PYTHON_PORT / "pyproject.toml"
+CONTRIBUTING = ROOT / "CONTRIBUTING.md"
 
 
-def _section(title: str) -> str:
-    """One ``## `` section of the shipped README, up to the next ``## `` heading."""
-    text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
+def _section(title: str, path: Path = README) -> str:
+    """One ``## `` section of ``path`` (the shipped README by default), up to the next
+    ``## `` heading."""
+    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
     sec = text[text.index(f"\n{title}\n"):]
     end = sec.find("\n## ", 1)
     return sec if end < 0 else sec[:end]
@@ -132,8 +134,9 @@ class TheReadmeInstallAndFirstRunAreRunnableAsWritten(unittest.TestCase):
     either: it reads the user guide, not the README.
 
     The shipped README is now PyPI-first (``pip install arrayprobe``, then a Quickstart run
-    from an empty folder); the clone venv lines live under "## Test (from a clone)". The
-    tests read that page (``_shipped_readme``) and keep both lessons: the floor is named
+    from an empty folder); the clone venv lines live under "## Test (from a clone)" in
+    CONTRIBUTING.md. The tests read those pages (``_shipped_readme``, ``CONTRIBUTING``) and
+    keep both lessons: the floor is named
     before any command it governs, and the first run works exactly as written.
     """
 
@@ -147,7 +150,9 @@ class TheReadmeInstallAndFirstRunAreRunnableAsWritten(unittest.TestCase):
     @repo_only
     def test_the_posix_venv_is_made_from_a_named_interpreter_at_the_floor(self):
         floor = _declared_python_floor()
-        clone = _section("## Test (from a clone)")
+        # The author's README change (P19) moved the test and contributing sections off the
+        # landing page: "## Test (from a clone)" now lives in CONTRIBUTING.md.
+        clone = _section("## Test (from a clone)", CONTRIBUTING)
         block = clone[clone.index("```") + 3:]
         block = block[:block.index("```")]
         venv_lines = [ln for ln in block.splitlines() if "-m venv" in ln and "bin/python" in ln]

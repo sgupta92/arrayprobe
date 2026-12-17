@@ -191,12 +191,11 @@ compensated and MATLAB's is not.
 ## How agreement is counted
 
 A single percentage is meaningless without saying which cells it counts, so
-`validate_combined_product.py` always prints **both denominators** — cells both files populate
+The combined-product comparison reports **both denominators** — cells both files populate
 (which includes agreement about emptiness) and cells where at least one side is non-zero — and
 states how much of the looser one is `0 == 0`. The two definitions are in
 [Conventions and terms](09-conventions.md#measurement-terms). It exits 1 when any non-zero cell in
-the used bins disagrees and 0 only when all agree; `--report-only` prints the comparison and
-exits 0.
+the used bins disagrees and 0 only when all agree.
 
 On a file that agrees completely both figures are 100 %. Both are reported because a single
 figure has misled here twice — once by counting `NaN == NaN` as agreement, once by mixing the two

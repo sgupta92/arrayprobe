@@ -19,23 +19,33 @@ Open an issue and include:
 ## Proposing a change
 
 1. Fork the repository and create a branch for your change.
-2. From a checkout of the repository, install in editable mode with the pinned test dependencies
-   and the two corrections packages the suite needs:
-
-   ```bash
-   pip install -e ".[pinned]" -e enhancements_uiops -e enhancements_soda2
-   ```
-
+2. From a checkout of the repository, make a virtual environment and install in editable mode
+   with the pinned test dependencies and the two corrections packages the suite needs (the
+   first line of each block in [Test (from a clone)](#test-from-a-clone) below).
 3. Add or update tests. The suite uses the standard library's `unittest`; please keep new tests in
    that style rather than converting them to another framework.
-4. Run the suite and the linter before opening a pull request:
-
-   ```bash
-   python -m unittest discover -s tests -p "test_*.py"
-   python -m ruff check src tests scripts enhancements_uiops enhancements_soda2
-   ```
-
+4. Run the suite and the linter before opening a pull request (the last two lines of each block
+   below).
 5. Open a pull request describing what changed and why, and how you tested it.
+
+## Test (from a clone)
+
+To run the test suite and the linter on a clone of the repository:
+
+```bash
+# Linux, macOS
+python3.12 -m venv .venv && .venv/bin/python -m pip install -e ".[pinned]" -e enhancements_uiops -e enhancements_soda2
+.venv/bin/python -m unittest discover -s tests -p "test_*.py"
+.venv/bin/python -m ruff check src tests scripts enhancements_uiops enhancements_soda2
+```
+
+```powershell
+# Windows, one command per line
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -e ".[pinned]" -e enhancements_uiops -e enhancements_soda2
+.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
+.venv\Scripts\python.exe -m ruff check src tests scripts enhancements_uiops enhancements_soda2
+```
 
 ## The fidelity rule
 

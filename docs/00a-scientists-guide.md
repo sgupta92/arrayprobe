@@ -36,8 +36,8 @@ SEA or DMT format) through SODA-2's decode, sizing, rejection and accumulation, 
 per-particle files (CSV and netCDF) with a `.pbp.call` sidecar. `asciipsdfile = 1` in the
 `[soda2]` table also writes SODA-2's ASCII size-distribution file (`soda2_export_ascii.pro`, a
 `.txt` beside them). With the SODA-2 correction package installed, every correction the
-configuration resolves on (those it names, plus the protective set for data-destroying upstream
-defects unless `--protective off`) is applied where it has a hook point, and the sidecar lists
+configuration resolves on (those it names, plus the protective set for upstream defects that
+alter the output unless `--protective off`) is applied where it has a hook point, and the sidecar lists
 which were applied and which skipped. Details: [SODA-2 API](21-api-soda2.md).
 
 ## What "validated" means here, and what it does not
@@ -71,7 +71,7 @@ gaps](10-known-gaps.md) lists each.
 ## Corrections are opt-in
 
 The corrections live in their own package, `arrayprobe-uiops-enhancements`, which the port never
-depends on. **On engine 3.5 a batch run corrects data-destroying upstream defects by default
+depends on. **On engine 3.5 a batch run corrects upstream defects that alter the output by default
 (`[enhancements] protective = false` in the run file opts out; stray-pixel removal has its own
 `stray_pixel_fix = false`), and probes
 with no archived product get further corrections; the full list is in

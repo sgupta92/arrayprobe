@@ -1880,8 +1880,8 @@ def confirm_or_declare(args, resolved: ResolvedThresholds | None) -> int:
     if not sys.stdin.isatty():
         log("this run is not configured explicitly (see above) and stdin is not a terminal, so "
             "there is nobody to ask.")
-        log("Declare the configuration and re-run: pass --regime <name> (or --area-ratio-z / "
-            "--default-int-arr-thresh, or a --config with a [thresholds] section), or pass "
+        log("Declare the configuration and re-run: set [thresholds].regime in the run file (or "
+            "area_ratio_z / default_int_arr_thresh in the same section), or pass "
             "--yes to accept exactly what is printed above.")
         return 2
     try:
@@ -2154,7 +2154,7 @@ def _tas_ratio_series(raw: Path | None = None) -> tuple[Any, Any]:
         return None, None
     if TAS_SOURCE is not None:
         if raw is None:
-            raise RuntimeError("--tas-ratio on with --tas-source needs the raw file's date "
+            raise RuntimeError("--tas-ratio on with [tas].source needs the raw file's date "
                                "to resolve the aircraft airspeed series")
         res = _tas_sources.resolve_chain(
             TAS_SOURCE, yyyymmdd="20" + Path(raw).stem[4:10], search_dirs=TAS_SEARCH,
@@ -2167,7 +2167,7 @@ def _tas_ratio_series(raw: Path | None = None) -> tuple[Any, Any]:
         return list(res.time), list(res.tas)
     if not TAS_FILE:
         raise RuntimeError("--tas-ratio on needs the aircraft airspeed series: "
-                           "give --tas-source or --tas-file")
+                           "set [tas].source or [run].tas_file in the run file")
     series = _tas_sources.read_aircraft(TAS_FILE)
     tas, _subs = _tas_sources.substitute(series.time_hhmmss, series.tas_mps, TAS_POLICY)
     return list(series.time_hhmmss), list(tas)
@@ -5851,8 +5851,9 @@ def _apply_config(args, parser, argv):
         return None
     log(f"config    {args.config} -> profile {cfg.profile.name}")
     if cfg.profile is not ORACLES_PRODUCTION:
-        log(f"config    profile switched: {PROFILE.name} -> {cfg.profile.name} -- every "
-            f"stage call and provenance stamp for the rest of this run uses it")
+        log(f"config    profile switched: {PROFILE.name} -> {cfg.profile.name} -- the run "
+            f"file names this profile, so every stage call and provenance stamp for the rest "
+            f"of this run uses it")
     PROFILE = cfg.profile
     PROFILE_MODULE = cfg.profile_module
     AUTHORDEFAULTS_STAMP = cfg.authordefaults_stamp
@@ -7048,8 +7049,8 @@ def main(argv=None) -> int:
                          "before framing (UIOOPS imgProc_sm.m:754 frames no particle on them; "
                          "SODA-2 fix2dimage.pro semantics). Default on for v3.5 2DC/2DP.")
     ap.add_argument("--protective", choices=("auto", "on", "off"), default=None,
-                    help="the protective corrections for data-destroying upstream "
-                         "defects (arrayprobe_enhancements.registry.PROTECTIVE). auto (the "
+                    help="the protective corrections for upstream defects that alter "
+                         "the output (arrayprobe_enhancements.registry.PROTECTIVE). auto (the "
                          "default) runs them on every probetype except 2D-S/HVPS, whatever the "
                          "engine; off runs none. None of the registry's corrections runs on "
                          "2D-S/HVPS. One driver-applied correction does: bin_table_fix, on "
@@ -7075,7 +7076,7 @@ def main(argv=None) -> int:
                          "flag says whether to apply, the file says which, the same division "
                          "--diode-corrected and [masking] already use. Separately, "
                          "--protective (default auto) applies the corrections for "
-                         "data-destroying defects without this flag on probes with no "
+                         "defects that alter the output without this flag on probes with no "
                          "archived product (CIP/PIP, 2DC/2DP, Fast2DC), never on 2D-S/HVPS.")
     ap.add_argument("--jobs", type=_at_least_one, default=1,
                     help="run N files concurrently as N subprocesses, files "
@@ -7877,13 +7878,13 @@ def main(argv=None) -> int:
                 "Nothing was run")
             return 2
         if args.tas_file is None and args.tas_source is None:
-            log("--tas-ratio on needs the aircraft airspeed series: give --tas-source or "
-                "--tas-file. Nothing was run")
+            log("--tas-ratio on needs the aircraft airspeed series: set [tas].source or "
+                "[run].tas_file in the run file. Nothing was run")
             return 2
     if args.tas_file is not None and args.tas_source is not None:
-        log("--tas-file and --tas-source both name where TAS comes from; name one. "
-            "--tas-source resolves the airspeed source chain and writes its own aircraft file, "
-            "which is what --tas-file would otherwise point at")
+        log("[run].tas_file and [tas].source both name where TAS comes from; name one. "
+            "[tas].source resolves the airspeed source chain and writes its own aircraft file, "
+            "which is what [run].tas_file would otherwise point at")
         return 2
     tas_from_probe = list(getattr(args, "tas_from_probe", None) or ())
     if tas_from_probe:
@@ -7912,8 +7913,9 @@ def main(argv=None) -> int:
         tas_grid = default_tas_grid(args.tas_source)
     args.tas_grid = tas_grid  # stage-3 re-exec and --jobs workers see the resolved grid
     if tas_grid == "regular" and args.tas_source is None:
-        log("--tas-grid regular needs --tas-source: the added seconds take their airspeed from "
-            "the chain's series, and a run without a chain has none. Nothing was run")
+        log("--tas-grid regular needs [tas].source in the run file: the added seconds take "
+            "their airspeed from the chain's series, and a run without a chain has none. "
+            "Nothing was run")
         return 2
     globals()["TAS_GRID"] = tas_grid
     globals()["ACCEPT_IMPLAUSIBLE"] = bool(getattr(args, "accept_implausible", False))

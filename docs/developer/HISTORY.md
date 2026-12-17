@@ -8,9 +8,43 @@ change their numbers. Design reasoning lives under `docs/developer/`.
 **Does it change my numbers?** Each entry says so. Unless an entry says otherwise, no default
 run and no validated flight is affected.
 
-The current release is 0.3.0; the first public release was 0.1.0.
+The current release is 0.3.1; the first public release was 0.1.0.
 
 ## [Unreleased]
+
+## [0.3.1] - 2026-12-17
+
+### Release summary — **0.3.1**
+
+0.3.1 is a patch to 0.3.0. `arrayprobe run` now accepts the two options the 0.3.0 pages announced, the enhancement packages install beside the core at the matching version, the README's first steps run as written, and several help texts, messages and documentation pages now name only what the package ships.
+**Does it change my numbers?** No: no default run and no validated flight is affected.
+
+### Fixed
+
+- `arrayprobe run` accepts `--decision-record` and `--hollow-window on|off`, which the 0.3.0 documentation named but the command refused. A run given neither is unchanged. The CLI reference lists both.
+- `arrayprobe config init --probe 2DS` no longer writes the synthetic demonstration preset into your run file; the preset is left unset, with a commented list of the shipped presets.
+- The run file written by `arrayprobe config init` carries a commented example under `[enhancements]` and says where to confirm that a setting took effect.
+- Messages from the processing driver that named driver-only options now name the run-file key to set instead.
+- `arrayprobe gui --browse-anywhere` help describes what the option does: it widens `/browse` and the run-file loader to any folder.
+- The enhancement packages and the core's `enhancements` extra require arrayprobe 0.3.1 or later (below 0.4), so a mismatched pair no longer installs.
+- The README's typed demo writes into its own folder, so every stage runs instead of being skipped as already done.
+
+### Changed
+
+- Python 3.14 is listed among the supported versions in the package metadata.
+- The README leads with installation, the demo, the browser interface (`arrayprobe gui`) and a short snippet that opens a result; how to run the tests and how to contribute are in `CONTRIBUTING.md`.
+
+### Documentation
+
+- The installation page quotes the extras (`pip install "arrayprobe[jit]"`), so the commands work in zsh; a check fails on an unquoted extra.
+- A check requires every `--option` named in the README and the user pages to be defined by an `arrayprobe` command or the batch driver.
+- The validation, conventions and command-line-tools pages no longer name development scripts the package does not ship.
+- The engine guide walks one file through both engines.
+- The enhancements page explains the two corrections the v3.5 engine applies by default and how to switch each off.
+- The user pages and the `--protective` help say "defects that alter the output" where they said "data-destroying defects", the wording of the paper.
+- The README's result snippet labels the size distribution correctly: concentration per bin, cm-3 (it said cm-4, per unit size).
+- The configuration page shows the commented `[enhancements]` example that `arrayprobe config init` writes.
+- The 0.3.0 entry below said v3.1.4 products were unchanged byte for byte; the public package ships no v3.1.4 engine, and the entry now says so.
 
 ## [0.3.0] - 2026-12-15
 
@@ -41,7 +75,7 @@ without leaving the browser. The command line is unchanged and stays the full-fe
 - The results page's size-distribution and concentration figures are interactive: hover for values, drag to zoom, double-click to reset. The PNG remains for a browser with scripts off. **Does it change my numbers?** No.
 - **Download** on a GUI figure gives a ZIP of the PNG, a JSON file of the run, settings, package version, engine and profile, and a README. **Does it change my numbers?** No.
 - The GUI gained **Compare runs** (`/compare`: differing settings, particle counts and both size distributions on one figure), **Notebooks** (the example notebooks, read-only), **Show folder** on the results page, hover glossary terms with a **Show technical names** switch, and a `?` key on the particle page that lists the labelling keys. **Does it change my numbers?** No.
-- v3.5 and SODA-2 netCDF products carry their `.call` record inside the file, as the global attributes `arrayprobe_call` and `arrayprobe_call_sha256`, so a copied file still says how it was made. Reading a stamp falls back to the in-file copy when there is no sidecar and its SHA-256 matches. v3.1.4 products are unchanged, byte for byte. **Does it change my numbers?** No.
+- v3.5 and SODA-2 netCDF products carry their `.call` record inside the file, as the global attributes `arrayprobe_call` and `arrayprobe_call_sha256`, so a copied file still says how it was made. Reading a stamp falls back to the in-file copy when there is no sidecar and its SHA-256 matches. The release's own v3.1.4 engine, which the public package does not ship, was unchanged, byte for byte. **Does it change my numbers?** No.
 
 - `python -m arrayprobe_uiops.export_spif DECODE OUT` (opt-in) writes a v3.5 2D-S decode as a
   netCDF-4 file in the SPIF layout. It refuses to overwrite and refuses a decode that is not a

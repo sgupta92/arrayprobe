@@ -128,4 +128,4 @@ __all__: list[str] = [
     "update_op",
 ]
 
-__version__ = "0.3.0"  # the distribution's version; tests/test_version.py
+__version__ = "0.3.1"  # the distribution's version; tests/test_version.py

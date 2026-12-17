@@ -1537,8 +1537,8 @@ port Peter Brechner's ``Mmethod`` argument to his forked
 stock v3.5's own habit M-D and textually the same code path this function
 always ran before ``mmethod`` existed --
 ``tests/test_held_back_modules_refuse_cleanly.py`` asserts the default never
-reaches ``mass_b26``.
-``mmethod`` 1, 2 or 3 reaches ``arrayprobe_uiops.mass_b26``, which is
+reaches the mass-dispatch module.
+``mmethod`` 1, 2 or 3 needs a mass-dispatch module, which is
 held back from this release because the method is not yet published. The
 import is lazy and guarded: with the module absent, ``mmethod`` 1-3
 refuses by name, so only ``mmethod=0`` runs.

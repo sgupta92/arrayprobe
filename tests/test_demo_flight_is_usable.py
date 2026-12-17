@@ -192,14 +192,16 @@ class TheReadmeViewerCommandsNameAFlightAReaderHas(unittest.TestCase):
         runs = [c.split() for c in commands if c.split()[:2] == ["arrayprobe", "run"]]
         self.assertTrue(runs, "no `arrayprobe run` line in the README's Quickstart")
         out_dir = str(Path(runs[0][2]).parent)
-        self.assertEqual(out_dir, "arrayprobe-demo", runs[0])  # `arrayprobe demo` writes here
+        # ``arrayprobe demo`` writes every stage into ``arrayprobe-demo``; the typed
+        # pair runs into its own folder so its stages are not skipped as done.
+        written = {"arrayprobe-demo", out_dir}
         viewers = [m.group(1) for c in commands
                    for m in [re.search(r"--decoded-dir\s+(\S+)", c)] if m]
         self.assertTrue(viewers, "no --decoded-dir example left in the README")
         for d in viewers:
-            self.assertEqual(d, out_dir,
-                             f"README views --decoded-dir {d}, but the Quickstart run "
-                             f"writes into {out_dir}")
+            self.assertIn(d, written,
+                          f"README views --decoded-dir {d}, but the Quickstart writes "
+                          f"only into {sorted(written)}")
 
 
 @needs_v314_engine

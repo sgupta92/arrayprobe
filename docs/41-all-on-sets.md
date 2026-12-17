@@ -87,7 +87,7 @@ Six rows: two superseded (the UIOOPS developers already fixed these in v3.5, so 
 
 ## 5. SODA-2
 
-SODA-2 has its own package, [`arrayprobe_soda2_enhancements`](https://github.com/sgupta92/arrayprobe/blob/main/enhancements_soda2/src/arrayprobe_soda2_enhancements/registry.py), with a per-module registry. It differs from the UIOOPS registry on two axes: **no engine matrix** (SODA-2 has one source tree, so there is nothing for an `applicability`-shaped module to consult), and **no archived-product lineage**: SODA-2 has written no archived product for any probe, so its `PROTECTIVE` set (the corrections for data-destroying upstream defects) runs by default on every probe, per the protective-corrections rule, and a config opts *out* by name or with `--protective off`. Every other correction is opt-in, as on the UIOOPS side.
+SODA-2 has its own package, [`arrayprobe_soda2_enhancements`](https://github.com/sgupta92/arrayprobe/blob/main/enhancements_soda2/src/arrayprobe_soda2_enhancements/registry.py), with a per-module registry. It differs from the UIOOPS registry on two axes: **no engine matrix** (SODA-2 has one source tree, so there is nothing for an `applicability`-shaped module to consult), and **no archived-product lineage**: SODA-2 has written no archived product for any probe, so its `PROTECTIVE` set (the corrections for upstream defects that alter the output) runs by default on every probe, per the protective-corrections rule, and a config opts *out* by name or with `--protective off`. Every other correction is opt-in, as on the UIOOPS side.
 
 **Every SODA-2 correction** -- the all-on set for SODA-2 on any probe:
 

@@ -103,8 +103,9 @@ usage: arrayprobe run [-h] [--dry-run] [--yes] [--jobs N] [--enh-jobs N]
                       [--s2-jobs N] [--chunks N] [--jit] [--enhancements]
                       [--accept-preset-mismatch] [--accept-unstamped]
                       [--accept-flagged] [--accept-implausible]
-                      [--allow-mixed-config] [--tas-grid {probe,regular}]
-                      [--tas-ratio {off,on}] [--iat-file IAT_FILE]
+                      [--allow-mixed-config] [--decision-record]
+                      [--tas-grid {probe,regular}] [--tas-ratio {off,on}]
+                      [--iat-file IAT_FILE] [--hollow-window {on,off}]
                       [--provenance {on,off}]
                       config [raw ...]
 
@@ -174,6 +175,12 @@ options:
   --allow-mixed-config  default off, forwarded to the batch driver: allow
                         inputs stamped with differing configurations to be
                         combined
+  --decision-record     default off, forwarded to the batch driver: engine 3.5
+                        only: write a per-particle CSV of the reject chain's
+                        decisions beside each particle file (<particle
+                        file>.decisions.csv); the particle file is the same
+                        either way. Serial runs only: refused with --chunks or
+                        --jobs above 1. Stamped decision_record=on
   --tas-grid {probe,regular}
                         forwarded to the batch driver only when given: the
                         time base of the size distributions: 'probe' = the
@@ -190,6 +197,14 @@ options:
                         uses to reject shattered particles; when neither this
                         nor a [shattering] section names one, engine 3.5 runs
                         no inter-arrival rejection
+  --hollow-window {on,off}
+                        forwarded to the batch driver only when given: engine
+                        3.5's hollow-window correction, which centres the
+                        hollow test's scan window on the particle; when not
+                        given, [enhancements] hollow_window_fix decides (off
+                        by default, the stock v3.5 path); the flag overrides
+                        it; stamped hollow_window= into every v3.5 proc and sd
+                        .call
   --provenance {on,off}
                         forwarded to the batch driver only when given: engine
                         3.5's per-particle provenance variable (one integer
@@ -447,8 +462,8 @@ options:
                      absent
   --port PORT
   --no-browser       start the server without opening the browser
-  --browse-anywhere  let the folder picker and the run-file loader open any
-                     folder; by default both stay inside the working folder
+  --browse-anywhere  widen /browse and the run-file loader to any folder; by
+                     default both stay inside the working folder
 ```
 
 ## `triage-recheck`
@@ -1276,8 +1291,8 @@ options:
                         The protective-corrections rule applied to SODA-2:
                         which of
                         arrayprobe_soda2_enhancements.registry.PROTECTIVE (the
-                        corrections for data-destroying upstream defects) run
-                        by default. 'auto' (the default) resolves
+                        corrections for upstream defects that alter the
+                        output) run by default. 'auto' (the default) resolves
                         registry.protective_set for this config's
                         [soda2].probetype; 'on' applies every PROTECTIVE name
                         regardless of probe; 'off' applies none of them.

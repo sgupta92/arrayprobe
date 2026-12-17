@@ -73,7 +73,7 @@ python -m unittest discover -s tests -p "test_*.py"
 ```
 
 From a clone, **a run collects 4,728 tests on this release, no MATLAB, no Octave, no reference
-data required** (the shipped source holds 5848 test methods; modules that need the upstream
+data required** (the shipped source holds 5864 test methods; modules that need the upstream
 source trees skip as a whole). The upstream sources are not redistributed:
 `python scripts/fetch_upstream.py --dest <dir>` downloads them at the pinned commit, checks each
 against the SHA-256 manifests in `scripts/upstream/`, and prints the environment-variable lines the
@@ -111,12 +111,12 @@ check only that this repository's documents agree with each other, so they do no
 (`--jit` kernels) and `psutil` (records machine load beside run timings; without it a run prints
 `LOAD RECORD: UNRECORDED`). `scipy` and `numba` load only when used, so no compiler is needed.
 
-`pip install arrayprobe[extra]` uses version ranges instead. Three of them matter:
+`pip install "arrayprobe[extra]"` uses version ranges instead. Three of them matter:
 
 - **`scipy>=1.16`**: older scipy moves the inter-arrival shattering threshold beyond this
   project's tolerance (only when a real threshold file is supplied, not with the 6 µs default).
 - **`numba` is not in `[extra]`**, because it caps numpy's version. Without it nine
-  kernel-equivalence tests skip. `--jit` needs `pip install arrayprobe[jit]` (or
+  kernel-equivalence tests skip. `--jit` needs `pip install "arrayprobe[jit]"` (or
   `[extra,jit,zarr]` together); the driver stops before decoding if numba is missing.
 - **`netCDF4>=1.7.2`** is the first release with wheels for every supported Python; an older one
   fails on 3.13 with *did not find netCDF version 4 headers*.
@@ -140,7 +140,7 @@ Started from `examples/`, every notebook fails on its second cell with
 ### Verifying a download
 
 `SHA256SUMS` is attached to each GitHub Release (for this one, the
-[v0.3.0 GitHub Release](https://github.com/sgupta92/arrayprobe/releases/tag/v0.3.0)). Put it in
+[v0.3.1 GitHub Release](https://github.com/sgupta92/arrayprobe/releases/tag/v0.3.1)). Put it in
 the root of the unpacked source and run:
 
 ```bash

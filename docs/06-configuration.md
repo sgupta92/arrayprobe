@@ -477,6 +477,16 @@ say "the port, unmodified":
 [enhancements]
 ```
 
+`arrayprobe config init` writes that empty table followed by one commented example:
+
+```toml
+[enhancements]
+# One example, off until you remove the "#": name one and set it to true.
+# After a run, confirm it took effect in the <name>.call sidecar and, for
+# `arrayprobe run --enhancements`, in the <name>.enhancements.json beside the output.
+#hollow_window_fix = true
+```
+
 `all = true` is the one `[enhancements]` key that does not name a module: it turns on
 `registry.default_set(engine)` — every registered enhancement applicable to the run's engine, minus
 `registry.DEFAULT_SET_EXCLUSIONS` — and an explicit `<name> = true` or `<name> = false` beside it

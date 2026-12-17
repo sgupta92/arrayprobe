@@ -130,8 +130,9 @@ class TestRefusals(_Globals):
     def test_on_without_an_aircraft_source_is_refused(self):
         rc, out = self._main(*V35, "--tas-ratio", "on")
         self.assertEqual(rc, 2, out)
-        self.assertIn("--tas-source", out)
-        self.assertIn("--tas-file", out)
+        # 0.3.1 (P11): the refusal names the run-file keys, not the driver-only flags.
+        self.assertIn("[tas].source", out)
+        self.assertIn("[run].tas_file", out)
 
     @needs_v314_engine
     def test_on_with_engine_3_1_4_is_refused(self):

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from arrayprobe import cli
 from arrayprobe.config import load_config
-from arrayprobe.config_init import probe_presets, run_toml_template
+from arrayprobe.config_init import probe_presets, real_presets, run_toml_template
 from arrayprobe.driver.run_flight import PRESETS
 
 
@@ -36,16 +36,15 @@ class TestConfigInitProbe(unittest.TestCase):
     def test_every_shipped_probe_is_offered(self):
         self.assertEqual(set(probe_presets()), {p.probe for p in PRESETS.values()})
 
-    def test_each_probe_writes_a_file_whose_preset_and_probe_agree_and_load(self):
-        for probe, preset in probe_presets().items():
+    def test_each_probe_writes_a_file_with_the_probe_set_and_no_preset_and_loads(self):
+        for probe in probe_presets():
             with self.subTest(probe=probe):
                 target = self.dir / f"run_{probe}.toml"
                 code, out, err = _main(["config", "init", str(target), "--probe", probe])
                 self.assertEqual(code, 0, err)
                 doc = tomllib.loads(target.read_text(encoding="utf-8"))
                 self.assertEqual(doc["run"]["probe"], probe)
-                self.assertEqual(doc["run"]["preset"], preset)
-                self.assertEqual(PRESETS[doc["run"]["preset"]].probe, probe)
+                self.assertNotIn("preset", doc["run"])
                 load_config(target)
 
     def test_spellings_with_a_hyphen_or_lower_case_resolve(self):
@@ -61,6 +60,29 @@ class TestConfigInitProbe(unittest.TestCase):
             self.assertIn(probe, err)
         self.assertFalse((self.dir / "run.toml").exists())
         self.assertNotIn("wrote", out)
+
+    def test_probe_template_names_no_demo_preset_and_lists_the_real_ones(self):
+        """P7: a real user's file never names the synthetic demo preset."""
+        for probe in probe_presets():
+            with self.subTest(probe=probe):
+                text = run_toml_template(probe)
+                self.assertNotIn("DEMO_", text)
+                self.assertIn("docs/44-add-a-campaign.md", text)
+                self.assertIn("docs/45-your-first-real-flight.md", text)
+                for name in real_presets(probe):
+                    self.assertIn(name, text)
+                self.assertNotIn("preset", tomllib.loads(text)["run"])
+
+    def test_2ds_lists_the_oracles_presets_not_the_demo(self):
+        self.assertEqual(real_presets("2DS"), ["ORACLES_2016_2DS_H", "ORACLES_2017_2DS_V"])
+
+    def test_enhancements_table_carries_one_commented_example(self):
+        """P17: the empty [enhancements] table shows a key and where to confirm it."""
+        for text in (run_toml_template(), run_toml_template("2DS")):
+            self.assertEqual(tomllib.loads(text)["enhancements"], {})
+            self.assertIn("#hollow_window_fix = true", text)
+            self.assertIn(".call", text)
+            self.assertIn(".enhancements.json", text)
 
     def test_without_probe_the_template_is_unchanged(self):
         code, _, _ = _main(["config", "init"])

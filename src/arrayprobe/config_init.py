@@ -52,6 +52,15 @@ _USER_TAS = """# The aircraft's speed through the air, second by second (change 
 # tas_file = "aircraft_tas.nc"
 """
 
+_DEMO_ENH = ("# Empty on purpose: no optional corrections. "
+             "The run is the plain UIOPS v3.5 processing.\n")
+
+_ENH_EXAMPLE = """# One example, off until you remove the "#": name one and set it to true.
+# After a run, confirm it took effect in the <name>.call sidecar and, for
+# `arrayprobe run --enhancements`, in the <name>.enhancements.json beside the output.
+#hollow_window_fix = true
+"""
+
 _REPLACEMENTS = (
     (_DEMO_HEADER, _USER_HEADER),
     (_DEMO_PRESET, _USER_PRESET),
@@ -200,6 +209,26 @@ def probe_presets() -> dict[str, str]:
     return chosen
 
 
+def real_presets(probe: str) -> list[str]:
+    """The shipped presets for ``probe`` that are not the synthetic demo's (``DEMO_*``)."""
+    from arrayprobe.driver.run_flight import PRESETS
+
+    return [p.name for p in PRESETS.values()
+            if p.probe == probe and not p.name.startswith("DEMO_")]
+
+
+def _preset_block(probe: str) -> str:
+    """The ``preset`` lines a ``--probe`` file carries: none set, the real presets listed."""
+    names = real_presets(probe)
+    listed = ", ".join(names) if names else "none shipped for this probe"
+    example = names[0] if names else "YOUR_PRESET"
+    return (f"# Which probe and aircraft settings -- set this to your campaign's preset.\n"
+            f"# Shipped presets for {probe}: {listed}. The demo preset is left out on purpose:\n"
+            "# it is synthetic and not validated science. To register your own campaign see\n"
+            "# docs/44-add-a-campaign.md; docs/45-your-first-real-flight.md walks a first run.\n"
+            f'#preset = "{example}"\n')
+
+
 def _probe_key(name: str) -> str:
     return name.replace("-", "").replace("_", "").upper()
 
@@ -226,13 +255,15 @@ def run_toml_template(probe: str | None = None) -> str:
     if probe is not None:
         probe = resolve_probe(probe)
         text = run_toml_template()
+        # The preset is left unset (a real user's file must not name the synthetic demo
+        # preset); the probe line is set and the real presets are listed in a comment.
         for old, new in (
-            (f'preset = "{_DEFAULT_PRESET}"', f'preset = "{probe_presets()[probe]}"'),
-            (_PROBE_LINE, f'probe = "{probe}"'),
+            (_USER_PRESET, _preset_block(probe)),
+            (_PROBE_LINE + "\n", f'probe = "{probe}"\n'),
         ):
             # Fail closed, as below: a moved anchor stops the command.
-            assert text.count(old + "\n") == 1, f"config init anchor not found once: {old!r}"
-            text = text.replace(old + "\n", new + "\n")
+            assert text.count(old) == 1, f"config init anchor not found once: {old!r}"
+            text = text.replace(old, new)
         return text
     text = DEMO_RUN_TOML
     for old, new in _REPLACEMENTS:
@@ -240,6 +271,9 @@ def run_toml_template(probe: str | None = None) -> str:
         assert text.count(old) == 1, f"config init template anchor not found once: {old!r}"
         text = text.replace(old, new)
     assert "{" not in text, "config init template still holds a format placeholder"
+    # The [enhancements] table is empty in the demo; a user's file gets one commented example.
+    assert text.endswith(_DEMO_ENH), "config init [enhancements] anchor not at the end"
+    text = text + _ENH_EXAMPLE
     # The optional [run] and [fidelity] keys go inside those tables, which already exist.
     for anchor, piece in (("\n[combine]\n", _OPTIONAL_RUN), ("\n[run]\n", _OPTIONAL_FIDELITY)):
         assert text.count(anchor) == 1, f"config init anchor not found once: {anchor!r}"

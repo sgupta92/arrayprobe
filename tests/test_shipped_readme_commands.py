@@ -6,8 +6,10 @@ release builder. Two defects reached it unseen: an
 install command that did not install ``enhancements_soda2``, a package the release ships, and a
 Test section whose ``ruff check`` named a ``tools/`` directory the release does not have.
 
-The two sides come from different places. Side A is the commands in the README's fenced
-``bash`` and ``powershell`` blocks. Side B is the set of files the release ships: in a
+The two sides come from different places. Side A is the commands in the fenced ``bash``
+and ``powershell`` blocks of the README (which installs from PyPI; checks (a) and (b)) and
+of ``CONTRIBUTING.md`` (the clone install, test and lint commands; all three checks).
+Side B is the set of files the release ships: in a
 checkout, the builder's own
 file-set rules (its allow-list, ``allowed``, ``never_ship``) over ``git ls-files``;
 in a built release tree (no builder), every file present. The checks:
@@ -34,6 +36,7 @@ from tests._repo import repo_only
 
 ROOT = Path(__file__).resolve().parents[1]
 DEV_README = ROOT / "docs" / "developer" / "PACKAGE_README.md"
+CONTRIBUTING = ROOT / "CONTRIBUTING.md"
 BUILDER = ROOT / "scripts" / "build_release_tree.py"
 ALLOWLIST = ROOT / "scripts" / "release_allowlist.txt"
 
@@ -180,15 +183,29 @@ def readme_text() -> str:
     return path.read_text(encoding="utf-8")
 
 
+def contributing_text() -> str:
+    return CONTRIBUTING.read_text(encoding="utf-8")
+
+
 @repo_only
 class TheShippedReadmeCommandsNameShippedThings(unittest.TestCase):
     def test_every_command_names_what_the_release_ships(self):
+        # The author's README change (P19) moved the test and contributing sections off the
+        # landing page into CONTRIBUTING.md. The README now installs from PyPI only
+        # (`pip install arrayprobe`, no `-e` lines), so its pip-install presence check and
+        # checks (a) and (b) stay on it; the clone install, test and lint commands, and with
+        # them the full (a), (b), (c) checks, are read from CONTRIBUTING.md.
+        shipped = shipped_files()
         text = readme_text()
         self.assertTrue(install_commands(readme_commands(text)),
                         "no pip install command found in the README's bash blocks")
-        self.assertTrue(lint_and_discover_dirs(readme_commands(text)),
-                        "no ruff check or unittest discover command found in the README")
-        self.assertEqual(problems(text, shipped_files()), [])
+        self.assertEqual([p for p in problems(text, shipped) if not p.startswith("(c)")], [])
+        contrib = contributing_text()
+        self.assertTrue(install_commands(readme_commands(contrib)),
+                        "no pip install command found in CONTRIBUTING.md's bash blocks")
+        self.assertTrue(lint_and_discover_dirs(readme_commands(contrib)),
+                        "no ruff check or unittest discover command found in CONTRIBUTING.md")
+        self.assertEqual(problems(contrib, shipped), [])
 
     def test_the_ship_set_holds_both_enhancement_packages(self):
         shipped = shipped_files()

@@ -1131,7 +1131,7 @@ def _gui(args) -> int:
     url = f"http://127.0.0.1:{args.port}/start"
     browse_root = None if args.browse_anywhere else workdir
     print(f"arrayprobe gui: working folder {workdir}", flush=True)
-    print("arrayprobe gui: the folder picker "
+    print("arrayprobe gui: /browse and the run-file loader "
           + ("may open any folder" if browse_root is None else f"stays inside {workdir}"),
           flush=True)
     print(f"arrayprobe gui: Start page {url} (Ctrl-C to stop)", flush=True)
@@ -1183,7 +1183,7 @@ def _add_gui(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--no-browser", action="store_true",
                    help="start the server without opening the browser")
     p.add_argument("--browse-anywhere", action="store_true",
-                   help="let the folder picker and the run-file loader open any folder; by "
+                   help="widen /browse and the run-file loader to any folder; by "
                         "default both stay inside the working folder")
     p.set_defaults(func=_gui)
 
@@ -1990,6 +1990,10 @@ _RUN_OVERRIDES = {
     "accept-implausible": "accept a size distribution the plausibility gate refuses; the "
                           "override is recorded in the .call stamps",
     "allow-mixed-config": "allow inputs stamped with differing configurations to be combined",
+    "decision-record": "engine 3.5 only: write a per-particle CSV of the reject chain's "
+                       "decisions beside each particle file (<particle file>.decisions.csv); "
+                       "the particle file is the same either way. Serial runs only: refused "
+                       "with --chunks or --jobs above 1. Stamped decision_record=on",
     "libm-pow": "engine 3.1.4 only: compute the size-distribution stage's (S4) mass "
                 "power with the C library's pow, as MATLAB does; rarely needed; "
                 "stamped libm_pow=on into the sd .call",
@@ -2010,6 +2014,11 @@ _RUN_VALUE_OVERRIDES = {
     "iat-file": (None, "file of inter-arrival thresholds the size-distribution stage uses to "
                  "reject shattered particles; when neither this nor a [shattering] "
                  "section names one, engine 3.5 runs no inter-arrival rejection"),
+    "hollow-window": (("on", "off"), "engine 3.5's hollow-window correction, which centres the "
+                      "hollow test's scan window on the particle; when not given, "
+                      "[enhancements] hollow_window_fix decides (off by default, the stock v3.5 "
+                      "path); the flag overrides it; stamped "
+                      "hollow_window= into every v3.5 proc and sd .call"),
     "provenance": (("on", "off"), "engine 3.5's per-particle provenance variable (one integer "
                    "per particle recording which correction steps ran on it); off when not "
                    "given"),
@@ -2706,7 +2715,7 @@ def _add_soda2(sub: argparse._SubParsersAction) -> None:
     r.add_argument("--protective", choices=("auto", "on", "off"), default=None,
                    help="The protective-corrections rule applied to SODA-2: which of "
                         "arrayprobe_soda2_enhancements.registry.PROTECTIVE (the corrections "
-                        "for data-destroying upstream defects) run by default. 'auto' (the "
+                        "for upstream defects that alter the output) run by default. 'auto' (the "
                         "default) resolves registry.protective_set for this config's "
                         "[soda2].probetype; 'on' applies every PROTECTIVE name regardless of "
                         "probe; 'off' applies none of them. Omitted, the config's "

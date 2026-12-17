@@ -85,12 +85,22 @@ _V = r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?(?:\.dev\d+)?"
 #: DOI step owns.
 VERSION_SITES: tuple[tuple[str, str, int], ...] = (
     ("src/arrayprobe/__init__.py", r'^__version__ = "(?P<v>' + _V + r')"', 1),
-    ("pyproject.toml", r'^version = "(?P<v>' + _V + r')"', 1),
+    # One row per file: bump_sites rewrites each row from the file's original text, so
+    # a second row on the same file would overwrite the first row's change. Each
+    # pyproject row therefore matches its `version = "X"` line AND its dependency
+    # floors (0.3.1, P5: each enhancement package requires the core at its own
+    # version, and the core's `enhancements` extra requires both packages at the
+    # core's version). The conditional `(?(1),|")` keeps each alternative's own
+    # closing character: `"` after `version = "X`, `,` after a `>=X` floor.
+    ("pyproject.toml",
+     r'(?:^version = "|(-enhancements>=))(?P<v>' + _V + r')(?(1),|")', 3),
     ("CITATION.cff", r"^version: (?P<v>" + _V + r")[ \t]*\r?$", 1),
     ("src/arrayprobe_uiops/__init__.py", r'^__version__ = "(?P<v>' + _V + r')"', 1),
     ("src/arrayprobe_soda2/__init__.py", r'^__version__ = "(?P<v>' + _V + r')"', 1),
-    ("enhancements_uiops/pyproject.toml", r'^version = "(?P<v>' + _V + r')"', 1),
-    ("enhancements_soda2/pyproject.toml", r'^version = "(?P<v>' + _V + r')"', 1),
+    ("enhancements_uiops/pyproject.toml",
+     r'(?:^version = "|("arrayprobe>=))(?P<v>' + _V + r')(?(1),|")', 2),
+    ("enhancements_soda2/pyproject.toml",
+     r'(?:^version = "|("arrayprobe>=))(?P<v>' + _V + r')(?(1),|")', 2),
     ("enhancements_uiops/CITATION.cff", r"^version: (?P<v>" + _V + r")[ \t]*\r?$", 1),
     ("enhancements_soda2/CITATION.cff", r"^version: (?P<v>" + _V + r")[ \t]*\r?$", 1),
     ("docs/developer/HISTORY.md", r"^The current release is (?P<v>" + _V + r");", 1),
@@ -99,8 +109,11 @@ VERSION_SITES: tuple[tuple[str, str, int], ...] = (
     ("docs/02a-tutorial.md", r"^arrayprobe (?P<v>" + _V + r") \(engines:", 1),
     ("docs/01-installation.md",
      r"(?:\[|releases/tag/)v(?P<v>" + _V + r")(?= GitHub Release\]|\))", 2),
+    # 9, was 11: the author's README change (P19) moved the test and contributing sections
+    # off the landing page, removing two CONTRIBUTING.md links; the closing pointer to
+    # CONTRIBUTING.md under "Documentation" stays.
     ("docs/developer/PACKAGE_README.md",
-     r"sgupta92/arrayprobe/(?:blob/)?v(?P<v>" + _V + r")/", 11),
+     r"sgupta92/arrayprobe/(?:blob/)?v(?P<v>" + _V + r")/", 9),
 )
 
 

@@ -31,7 +31,7 @@ python3.12 -m venv .venv                                   # Windows: py -3.12 -
 and netCDF4.
 
 ```
-arrayprobe 0.3.0 (engines: UIOOPS v3.5 default; SODA-2 v2.26.0)
+arrayprobe 0.3.1 (engines: UIOOPS v3.5 default; SODA-2 v2.26.0)
 ```
 
 `arrayprobe run` uses the engine its configuration file names, v3.5 in the run below.
@@ -218,7 +218,7 @@ though its stamp names the file.
 
 ## 9. Turn an enhancement on, and off
 
-On engine 3.5 a batch run corrects data-destroying upstream defects by default
+On engine 3.5 a batch run corrects upstream defects that alter the output by default
 (`[enhancements] protective = false` in the run file opts out; stray-pixel removal has its own
 `stray_pixel_fix = false`), and probes with no archived product
 get further corrections; the full list is in

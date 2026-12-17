@@ -193,7 +193,7 @@ package**. The pipeline is campaign- and probe-agnostic: the readers cover SPEC,
 3 are ported and oracle-validated.
 
 **Adding a campaign or probe** adds a row above, not pipeline code: supply the raw files and
-MATLAB-written products, name the profile and tree used, and `validate_combined_product.py`,
-`validate_by_condition.py` and `replay_reject_configs.py` apply unchanged. A probe with no MATLAB
+MATLAB-written products, name the profile and tree used, and the development comparison tools
+apply unchanged. A probe with no MATLAB
 product is validated against the original code under Octave, and that limit is stated wherever it
 applies.

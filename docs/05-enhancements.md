@@ -15,7 +15,7 @@
 `[enhancements]` table and runs it A/B on the tracked dense demo flight under both engines, down to
 the size distribution.
 
-An engine translates its original faithfully: there, a "fix" that changes output is a defect, except the default-on corrections to data-destroying defects listed in [Choosing an engine](27-choosing-an-engine.md#corrections-engine-35-applies-by-default).
+An engine translates its original faithfully: there, a "fix" that changes output is a defect, except the default-on corrections to defects that alter the output listed in [Choosing an engine](27-choosing-an-engine.md#corrections-engine-35-applies-by-default).
 Everything that changes output lives in `arrayprobe-uiops-enhancements`, which depends on `arrayprobe`
 and never the reverse — enforced by an AST-based test and verified by uninstalling the package and
 re-running the port's full suite.
@@ -29,6 +29,12 @@ Contributors working from a checkout of the repository install it in editable mo
 
 Each module is opt-in, has its own design document, and reports its effect on real data,
 including where it is **zero**: listing only confirmed problems would distort the picture.
+
+On engine 3.5, two corrections run by default without being named: `stray_pixel_fix` and
+`bin_table_fix`. Each is recorded in the run's provenance (`.call`) stamp, and each is switched off
+in the run file's `[enhancements]` table with `stray_pixel_fix = false` or `bin_table_fix = false`.
+When they apply, and the full list of default corrections, are in
+[Choosing an engine](27-choosing-an-engine.md#corrections-engine-35-applies-by-default).
 
 ## Speed work is the exception: it lives in both spaces
 

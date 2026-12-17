@@ -67,6 +67,33 @@ arrayprobe run demo/run.toml demo/base160101000000.2DS --yes
   the port's own files.
 - **SODA-2:** `arrayprobe soda2 run <config.toml>` — see [Migrating from SODA-2](29-migrating-from-soda2.md).
 
+## Walkthrough: one file through both engines
+
+The shipped demo flight runs anywhere. Make it, then run it through UIOOPS v3.5:
+
+```bash
+arrayprobe make-demo-flight --dense --with-config demo/base160101000000.2DS
+arrayprobe run demo/run.toml demo/base160101000000.2DS --yes
+```
+
+The run writes `proc.*.nc` (one row per particle), `sd.*.nc` (the size distribution) and
+`base160101000000.combined.H.2DS.cdf` into `demo/`. For SODA-2, copy
+`examples/configs/soda2/2ds_spec.toml` to `demo/soda2.toml` and set
+`fn = "demo/base160101000000.2DS"`, `date = "20160101"`, `starttime = 22000.0` and
+`stoptime = 22010.0`; remove the `pth` line and set `fixedtas = 130.0`, the demo's constant
+airspeed. Then:
+
+```bash
+arrayprobe soda2 run demo/soda2.toml --out soda2_out
+```
+
+This writes `20160101_060640_2DS_H.pbp.csv` (one row per particle), the `.dat` size-distribution
+file and a `.pbp.call` record of the settings. The two chains write different formats, so
+`arrayprobe compare`, which joins two files of one engine on particle identity, is for two runs
+of the same engine, for example one file with a correction off and on. To compare the engines,
+compare the size distributions each wrote, bin by bin, and read any difference with the
+hollow-particle check [below](#when-two-engines-disagree-check-the-hollow-particles-first).
+
 ## Corrections engine 3.5 applies by default
 
 <!-- default-on:begin -->

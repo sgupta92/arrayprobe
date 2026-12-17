@@ -11,10 +11,10 @@ Two processing engines ship, each a Python translation of an established process
 checked against that original running unmodified: **UIOOPS v3.5** (the default; its repository is
 spelled UIOPS), from the McFarquhar group's MATLAB, and **SODA-2**, from NCAR's IDL.
 
-**New here?** Start with the [Start here notebook](https://github.com/sgupta92/arrayprobe/blob/v0.3.0/examples/1_getting_started/01_start_here.ipynb):
+**New here?** Start with the [Start here notebook](https://github.com/sgupta92/arrayprobe/blob/v0.3.1/examples/1_getting_started/01_start_here.ipynb):
 a synthetic flight processed end to end, with no data needed.
 
-![What a user runs: a raw probe file goes to the UIOOPS engine (v3.5, default) or the SODA-2 engine, with opt-in enhancements above them, to a combined flight product of particle images, particle properties and size distributions, with a .call record per stage](https://raw.githubusercontent.com/sgupta92/arrayprobe/v0.3.0/docs/figures/package_overview.svg)
+![What a user runs: a raw probe file goes to the UIOOPS engine (v3.5, default) or the SODA-2 engine, with opt-in enhancements above them, to a combined flight product of particle images, particle properties and size distributions, with a .call record per stage](https://raw.githubusercontent.com/sgupta92/arrayprobe/v0.3.1/docs/figures/package_overview.svg)
 
 A validation anchor was created to test the processing against real data: an earlier port of UIOOPS v3.1.4, not part of this package, reproduces archived flight products cell by cell.
 
@@ -40,7 +40,7 @@ python -m pip install arrayprobe
 
 Optional: `pip install "arrayprobe[extra]"` adds plotting and fitting (scipy, matplotlib, psutil);
 `pip install arrayprobe-uiops-enhancements arrayprobe-soda2-enhancements` adds the opt-in
-corrections for each engine. Details: [Installation](https://github.com/sgupta92/arrayprobe/blob/v0.3.0/docs/01-installation.md).
+corrections for each engine. Details: [Installation](https://github.com/sgupta92/arrayprobe/blob/v0.3.1/docs/01-installation.md).
 
 ## Quickstart
 
@@ -52,17 +52,46 @@ arrayprobe demo
 
 It makes a synthetic 2D-S flight and processes it end to end into `./arrayprobe-demo`, with no
 data of your own. The flight shows what the processing writes; it is not a measurement. `demo` is
-these two commands, which you can also type yourself:
+these two commands, which you can also type yourself. Give them a folder of their own
+(here `by-hand`): in `arrayprobe-demo` every stage is already done, so the second command would
+skip them all.
 
 ```bash
-arrayprobe make-demo-flight --dense --with-config arrayprobe-demo/base160101000000.2DS
-arrayprobe run arrayprobe-demo/run.toml arrayprobe-demo/base160101000000.2DS --yes
+arrayprobe make-demo-flight --dense --with-config by-hand/base160101000000.2DS
+arrayprobe run by-hand/run.toml by-hand/base160101000000.2DS --yes
 ```
 
 The first writes a synthetic raw file and a settings file, `run.toml`, beside it; the second runs
 the whole chain and ends by printing `ALL DONE`.
 
-Prefer a browser? `arrayprobe gui` opens the same pipeline in your browser: start a run, follow it, and read the results.
+### Read your result
+
+The result is the combined product, `base160101000000.combined.H.2DS.cdf`. Open it in Python
+(needs `xarray`, installed with `pip install "arrayprobe[extra]"`):
+
+```python
+import arrayprobe
+ds = arrayprobe.open_product("arrayprobe-demo/base160101000000.combined.H.2DS.cdf", decode="cf")
+print(list(ds.data_vars))
+print(ds["Bin Midpoints"].values)             # bin centres, mm
+print(ds["Size Distribution cm-3"].values)    # per bin and second, cm-3 (per bin, not per unit size)
+print(ds["Number Concentration cm-3"].values) # total per second, cm-3
+```
+
+`Counts` holds the particles accepted per bin and second; `Time Vector` is each second as a
+MATLAB date number (days).
+
+### The browser version
+
+Prefer a browser? `arrayprobe gui` opens the same pipeline in a page: start a run, follow it, and read the results.
+
+```bash
+# working folder = the current folder; opens your browser
+arrayprobe gui
+arrayprobe gui --workdir my-runs --port 8765
+```
+
+The page is served on your own machine only (127.0.0.1); stop it with Ctrl-C.
 
 ### Look at the particles
 
@@ -82,40 +111,16 @@ does not come with it). Keep the raw file's name as the probe wrote it (`base` a
 arrayprobe run <your run.toml> <your raw file>
 ```
 
-[Your first real flight](https://github.com/sgupta92/arrayprobe/blob/v0.3.0/docs/45-your-first-real-flight.md)
+[Your first real flight](https://github.com/sgupta92/arrayprobe/blob/v0.3.1/docs/45-your-first-real-flight.md)
 walks through each change.
 
 ## Documentation
 
-Start at [Start here](https://github.com/sgupta92/arrayprobe/blob/v0.3.0/docs/00b-start-here.md):
+Start at [Start here](https://github.com/sgupta92/arrayprobe/blob/v0.3.1/docs/00b-start-here.md):
 install, the demo, what it wrote, then your own file. Everything else, from the probes to the
-validation and the API, is indexed from [the docs home](https://github.com/sgupta92/arrayprobe/blob/v0.3.0/docs/00-index.md).
-`arrayprobe --help` lists every command. To run the test suite or work on the code, see
-[CONTRIBUTING.md](https://github.com/sgupta92/arrayprobe/blob/v0.3.0/CONTRIBUTING.md).
-
-## Test (from a clone)
-
-To run the test suite and the linter on a clone of the repository
-([CONTRIBUTING.md](https://github.com/sgupta92/arrayprobe/blob/v0.3.0/CONTRIBUTING.md) has more):
-
-```bash
-# Linux, macOS
-python3.12 -m venv .venv && .venv/bin/python -m pip install -e ".[pinned]" -e enhancements_uiops -e enhancements_soda2
-.venv/bin/python -m unittest discover -s tests -p "test_*.py"
-.venv/bin/python -m ruff check src tests scripts enhancements_uiops enhancements_soda2
-```
-
-```powershell
-# Windows, one command per line
-py -3.12 -m venv .venv
-.venv\Scripts\python.exe -m pip install -e ".[pinned]" -e enhancements_uiops -e enhancements_soda2
-.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
-.venv\Scripts\python.exe -m ruff check src tests scripts enhancements_uiops enhancements_soda2
-```
-
-## Contributing
-
-Questions, bug reports and proposed changes are welcome: email sid.gupta@anl.gov or open a GitHub issue on this repository's Issues page; see [CONTRIBUTING.md](https://github.com/sgupta92/arrayprobe/blob/v0.3.0/CONTRIBUTING.md).
+validation and the API, is indexed from [the docs home](https://github.com/sgupta92/arrayprobe/blob/v0.3.1/docs/00-index.md).
+`arrayprobe --help` lists the main commands. To run the test suite or work on the code, see
+[CONTRIBUTING.md](https://github.com/sgupta92/arrayprobe/blob/v0.3.1/CONTRIBUTING.md).
 
 ## Credits
 
@@ -135,8 +140,8 @@ under the author's direction; the author reviewed and is responsible for the res
 
 ## Licence and citation
 
-BSD-3-Clause, with the UIOOPS maintainers' permission; derived from UIOOPS (GPLv3 upstream). [LICENSE](https://github.com/sgupta92/arrayprobe/blob/v0.3.0/LICENSE) and
-[NOTICE.md](https://github.com/sgupta92/arrayprobe/blob/v0.3.0/NOTICE.md) carry the full text and attribution. An independent port; it is not a UIOOPS or SODA-2 release.
+BSD-3-Clause, with the UIOOPS maintainers' permission; derived from UIOOPS (GPLv3 upstream). [LICENSE](https://github.com/sgupta92/arrayprobe/blob/v0.3.1/LICENSE) and
+[NOTICE.md](https://github.com/sgupta92/arrayprobe/blob/v0.3.1/NOTICE.md) carry the full text and attribution. An independent port; it is not a UIOOPS or SODA-2 release.
 
 Cite this package as: Gupta, S. (2026). arrayprobe [Computer software]. Zenodo.
 [`10.5281/zenodo.23574622`](https://doi.org/10.5281/zenodo.23574622) (all versions; each release also has its own DOI)

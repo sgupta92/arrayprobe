@@ -752,8 +752,8 @@ Per-bin hollow census of one v3.5 proc file (see `HollowShare`).
 ``bin_edges_um`` are ascending edges in micrometres; a bin is ``[lo, hi)``, sizeDist's
 ``bin_index`` rule. Accepted means ``image_auto_reject`` in `HOLLOW_ACCEPTED_CODES`
 with ``image_center_in == 1``. The written size is ``image_diam_minR`` (mm) and the undivided
-size of an 'H' particle is ``image_diam_minR * size_factor``, the rebin
-``compare_ena_threeway.py --uiops-h-undivided`` uses. sizeDist's own reject stage (area
+size of an 'H' particle is ``image_diam_minR * size_factor``.
+sizeDist's own reject stage (area
 ratio, interarrival) is not applied, so the counts are the proc file's accepted particles,
 not the product's ``Counts``. Reads the file; writes nothing.
 

@@ -129,7 +129,7 @@ ask:
   asserts `sorted(n for n, s in REGISTRY.items() if s.default_on) == []`. The batch driver,
   not the library, makes the default depend on whether an archived product exists:
   `resolve_protective` (`src/arrayprobe/driver/run_flight.py:2380`) applies the
-  corrections for data-destroying upstream defects by default on probes with no archived product
+  corrections for upstream defects that alter the output by default on probes with no archived product
   (and the bin-table fix on engine 3.5), as separate `enh` products recorded in the `.call` stamp;
   `[enhancements] protective = false` in the run file skips them (`--protective off` on the batch
   driver). Importing either engine as a library applies no correction

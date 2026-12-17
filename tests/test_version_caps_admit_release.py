@@ -52,6 +52,15 @@ def admits(spec: str, version: str) -> bool:
     return True
 
 
+def floor_of(spec: str) -> tuple[int, ...] | None:
+    """The ``>=`` bound of ``spec``, or None when it has no lower bound."""
+    for clause in (c.strip() for c in spec.split(",")):
+        m = re.fullmatch(r">=\s*([0-9][0-9.]*)", clause)
+        if m:
+            return _version_tuple(m.group(1))
+    return None
+
+
 def family_requirements() -> list[tuple[str, str, str]]:
     """(pyproject, name, specifier) for every requirement naming a FAMILY distribution."""
     out = []
@@ -78,6 +87,12 @@ class TheCheckFires(unittest.TestCase):
         with self.assertRaises(ValueError):
             admits("~=0.3", "0.3.0")
 
+    def test_a_stale_floor_is_refused(self) -> None:
+        self.assertEqual(floor_of(">=0.1.0,<0.4"), (0, 1, 0))
+        self.assertNotEqual(floor_of(">=0.1.0,<0.4")[:2], (0, 3))
+        self.assertEqual(floor_of(">=0.3.1,<0.4")[:2], (0, 3))
+        self.assertIsNone(floor_of("<0.4"))
+
 
 @repo_only
 class VersionCapsAdmitTheRelease(unittest.TestCase):
@@ -88,6 +103,18 @@ class VersionCapsAdmitTheRelease(unittest.TestCase):
         self.assertGreaterEqual(len(reqs), 4, reqs)
         bad = [f"{p}: {n}{s}" for p, n, s in reqs if not admits(s, version)]
         self.assertEqual(bad, [], f"requirements that refuse {version}:\n" + "\n".join(bad))
+
+    def test_every_family_floor_has_the_releases_minor(self) -> None:
+        """The distributions are held at one version, so a floor below the release's
+        minor admits combinations that are never tested together (0.3.0 shipped with
+        ``>=0.1.0``)."""
+        version = tomllib.loads((PKG_ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
+            "project"]["version"]
+        minor = _version_tuple(version)[:2]
+        bad = [f"{p}: {n}{s}" for p, n, s in family_requirements()
+               if (floor_of(s) or ())[:2] != minor]
+        self.assertEqual(
+            bad, [], f"floors that are not {minor[0]}.{minor[1]}.x:\n" + "\n".join(bad))
 
 
 if __name__ == "__main__":

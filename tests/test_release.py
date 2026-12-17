@@ -32,6 +32,11 @@ PY = Path(sys.executable)
 #: shape tests/test_one_version_everywhere.py reads.
 SUMMARY_100 = "### Release summary \u2014 **1.0.0**"
 
+#: The core pyproject's `enhancements` extra, in the real file's shape: both
+#: enhancement packages floored at the core's version (release.py moves both).
+PINS_RC1 = ('enhancements = ["arrayprobe-uiops-enhancements>=1.0.0rc1,<1.1", '
+            '"arrayprobe-soda2-enhancements>=1.0.0rc1,<1.1"]')
+
 
 def _build_tree(td: Path) -> None:
     """A minimal copy of the four files release.py touches, at the same
@@ -49,7 +54,10 @@ def _build_tree(td: Path) -> None:
         '[project]\n'
         'name = "arrayprobe"\n'
         'version = "1.0.0rc1"\n'
-        'description = "test fixture"\n',
+        'description = "test fixture"\n'
+        '\n'
+        '[project.optional-dependencies]\n'
+        + PINS_RC1 + '\n',
         encoding="utf-8")
     (td / "CITATION.cff").write_text(
         'cff-version: 1.2.0\n'
@@ -103,6 +111,8 @@ class ReleaseRewritesTheThreeHolders(unittest.TestCase):
 
             pyproject = (td / "pyproject.toml").read_text()
             self.assertIn('version = "1.0.0"', pyproject)
+            self.assertIn(PINS_RC1.replace("1.0.0rc1", "1.0.0"), pyproject,
+                          "the release did not move the enhancement floors")
             self.assertIn('name = "arrayprobe"', pyproject,
                           "the rewrite touched a line it should not have")
 
@@ -219,18 +229,20 @@ _HOLDERS = {
     "src/arrayprobe/__init__.py": (b'"""A throwaway package."""', b"",
         b'__version__ = "1.0.0rc1"'),
     "pyproject.toml": (b"[project]", b'name = "arrayprobe"', b'version = "1.0.0rc1"',
-        b'description = "test fixture"'),
+        b'description = "test fixture"', b"", b"[project.optional-dependencies]",
+        PINS_RC1.encode("utf-8")),
     "CITATION.cff": (b"cff-version: 1.2.0", b"title: arrayprobe", b"version: 1.0.0rc1",
                      b"authors:", b"  - family-names: Test"),
     "docs/developer/HISTORY.md": (b"# CHANGES", b"", b"## [Unreleased]", b"",
         SUMMARY_100.encode("utf-8"), b"",
         b"### Added", b"", b"- something", b"", b"The current release is 1.0.0rc1;"),
 }
-#: The one line release.py may change in each version holder, by index.
+#: The lines release.py may change in each version holder, by index.
 _NEW_LINES = {
-    "src/arrayprobe/__init__.py": (2, b'__version__ = "1.0.0"'),
-    "pyproject.toml": (2, b'version = "1.0.0"'),
-    "CITATION.cff": (2, b"version: 1.0.0"),
+    "src/arrayprobe/__init__.py": ((2, b'__version__ = "1.0.0"'),),
+    "pyproject.toml": ((2, b'version = "1.0.0"'),
+                       (6, PINS_RC1.replace("1.0.0rc1", "1.0.0").encode("utf-8"))),
+    "CITATION.cff": ((2, b"version: 1.0.0"),),
 }
 
 
@@ -271,9 +283,10 @@ class ReleaseKeepsEachFilesBytes(unittest.TestCase):
             else:
                 self.assertEqual(blob.count(b"\r\n"), blob.count(b"\n"),
                                  f"{rel}: CRLF was rewritten as LF")
-        for rel, (i, line) in _NEW_LINES.items():
+        for rel, changes in _NEW_LINES.items():
             expected = list(_HOLDERS[rel])
-            expected[i] = line
+            for i, line in changes:
+                expected[i] = line
             self.assertEqual(after[rel], eol.join(expected) + eol,
                              f"{rel}: a byte other than the version line changed")
         rolled = after["docs/developer/HISTORY.md"].split(eol)
